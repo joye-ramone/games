@@ -1,4 +1,4 @@
-const CACHE_NAME = 'games-hub-v2';
+const CACHE_NAME = 'games-hub-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,9 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.all(ASSETS.map((u) => cache.add(new Request(u, { cache: 'no-cache' })))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -31,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   if (rel.includes('/') && !rel.startsWith('icons/')) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(new Request(event.request.url, { cache: 'no-cache' }))
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
