@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tango-pwa-v1';
+const CACHE_NAME = 'tango-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => Promise.all(ASSETS.map((u) => cache.add(new Request(u, { cache: 'no-cache' }))))).then(() => self.skipWaiting())
   );
 });
 

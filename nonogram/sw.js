@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nonogram-pwa-v3';
+const CACHE_NAME = 'nonogram-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => Promise.all(ASSETS.map((u) => cache.add(new Request(u, { cache: 'no-cache' }))))).then(() => self.skipWaiting())
   );
 });
 

@@ -438,15 +438,30 @@
       return Object.values(obj).reduce((a, b) => a + (Number(typeof b === 'object' ? b.stars : b) || 0), 0);
     }
 
+    function hasActiveProgress(act) {
+      if (!act || typeof act !== 'object') return false;
+      if (act.finished || act.won || act.gameOver) return false;
+      if ((act.moves || 0) > 0 || (act.score || 0) > 0 || (act.elapsedSec || 0) > 5) return true;
+      if (Array.isArray(act.clearedIds) && act.clearedIds.length > 0) return true;
+      if (Array.isArray(act.guesses) && act.guesses.length > 0) return true;
+      if (Array.isArray(act.history) && act.history.length > 0) return true;
+      if (Array.isArray(act.path) && act.path.length > 1) return true;
+      if (Array.isArray(act.revealed) && act.revealed.some(Boolean)) return true;
+      if (Array.isArray(act.matched) && act.matched.some(Boolean)) return true;
+      return false;
+    }
+
     function levelBadgeFromKey(key, activeKey) {
       const d = readJSON(key);
       if (!d) return null;
-      const stars = sumStars(d.starsByLevel || d.records);
-      const lv = d.unlockedLevel || d.maxUnlocked || d.currentLevel || 1;
-      if (stars > 0 || lv > 1 || (d.solvedCount || 0) > 0) {
+      const stars = sumStars(d.starsByLevel || d.levelStars || d.records);
+      const lv = d.highestUnlocked || d.unlockedLevel || d.maxUnlocked || d.currentLevel || 1;
+      const solved = d.solvedCount || d.totalCleared || 0;
+      if (stars > 0 || lv > 1 || solved > 0) {
         return `Lv ${lv} · ★ ${stars}`;
       }
-      if (d.active || d.activeRun || (activeKey && readJSON(activeKey))) {
+      const act = d.active || d.activeRun || d.activeGame || d.activeBoard || (activeKey && readJSON(activeKey));
+      if (hasActiveProgress(act)) {
         return `In Progress · Lv ${d.currentLevel || 1}`;
       }
       return null;
@@ -457,7 +472,7 @@
         const d = readJSON('arrow_maze_save_v1');
         if (!d) return null;
         if (d.solvedCount > 0 || d.bestScore > 0) return `Lv ${d.level || 1} · Best ${(d.bestScore || 0).toLocaleString()}`;
-        if (d.active && d.active.clearedIds && d.active.clearedIds.length > 0) return `In Progress · Lv ${d.level || 1}`;
+        if (hasActiveProgress(d.active)) return `In Progress · Lv ${d.level || 1}`;
         return null;
       }
       if (gameId === 'water-sort') return levelBadgeFromKey('watersort_progress_v1', 'watersort_active_v1');
@@ -477,22 +492,22 @@
         if (!d) return null;
         const stars = sumStars(d.records || d.starsByLevel);
         if (stars > 0) return `★ ${stars}/24`;
-        if (d.active || d.activeRun) return `In Progress`;
+        if (hasActiveProgress(d.activeBoard) || (d.totalJumps || 0) > 0) return `In Progress`;
         return null;
       }
       if (gameId === 'wordle') {
         const d = readJSON('wordle_pwa_state_v1');
         if (!d) return null;
-        const wins = d.stats?.wins ?? d.wins ?? d.solvedCount ?? 0;
-        const streak = d.stats?.streak ?? d.streak ?? 0;
+        const wins = d.won ?? d.stats?.wins ?? d.wins ?? 0;
+        const streak = d.streak ?? d.stats?.streak ?? 0;
         if (wins > 0) return `Won ${wins}${streak > 0 ? ` · Streak ${streak}` : ''}`;
-        if (d.active && d.active.guesses && d.active.guesses.length > 0) return `Word #${d.wordIndex || d.currentWord || 1}`;
+        if (hasActiveProgress(d.active)) return `Word #${d.wordNumber || 1}`;
         return null;
       }
       if (gameId === 'pattern-echo') {
         const d = readJSON('pattern_echo_pwa_state_v1');
         if (!d) return null;
-        const best = Math.max(d.bestRound4 || 0, d.bestRound6 || 0, d.bestRound || 0, d.stats?.bestRound || 0);
+        const best = Math.max(d.bestRound || 0, d.bestRound4 || 0, d.bestRound6 || 0);
         if (best > 0) return `Best Round ${best}`;
         return null;
       }
@@ -515,16 +530,18 @@
       if (gameId === 'falling-blocks') {
         const d = readJSON('falling_blocks_pwa_state_v1');
         if (!d) return null;
-        const best = d.bestScore ?? d.stats?.bestScore ?? 0;
-        const lv = d.maxLevel ?? d.stats?.maxLevel ?? 0;
-        if (best > 0) return `Best ${best.toLocaleString()}${lv ? ` · Lv ${lv}` : ''}`;
+        const best = d.bestScore ?? 0;
+        const lv = d.maxLevel ?? 0;
+        if (best > 0) return `Best ${best.toLocaleString()}${lv > 1 ? ` · Lv ${lv}` : ''}`;
+        if (hasActiveProgress(d.activeRun)) return `In Progress`;
         return null;
       }
       if (gameId === 'snake') {
         const d = readJSON('snake_pwa_state_v1');
         if (!d) return null;
-        const best = Math.max(d.bestScoreClassic || 0, d.bestScoreWrap || 0, d.stats?.bestScoreClassic || 0, d.stats?.bestScoreWrap || 0);
+        const best = Math.max(d.bestScoreClassic || 0, d.bestScoreWrap || 0);
         if (best > 0) return `Best ${best.toLocaleString()}`;
+        if (hasActiveProgress(d.activeRun)) return `In Progress`;
         return null;
       }
       return null;
