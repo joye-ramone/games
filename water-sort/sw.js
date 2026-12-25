@@ -1,7 +1,8 @@
-const CACHE_NAME = 'water-sort-pwa-v3';
+const CACHE_NAME = 'water-sort-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
+  './rules.html',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
