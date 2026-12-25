@@ -4,6 +4,7 @@ Lightweight, offline-ready web puzzle and arcade games hosted on GitHub Pages.
 
 - **Games Hub:** https://joye-ramone.github.io/games/
 - **Arrow Maze:** https://joye-ramone.github.io/games/arrow-maze/
+- **Sudoku:** https://joye-ramone.github.io/games/sudoku/
 
 ## Adding a new game
 
