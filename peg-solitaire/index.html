@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Peg Solitaire — Classic Marble Puzzle</title>
+  <meta name="description" content="Tactile offline-ready Peg Solitaire with 8 curated classic boards, smooth jump animations, undo, hints, star mastery, and color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Peg Solitaire" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 12px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.08;
+    }
+    .pegs-big {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .pegs-sub {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.68;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .top-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #FFC61A 100%);
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main Board */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .canvas-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #peg-canvas {
+      display: block;
+      border-radius: 24px;
+      touch-action: manipulation;
+      cursor: pointer;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.34);
+    }
+
+    /* Bottom Tool Controls */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 4px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(92px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .boards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .board-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 10px 11px;
+      border-radius: 13px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease;
+    }
+    .board-tile:active { transform: scale(0.96); }
+    .board-tile-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.75;
+    }
+    .board-tile-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .board-tile-meta {
+      font-size: 11.5px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .result-stars {
+      font-size: 32px;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div class="hud-center">
+          <div class="pegs-big"><span id="hud-pegs">11</span> <span style="font-size:14px; font-weight:700; opacity:0.75;">pegs</span></div>
+          <div class="pegs-sub">BEST <span id="hud-best">—</span> · MOVES <span id="hud-moves">0</span></div>
+        </div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-levels" class="level-pill" title="Open Level Map">
+          <span id="hud-level-label">Lv 1 · Mini Cross</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span title="Total mastery stars earned">
+            <span style="color:#FFC61A;">★</span> <span id="hud-stars">0</span>/24
+          </span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Pegs cleared on current board">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main Peg Solitaire Canvas -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Peg Solitaire as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <div class="canvas-shell" id="canvas-shell">
+        <canvas id="peg-canvas" aria-label="Peg Solitaire Board"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-undo" class="tool-btn" title="Undo (Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" title="Hint (H)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3a6.5 6.5 0 0 0-3.5 12v2a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5v-2A6.5 6.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 21h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Hint</span>
+        </button>
+
+        <button id="btn-restart" class="tool-btn" title="Restart Board (R)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 3v5h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Restart</span>
+        </button>
+
+        <button id="btn-map" class="tool-btn" title="Level Map">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>Boards</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Level Map Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Map">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Board Shapes</h2>
+          <p class="modal-sub" id="levels-sub">8 verified 1-peg solvable puzzles</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="stack-md">
+        <div class="grid-3" id="levels-stats"></div>
+        <div id="boards-grid" class="boards-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Peg Solitaire</h2>
+          <p class="modal-sub" id="settings-sub">Lv 1 · Mini Cross</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Highlight Movable Pegs</span>
+            <input id="toggle-movable" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">Restart Board</button>
+          <button id="btn-modal-levels" class="action-btn action-btn-primary">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Keys: Z undo · H hint · R restart · 3★ = 1 peg · 2★ = 2 pegs · 1★ = 3 pegs
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Board Result">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Perfect Mastery!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn">Retry</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary">Next Board →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Peg Solitaire installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes & 8 Verified 1-Peg-Solvable Curated Boards
+      // ============================================================
+      const STORAGE_KEY = 'peg_solitaire_pwa_state_v1';
+
+      const THEMES = {
+        midnight: {
+          name: 'Midnight', bg: '#151724', surface: '#1F2336', surfaceAlt: '#2A304A',
+          dish: '#1E2338', dishBorder: 'rgba(148,163,214,0.20)', socket: '#121524', socketRing: 'rgba(128,144,200,0.28)',
+          border: 'rgba(148,163,214,0.16)', text: '#E6ECFA', muted: '#8E99BC', icon: '#7C87AD',
+          pillBg: '#2A3047', pillText: '#B7C5F2', accent: '#5A6AF0',
+          pegBase: '#4252CC', pegTop: '#7B94FF', pegSpec: 'rgba(232,238,255,0.88)'
+        },
+        daylight: {
+          name: 'Daylight', bg: '#F3F5F9', surface: '#FFFFFF', surfaceAlt: '#E6EAF3',
+          dish: '#E9EEF7', dishBorder: 'rgba(30,41,66,0.16)', socket: '#CFD7E8', socketRing: 'rgba(30,41,66,0.22)',
+          border: 'rgba(30,41,66,0.12)', text: '#1B2235', muted: '#5E6A85', icon: '#5E6A85',
+          pillBg: '#E1E7F5', pillText: '#324375', accent: '#3B56E0',
+          pegBase: '#2C44BD', pegTop: '#5B76F2', pegSpec: 'rgba(245,248,255,0.9)'
+        },
+        nordic: {
+          name: 'Nordic', bg: '#101D24', surface: '#172933', surfaceAlt: '#203744',
+          dish: '#162832', dishBorder: 'rgba(140,210,215,0.20)', socket: '#0C161C', socketRing: 'rgba(130,210,215,0.26)',
+          border: 'rgba(140,210,215,0.16)', text: '#E1F3F2', muted: '#7CA8AE', icon: '#68969E',
+          pillBg: '#1D333E', pillText: '#8CD5D0', accent: '#2AA6A0',
+          pegBase: '#1B827E', pegTop: '#56D6CE', pegSpec: 'rgba(230,255,252,0.88)'
+        },
+        paper: {
+          name: 'Warm Paper', bg: '#F6F0E4', surface: '#FFFBF3', surfaceAlt: '#EAE0CE',
+          dish: '#ECE2CF', dishBorder: 'rgba(65,50,35,0.18)', socket: '#D5C7AE', socketRing: 'rgba(65,50,35,0.24)',
+          border: 'rgba(65,50,35,0.13)', text: '#2B2219', muted: '#736352', icon: '#7A6856',
+          pillBg: '#E6DBC7', pillText: '#574432', accent: '#C85E33',
+          pegBase: '#9F4220', pegTop: '#DC7A4E', pegSpec: 'rgba(255,242,232,0.88)'
+        },
+        emerald: {
+          name: 'Emerald', bg: '#0E1814', surface: '#15251E', surfaceAlt: '#1F352C',
+          dish: '#14241D', dishBorder: 'rgba(120,224,175,0.20)', socket: '#0A130F', socketRing: 'rgba(120,224,175,0.26)',
+          border: 'rgba(120,224,175,0.16)', text: '#DFF7EA', muted: '#79A892', icon: '#5E8D77',
+          pillBg: '#1B3027', pillText: '#8CE5B7', accent: '#28A973',
+          pegBase: '#1C8558', pegTop: '#5AE39E', pegSpec: 'rgba(232,255,242,0.88)'
+        },
+        sunset: {
+          name: 'Rose Dusk', bg: '#1B151B', surface: '#281F28', surfaceAlt: '#362A36',
+          dish: '#261D27', dishBorder: 'rgba(235,175,195,0.20)', socket: '#151016', socketRing: 'rgba(235,175,195,0.26)',
+          border: 'rgba(235,175,195,0.16)', text: '#F7E7EE', muted: '#A88C9A', icon: '#8B707F',
+          pillBg: '#322633', pillText: '#E8B2C8', accent: '#D95D89',
+          pegBase: '#AE3D6A', pegTop: '#F07DA6', pegSpec: 'rgba(255,236,244,0.88)'
+        },
+      };
+
+      // Every single board below is mathematically proved solvable to 1 peg!
+      const BOARDS = [
+        {
+          id: 1, name: 'Mini Cross', desc: '4×4 · 12 holes',
+          layout: [
+            '.XX.',
+            'XXXX',
+            'XXXX',
+            '.XX.',
+          ],
+          empty: [0, 1],
+        },
+        {
+          id: 2, name: 'Small Plus', desc: '5×5 · 17 holes',
+          layout: [
+            '.XXX.',
+            '.XXX.',
+            'XXXXX',
+            '.XXX.',
+            '.XXX.',
+          ],
+          empty: [1, 2],
+        },
+        {
+          id: 3, name: 'Diamond 5', desc: '6×5 · 18 holes',
+          layout: [
+            '..X..',
+            '.XXX.',
+            'XXXXX',
+            'XXXXX',
+            '.XXX.',
+            '..X..',
+          ],
+          empty: [0, 2],
+        },
+        {
+          id: 4, name: 'Pyramid', desc: '7×5 · 23 holes',
+          layout: [
+            '...X...',
+            '..XXX..',
+            '.XXXXX.',
+            'XXXXXXX',
+            'XXXXXXX',
+          ],
+          empty: [1, 3],
+        },
+        {
+          id: 5, name: 'Classic English', desc: '7×7 · 33 holes',
+          layout: [
+            '..XXX..',
+            '..XXX..',
+            'XXXXXXX',
+            'XXXXXXX',
+            'XXXXXXX',
+            '..XXX..',
+            '..XXX..',
+          ],
+          empty: [3, 3],
+        },
+        {
+          id: 6, name: 'German Plus', desc: '9×9 · 45 holes',
+          layout: [
+            '...XXX...',
+            '...XXX...',
+            '...XXX...',
+            'XXXXXXXXX',
+            'XXXXXXXXX',
+            'XXXXXXXXX',
+            '...XXX...',
+            '...XXX...',
+            '...XXX...',
+          ],
+          empty: [3, 3],
+        },
+        {
+          id: 7, name: 'Diamond 7', desc: '8×7 · 32 holes',
+          layout: [
+            '...X...',
+            '..XXX..',
+            '.XXXXX.',
+            'XXXXXXX',
+            'XXXXXXX',
+            '.XXXXX.',
+            '..XXX..',
+            '...X...',
+          ],
+          empty: [0, 3],
+        },
+        {
+          id: 8, name: 'European', desc: '7×7 · 37 holes',
+          layout: [
+            '..XXX..',
+            '.XXXXX.',
+            'XXXXXXX',
+            'XXXXXXX',
+            'XXXXXXX',
+            '.XXXXX.',
+            '..XXX..',
+          ],
+          empty: [1, 3],
+        },
+      ];
+
+      function starsForPegs(pegs) {
+        if (pegs === 1) return 3;
+        if (pegs === 2) return 2;
+        if (pegs === 3) return 1;
+        return 0;
+      }
+
+      // ============================================================
+      // 2. Persistent State
+      // ============================================================
+      let state = {
+        theme: 'midnight',
+        sound: true,
+        showMovable: true,
+        currentLevel: 0, // 0..7
+        records: {},     // { [boardId]: { bestPegs, stars } }
+        totalJumps: 0,
+        activeBoard: null,
+      };
+
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          if (raw && typeof raw === 'object') {
+            if (THEMES[raw.theme]) state.theme = raw.theme;
+            if (typeof raw.sound === 'boolean') state.sound = raw.sound;
+            if (typeof raw.showMovable === 'boolean') state.showMovable = raw.showMovable;
+            if (Number.isInteger(raw.currentLevel) && raw.currentLevel >= 0 && raw.currentLevel < BOARDS.length) {
+              state.currentLevel = raw.currentLevel;
+            }
+            if (raw.records && typeof raw.records === 'object') state.records = raw.records;
+            if (Number.isFinite(raw.totalJumps)) state.totalJumps = raw.totalJumps;
+            if (raw.activeBoard && Number.isInteger(raw.activeBoard.levelIdx) && Array.isArray(raw.activeBoard.grid)) {
+              state.activeBoard = raw.activeBoard;
+            }
+          }
+        } catch {}
+      }
+
+      function saveState() {
+        if (game) {
+          state.currentLevel = game.levelIdx;
+          state.activeBoard = {
+            levelIdx: game.levelIdx,
+            grid: game.grid.map((row) => row.slice()),
+            history: game.history.map((m) => ({ ...m })),
+          };
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function totalStarsEarned() {
+        return BOARDS.reduce((sum, b) => sum + ((state.records[b.id] && state.records[b.id].stars) || 0), 0);
+      }
+
+      // ============================================================
+      // 3. Web Audio Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!state.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          select: () => tone(520, 0.06, 'sine', 0.06, 0, 620),
+          jump:   () => { tone(360, 0.08, 'sine', 0.075, 0, 560); tone(260, 0.07, 'triangle', 0.08, 0.13, 180); },
+          undo:   () => tone(380, 0.07, 'sine', 0.055, 0, 290),
+          hint:   () => { tone(587, 0.12, 'sine', 0.075, 0); tone(880, 0.16, 'sine', 0.075, 0.06); },
+          win3:   () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.28, 'triangle', 0.10, i * 0.075)),
+          win1:   () => [440, 554, 659].forEach((f, i) => tone(f, 0.22, 'sine', 0.085, i * 0.075)),
+          stuck:  () => [240, 195].forEach((f, i) => tone(f, 0.18, 'triangle', 0.09, i * 0.09)),
+        };
+      })();
+
+      // ============================================================
+      // 4. Core Board Logic, Legal Jumps & Smart Hint Solver
+      // ============================================================
+      const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+      // Grid encoding: -1 = out of bounds, 0 = empty hole, 1 = peg
+      function buildInitialGrid(boardDef) {
+        const H = boardDef.layout.length;
+        const W = boardDef.layout[0].length;
+        const grid = [];
+        let holes = 0;
+        for (let r = 0; r < H; r++) {
+          const row = [];
+          for (let c = 0; c < W; c++) {
+            if (boardDef.layout[r][c] === 'X') {
+              row.push(1);
+              holes++;
+            } else {
+              row.push(-1);
+            }
+          }
+          grid.push(row);
+        }
+        grid[boardDef.empty[0]][boardDef.empty[1]] = 0;
+        return { grid, initialPegs: holes - 1 };
+      }
+
+      function countPegs(grid) {
+        let n = 0;
+        for (let r = 0; r < grid.length; r++) {
+          for (let c = 0; c < grid[r].length; c++) {
+            if (grid[r][c] === 1) n++;
+          }
+        }
+        return n;
+      }
+
+      function getLegalJumpsFrom(grid, r, c) {
+        if (grid[r][c] !== 1) return [];
+        const H = grid.length, W = grid[0].length;
+        const out = [];
+        for (let i = 0; i < 4; i++) {
+          const mr = r + DIRS[i][0], mc = c + DIRS[i][1];
+          const tr = r + DIRS[i][0] * 2, tc = c + DIRS[i][1] * 2;
+          if (tr >= 0 && tr < H && tc >= 0 && tc < W && grid[mr][mc] === 1 && grid[tr][tc] === 0) {
+            out.push({ fr: r, fc: c, mr, mc, tr, tc });
+          }
+        }
+        return out;
+      }
+
+      function getAllLegalJumps(grid) {
+        const moves = [];
+        for (let r = 0; r < grid.length; r++) {
+          for (let c = 0; c < grid[r].length; c++) {
+            if (grid[r][c] === 1) {
+              const jm = getLegalJumpsFrom(grid, r, c);
+              for (let k = 0; k < jm.length; k++) moves.push(jm[k]);
+            }
+          }
+        }
+        return moves;
+      }
+
+      // Smart Hint: bounded lookahead DFS to find a genuine 1-peg move if reachable within budget,
+      // otherwise picks the move that leaves the fewest pegs / maximizes inward clustering & mobility!
+      function computeSmartHint(grid) {
+        const all = getAllLegalJumps(grid);
+        if (!all.length) return null;
+
+        const H = grid.length, W = grid[0].length;
+        const cr = (H - 1) / 2, cc = (W - 1) / 2;
+
+        // Build compact hole index for fast bounded DFS
+        const holes = [];
+        const idxMap = new Map();
+        for (let r = 0; r < H; r++) {
+          for (let c = 0; c < W; c++) {
+            if (grid[r][c] !== -1) {
+              idxMap.set(r * 16 + c, holes.length);
+              holes.push([r, c]);
+            }
+          }
+        }
+
+        // Only run exact BigInt DFS if board fits cleanly
+        let startMask = 0n;
+        let pegs = 0;
+        for (let i = 0; i < holes.length; i++) {
+          const [r, c] = holes[i];
+          if (grid[r][c] === 1) {
+            startMask |= (1n << BigInt(i));
+            pegs++;
+          }
+        }
+
+        const bitMoves = [];
+        for (let i = 0; i < holes.length; i++) {
+          const [r, c] = holes[i];
+          for (let d = 0; d < 4; d++) {
+            const mr = r + DIRS[d][0], mc = c + DIRS[d][1];
+            const tr = r + DIRS[d][0] * 2, tc = c + DIRS[d][1] * 2;
+            const mi = idxMap.get(mr * 16 + mc);
+            const ti = idxMap.get(tr * 16 + tc);
+            if (mi !== undefined && ti !== undefined) {
+              const df = (r - cr) ** 2 + (c - cc) ** 2;
+              const dt = (tr - cr) ** 2 + (tc - cc) ** 2;
+              bitMoves.push({
+                score: df - dt,
+                fb: 1n << BigInt(i),
+                mb: 1n << BigInt(mi),
+                tb: 1n << BigInt(ti),
+                mv: { fr: r, fc: c, mr, mc, tr, tc },
+              });
+            }
+          }
+        }
+        bitMoves.sort((a, b) => b.score - a.score);
+
+        let nodes = 0;
+        const MAX_NODES = 4200;
+        const seen = new Set();
+        let bestFirstMove = null;
+        let bestMinPegs = pegs;
+
+        function dfs(mask, left, firstMv) {
+          if (left < bestMinPegs) {
+            bestMinPegs = left;
+            bestFirstMove = firstMv;
+          }
+          if (left === 1) return true;
+          if (nodes >= MAX_NODES) return false;
+          if (seen.has(mask)) return false;
+          seen.add(mask);
+          nodes++;
+          for (let i = 0; i < bitMoves.length; i++) {
+            const bm = bitMoves[i];
+            if ((mask & bm.fb) && (mask & bm.mb) && !(mask & bm.tb)) {
+              if (dfs(mask ^ bm.fb ^ bm.mb ^ bm.tb, left - 1, firstMv || bm.mv)) {
+                return true;
+              }
+            }
+          }
+          return false;
+        }
+
+        dfs(startMask, pegs, null);
+        return bestFirstMove || all[0];
+      }
+
+      // ============================================================
+      // 5. Game State & Smooth Animations
+      // ============================================================
+      let game = null;
+      let anim = null;   // { mv, startTs, durMs }
+      const pops = [];   // { r, c, startTs, durMs }
+      let hintMove = null;
+
+      function loadBoardLevel(levelIdx, restored = null) {
+        const def = BOARDS[levelIdx];
+        const { grid, initialPegs } = buildInitialGrid(def);
+        game = {
+          levelIdx,
+          def,
+          initialPegs,
+          grid: restored ? restored.grid.map((row) => row.slice()) : grid,
+          history: restored ? restored.history.map((m) => ({ ...m })) : [],
+          selected: null,
+          finished: false,
+        };
+        anim = null;
+        pops.length = 0;
+        hintMove = null;
+        updateHUD();
+        resizeCanvas();
+        saveState();
+      }
+
+      function executeJump(mv) {
+        if (!game || anim) return;
+        // Validate jump
+        if (game.grid[mv.fr][mv.fc] !== 1 || game.grid[mv.mr][mv.mc] !== 1 || game.grid[mv.tr][mv.tc] !== 0) return;
+        game.selected = null;
+        hintMove = null;
+        // Temporarily lift jumping peg for parabolic flight animation
+        game.grid[mv.fr][mv.fc] = 0;
+        anim = { mv, startTs: performance.now(), durMs: 205 };
+        AudioFX.jump();
+      }
+
+      function completeJumpAnim() {
+        const mv = anim.mv;
+        anim = null;
+        game.grid[mv.mr][mv.mc] = 0;
+        game.grid[mv.tr][mv.tc] = 1;
+        game.history.push(mv);
+        state.totalJumps += 1;
+        pops.push({ r: mv.mr, c: mv.mc, startTs: performance.now(), durMs: 320 });
+        updateHUD();
+        saveState();
+        checkEndCondition();
+      }
+
+      function undoMove() {
+        if (!game || anim || game.history.length === 0) return;
+        const mv = game.history.pop();
+        game.grid[mv.tr][mv.tc] = 0;
+        game.grid[mv.mr][mv.mc] = 1;
+        game.grid[mv.fr][mv.fc] = 1;
+        game.selected = null;
+        game.finished = false;
+        hintMove = null;
+        AudioFX.undo();
+        updateHUD();
+        saveState();
+      }
+
+      function checkEndCondition() {
+        const remaining = countPegs(game.grid);
+        const legal = getAllLegalJumps(game.grid);
+        if (legal.length === 0) {
+          game.finished = true;
+          const stars = starsForPegs(remaining);
+          const id = game.def.id;
+          const prev = state.records[id] || { bestPegs: 99, stars: 0 };
+          if (remaining < prev.bestPegs) prev.bestPegs = remaining;
+          if (stars > prev.stars) prev.stars = stars;
+          state.records[id] = prev;
+          saveState();
+          updateHUD();
+
+          setTimeout(() => showResultModal(remaining, stars), 240);
+        }
+      }
+
+      // ============================================================
+      // 6. High-DPI Tactile Canvas Renderer
+      // ============================================================
+      const canvas = document.getElementById('peg-canvas');
+      const ctx = canvas.getContext('2d');
+      const canvasShell = document.getElementById('canvas-shell');
+
+      let cssW = 340, cssH = 340;
+      let cellPx = 44, ox = 20, oy = 20;
+
+      function resizeCanvas() {
+        if (!game) return;
+        const rect = canvasShell.getBoundingClientRect();
+        const rows = game.grid.length;
+        const cols = game.grid[0].length;
+        const pad = 22;
+        const availW = Math.max(200, rect.width - 8);
+        const availH = Math.max(200, rect.height - 8);
+        cellPx = Math.floor(Math.min((availW - pad * 2) / cols, (availH - pad * 2) / rows));
+        cellPx = Math.max(26, Math.min(64, cellPx));
+        cssW = cols * cellPx + pad * 2;
+        cssH = rows * cellPx + pad * 2;
+        ox = pad;
+        oy = pad;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.style.width = cssW + 'px';
+        canvas.style.height = cssH + 'px';
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function cellCenter(r, c) {
+        return { x: ox + (c + 0.5) * cellPx, y: oy + (r + 0.5) * cellPx };
+      }
+
+      function drawMarble(x, y, rad, isSelected, theme, lift = 0) {
+        // Soft drop shadow
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y + 3.5 + lift * 0.45, rad * (isSelected ? 1.06 : 1.0), 0, Math.PI * 2);
+        ctx.fillStyle = isSelected ? 'rgba(0,0,0,0.42)' : 'rgba(0,0,0,0.30)';
+        ctx.fill();
+
+        const py = y - lift;
+
+        // Golden selection halo
+        if (isSelected) {
+          ctx.beginPath();
+          ctx.arc(x, py, rad * 1.32, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 198, 26, 0.28)';
+          ctx.fill();
+        }
+
+        // Marble gradient
+        const grad = ctx.createRadialGradient(x - rad * 0.32, py - rad * 0.34, rad * 0.1, x, py, rad);
+        if (isSelected) {
+          grad.addColorStop(0, '#FFF0A8');
+          grad.addColorStop(0.35, '#FFC61A');
+          grad.addColorStop(1, '#B87B00');
+        } else {
+          grad.addColorStop(0, theme.pegSpec);
+          grad.addColorStop(0.32, theme.pegTop);
+          grad.addColorStop(1, theme.pegBase);
+        }
+
+        ctx.beginPath();
+        ctx.arc(x, py, rad, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Crisp specular highlight
+        ctx.beginPath();
+        ctx.arc(x - rad * 0.30, py - rad * 0.32, rad * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function render(now) {
+        if (!game) return;
+        const t = THEMES[state.theme];
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        // Sleek dish backdrop
+        ctx.fillStyle = t.dish;
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        const rows = game.grid.length;
+        const cols = game.grid[0].length;
+        const holeR = cellPx * 0.35;
+        const pegR = cellPx * 0.33;
+
+        // Precompute valid targets for selected peg & movable pegs
+        const validTargets = new Set();
+        if (game.selected) {
+          getLegalJumpsFrom(game.grid, game.selected.r, game.selected.c).forEach((m) => {
+            validTargets.add(`${m.tr},${m.tc}`);
+          });
+        }
+
+        const movableSet = new Set();
+        if (state.showMovable && !anim) {
+          getAllLegalJumps(game.grid).forEach((m) => movableSet.add(`${m.fr},${m.fc}`));
+        }
+
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.0065);
+
+        // Draw sockets & pegs
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const val = game.grid[r][c];
+            if (val === -1) continue;
+            const { x, y } = cellCenter(r, c);
+
+            // Recessed socket
+            ctx.beginPath();
+            ctx.arc(x, y, holeR, 0, Math.PI * 2);
+            ctx.fillStyle = t.socket;
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = t.socketRing;
+            ctx.stroke();
+
+            // Golden glowing target landing socket
+            const key = `${r},${c}`;
+            if (validTargets.has(key)) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(x, y, holeR * (0.98 + 0.08 * pulse), 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(255, 198, 26, ${0.18 + 0.14 * pulse})`;
+              ctx.fill();
+              ctx.lineWidth = 2.4;
+              ctx.strokeStyle = '#FFC61A';
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(x, y, holeR * 0.26, 0, Math.PI * 2);
+              ctx.fillStyle = '#FFC61A';
+              ctx.fill();
+              ctx.restore();
+            }
+
+            if (val === 1) {
+              const isSel = !!(game.selected && game.selected.r === r && game.selected.c === c);
+              const isMov = movableSet.has(key);
+              const isBeingJumped = anim && anim.mv.mr === r && anim.mv.mc === c;
+              let scale = 1;
+              if (isBeingJumped) {
+                const p = Math.min(1, (now - anim.startTs) / anim.durMs);
+                scale = p > 0.55 ? Math.max(0.05, 1 - (p - 0.55) / 0.45) : 1;
+              }
+              if (isMov && !isSel && !game.selected) {
+                // Subtle breathing outer ring for movable pegs
+                ctx.beginPath();
+                ctx.arc(x, y, pegR * 1.13, 0, Math.PI * 2);
+                ctx.strokeStyle = t.accent;
+                ctx.globalAlpha = 0.22 + 0.12 * pulse;
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+              }
+              drawMarble(x, y, pegR * scale, isSel, t, isSel ? 4.5 : 0);
+            }
+          }
+        }
+
+        // Hint Arc Overlay (source -> target)
+        if (hintMove && !anim) {
+          const from = cellCenter(hintMove.fr, hintMove.fc);
+          const to = cellCenter(hintMove.tr, hintMove.tc);
+          ctx.save();
+          ctx.strokeStyle = '#FFC61A';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(to.x, to.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Pulsing rings on source & destination
+          [from, to].forEach((pt, idx) => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, holeR * (1.06 + 0.10 * pulse), 0, Math.PI * 2);
+            ctx.lineWidth = 2.6;
+            ctx.strokeStyle = idx === 0 ? '#FFC61A' : '#34D399';
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        // Removed Peg Pop Rings
+        for (let i = pops.length - 1; i >= 0; i--) {
+          const pop = pops[i];
+          const p = (now - pop.startTs) / pop.durMs;
+          if (p >= 1) {
+            pops.splice(i, 1);
+            continue;
+          }
+          const pt = cellCenter(pop.r, pop.c);
+          ctx.save();
+          ctx.globalAlpha = 1 - p;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pegR * (0.7 + 1.15 * p), 0, Math.PI * 2);
+          ctx.strokeStyle = '#FFC61A';
+          ctx.lineWidth = 2.6 * (1 - p);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Active Parabolic Hop Animation
+        if (anim) {
+          const p = Math.min(1, (now - anim.startTs) / anim.durMs);
+          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          const from = cellCenter(anim.mv.fr, anim.mv.fc);
+          const to = cellCenter(anim.mv.tr, anim.mv.tc);
+          const x = from.x + (to.x - from.x) * ease;
+          const y = from.y + (to.y - from.y) * ease;
+          const arcLift = Math.sin(p * Math.PI) * (cellPx * 0.48);
+          drawMarble(x, y, pegR * (1 + 0.14 * Math.sin(p * Math.PI)), true, t, arcLift);
+          if (p >= 1) {
+            completeJumpAnim();
+          }
+        }
+      }
+
+      function loop(ts) {
+        render(ts);
+        requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // 7. Canvas Pointer Input
+      // ============================================================
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!game || anim) return;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const c = Math.floor((px - ox) / cellPx);
+        const r = Math.floor((py - oy) / cellPx);
+        if (r < 0 || r >= game.grid.length || c < 0 || c >= game.grid[0].length) return;
+        const val = game.grid[r][c];
+        if (val === -1) return;
+
+        // If a peg is selected and user tapped a legal empty target -> jump!
+        if (game.selected && val === 0) {
+          const jumps = getLegalJumpsFrom(game.grid, game.selected.r, game.selected.c);
+          const match = jumps.find((m) => m.tr === r && m.tc === c);
+          if (match) {
+            executeJump(match);
+            return;
+          }
+        }
+
+        // Tapping a peg
+        if (val === 1) {
+          if (game.selected && game.selected.r === r && game.selected.c === c) {
+            game.selected = null;
+            return;
+          }
+          const jumps = getLegalJumpsFrom(game.grid, r, c);
+          if (jumps.length > 0) {
+            game.selected = { r, c };
+            hintMove = null;
+            AudioFX.select();
+          } else {
+            game.selected = null;
+            showToast('No legal jump for that peg');
+          }
+        } else {
+          game.selected = null;
+        }
+      });
+
+      // ============================================================
+      // 8. HUD, Modals & Themes
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const hudPegs = document.getElementById('hud-pegs');
+      const hudBest = document.getElementById('hud-best');
+      const hudMoves = document.getElementById('hud-moves');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudStars = document.getElementById('hud-stars');
+      const progressFill = document.getElementById('progress-fill');
+      const btnUndo = document.getElementById('btn-undo');
+
+      function updateHUD() {
+        if (!game) return;
+        const left = countPegs(game.grid);
+        const rec = state.records[game.def.id];
+        hudPegs.textContent = left;
+        hudBest.textContent = rec && rec.bestPegs < 99 ? `${rec.bestPegs} left` : '—';
+        hudMoves.textContent = game.history.length;
+        hudLevelLabel.textContent = `Lv ${game.def.id} · ${game.def.name}`;
+        hudStars.textContent = totalStarsEarned();
+        const cleared = game.initialPegs - left;
+        const pct = Math.min(100, Math.round((cleared / Math.max(1, game.initialPegs - 1)) * 100));
+        progressFill.style.width = pct + '%';
+        btnUndo.disabled = game.history.length === 0;
+      }
+
+      let toastTimer = null;
+      const toastEl = document.getElementById('toast');
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      function applyTheme() {
+        const t = THEMES[state.theme];
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', t.bg);
+
+        document.querySelectorAll('.top-icon-btn').forEach((b) => { b.style.color = t.icon; });
+        const lvlPill = document.getElementById('btn-levels');
+        lvlPill.style.backgroundColor = t.pillBg;
+        lvlPill.style.color = t.pillText;
+        document.getElementById('progress-track').style.backgroundColor = t.surfaceAlt;
+
+        canvas.style.border = `2px solid ${t.dishBorder}`;
+
+        document.querySelectorAll('.tool-btn').forEach((b) => {
+          b.style.backgroundColor = t.surface;
+          b.style.borderColor = t.border;
+          b.style.color = t.text;
+        });
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+
+        ['settings-card', 'palette-card', 'levels-card', 'result-card'].forEach((id) => {
+          const c = document.getElementById(id);
+          c.style.backgroundColor = t.surface;
+          c.style.color = t.text;
+          c.style.border = `1px solid ${t.border}`;
+        });
+        document.querySelectorAll('.setting-row').forEach((el) => { el.style.backgroundColor = t.surfaceAlt; });
+        document.getElementById('btn-modal-restart').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-modal-restart').style.color = t.text;
+        document.getElementById('btn-result-secondary').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-result-secondary').style.color = t.text;
+
+        renderThemeGrid();
+      }
+
+      function renderThemeGrid() {
+        const grid = document.getElementById('theme-grid');
+        const t = THEMES[state.theme];
+        grid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, th]) => {
+          const btn = document.createElement('button');
+          btn.className = 'theme-item';
+          const active = key === state.theme;
+          btn.style.backgroundColor = active ? t.pillBg : t.surfaceAlt;
+          btn.style.color = t.text;
+          btn.style.border = active ? `2px solid ${th.accent}` : `1px solid ${t.border}`;
+          btn.innerHTML = `<span class="theme-swatch" style="background:${th.bg}; color:${th.pegTop}; border:1px solid ${th.border};">●</span><span>${th.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.theme = key;
+            saveState();
+            applyTheme();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderLevelMap() {
+        const t = THEMES[state.theme];
+        const totalStars = totalStarsEarned();
+        const perfectCount = BOARDS.filter((b) => state.records[b.id] && state.records[b.id].bestPegs === 1).length;
+        document.getElementById('levels-sub').textContent = `${totalStars}/24 ★ · ${perfectCount}/8 perfect 1-peg wins`;
+
+        const statsEl = document.getElementById('levels-stats');
+        statsEl.innerHTML = '';
+        [
+          { lbl: 'Stars', val: `${totalStars}/24` },
+          { lbl: '1-Peg Wins', val: `${perfectCount}/8` },
+          { lbl: 'Total Jumps', val: state.totalJumps },
+        ].forEach((s) => {
+          const box = document.createElement('div');
+          box.className = 'stat-box';
+          box.style.backgroundColor = t.surfaceAlt;
+          box.innerHTML = `<div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div>`;
+          statsEl.appendChild(box);
+        });
+
+        const grid = document.getElementById('boards-grid');
+        grid.innerHTML = '';
+        BOARDS.forEach((b, idx) => {
+          const rec = state.records[b.id];
+          const stars = rec ? rec.stars : 0;
+          const bestTxt = rec && rec.bestPegs < 99 ? `Best: ${rec.bestPegs} peg${rec.bestPegs === 1 ? '' : 's'}` : b.desc;
+          const active = game && game.levelIdx === idx;
+
+          const tile = document.createElement('button');
+          tile.className = 'board-tile';
+          tile.style.backgroundColor = active ? t.pillBg : t.surfaceAlt;
+          tile.style.color = t.text;
+          tile.style.borderColor = active ? t.accent : t.border;
+          const starStr = [0, 1, 2].map((i) => `<span style="color:${i < stars ? '#FFC61A' : 'rgba(150,160,190,0.3)'};">★</span>`).join('');
+          tile.innerHTML = `
+            <div class="board-tile-top"><span>LV ${b.id}</span><span>${starStr}</span></div>
+            <div class="board-tile-name">${b.name}</div>
+            <div class="board-tile-meta">${bestTxt}</div>
+          `;
+          tile.addEventListener('click', () => {
+            closeAllModals();
+            loadBoardLevel(idx);
+          });
+          grid.appendChild(tile);
+        });
+      }
+
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalLevels = document.getElementById('modal-levels');
+      const modalResult = document.getElementById('modal-result');
+
+      function closeAllModals() {
+        [modalSettings, modalPalette, modalLevels, modalResult].forEach((m) => m.classList.remove('open'));
+      }
+
+      function showResultModal(remaining, stars) {
+        const t = THEMES[state.theme];
+        const starHtml = [0, 1, 2].map((i) => `<span style="color:${i < stars ? '#FFC61A' : 'rgba(150,160,190,0.28)'};">★</span>`).join('');
+        document.getElementById('result-stars').innerHTML = starHtml;
+
+        if (remaining === 1) {
+          AudioFX.win3();
+          document.getElementById('result-title').textContent = '1-Peg Mastery!';
+          document.getElementById('result-sub').textContent = `You conquered ${game.def.name} with a single peg remaining.`;
+        } else if (stars >= 1) {
+          AudioFX.win1();
+          document.getElementById('result-title').textContent = stars === 2 ? 'So Close!' : 'Board Cleared!';
+          document.getElementById('result-sub').textContent = `${remaining} pegs remaining on ${game.def.name} — aim for 1 peg for 3★!`;
+        } else {
+          AudioFX.stuck();
+          document.getElementById('result-title').textContent = 'No Moves Left';
+          document.getElementById('result-sub').textContent = `${remaining} pegs left on ${game.def.name}. Undo a few jumps or retry!`;
+        }
+
+        const statsEl = document.getElementById('result-stats');
+        statsEl.innerHTML = '';
+        const rec = state.records[game.def.id];
+        [
+          { lbl: 'Pegs Left', val: remaining },
+          { lbl: 'Best', val: rec ? rec.bestPegs : remaining },
+          { lbl: 'Moves', val: game.history.length },
+        ].forEach((s) => {
+          const box = document.createElement('div');
+          box.className = 'stat-box';
+          box.style.backgroundColor = t.surfaceAlt;
+          box.innerHTML = `<div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div>`;
+          statsEl.appendChild(box);
+        });
+
+        const hasNext = game.levelIdx < BOARDS.length - 1;
+        const primary = document.getElementById('btn-result-primary');
+        const secondary = document.getElementById('btn-result-secondary');
+        if (stars >= 1 && hasNext) {
+          primary.textContent = `Next: ${BOARDS[game.levelIdx + 1].name} →`;
+          secondary.textContent = 'Replay';
+          primary.onclick = () => { closeAllModals(); loadBoardLevel(game.levelIdx + 1); };
+          secondary.onclick = () => { closeAllModals(); loadBoardLevel(game.levelIdx); };
+        } else if (stars === 0) {
+          primary.textContent = 'Retry Board';
+          secondary.textContent = 'Undo Last';
+          primary.onclick = () => { closeAllModals(); loadBoardLevel(game.levelIdx); };
+          secondary.onclick = () => { closeAllModals(); undoMove(); };
+        } else {
+          primary.textContent = 'Level Map';
+          secondary.textContent = 'Replay';
+          primary.onclick = () => { closeAllModals(); renderLevelMap(); modalLevels.classList.add('open'); };
+          secondary.onclick = () => { closeAllModals(); loadBoardLevel(game.levelIdx); };
+        }
+
+        modalResult.classList.add('open');
+      }
+
+      // Bind buttons
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        document.getElementById('settings-sub').textContent = `Lv ${game.def.id} · ${game.def.name}`;
+        modalSettings.classList.add('open');
+      });
+      document.getElementById('btn-palette').addEventListener('click', () => modalPalette.classList.add('open'));
+      document.getElementById('btn-levels').addEventListener('click', () => { renderLevelMap(); modalLevels.classList.add('open'); });
+      document.getElementById('btn-map').addEventListener('click', () => { renderLevelMap(); modalLevels.classList.add('open'); });
+      document.getElementById('btn-modal-levels').addEventListener('click', () => {
+        modalSettings.classList.remove('open');
+        renderLevelMap();
+        modalLevels.classList.add('open');
+      });
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeAllModals();
+        loadBoardLevel(game.levelIdx);
+      });
+
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      [modalSettings, modalPalette, modalLevels, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+      });
+
+      btnUndo.addEventListener('click', undoMove);
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        loadBoardLevel(game.levelIdx);
+        showToast(`${game.def.name} restarted`);
+      });
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        if (!game || anim) return;
+        const mv = computeSmartHint(game.grid);
+        if (mv) {
+          hintMove = mv;
+          game.selected = { r: mv.fr, c: mv.fc };
+          AudioFX.hint();
+          showToast('Hint highlighted — tap glowing socket');
+        } else {
+          showToast('No legal jumps remaining');
+        }
+      });
+
+      const toggleSound = document.getElementById('toggle-sound');
+      const toggleMovable = document.getElementById('toggle-movable');
+      toggleSound.addEventListener('change', () => { state.sound = toggleSound.checked; saveState(); });
+      toggleMovable.addEventListener('change', () => { state.showMovable = toggleMovable.checked; saveState(); });
+
+      // Keyboard shortcuts (Z undo, H hint, R restart)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAllModals(); return; }
+        if (modalSettings.classList.contains('open') || modalPalette.classList.contains('open') || modalLevels.classList.contains('open') || modalResult.classList.contains('open')) return;
+        if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undoMove(); }
+        else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); loadBoardLevel(game.levelIdx); }
+        else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); document.getElementById('btn-hint').click(); }
+      });
+
+      // Flush persistence on pagehide / visibilitychange
+      window.addEventListener('pagehide', saveState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Expose testable API for automated verification
+      window.__PEG_SOLITAIRE_API__ = {
+        BOARDS, buildInitialGrid, countPegs, getLegalJumpsFrom, getAllLegalJumps, starsForPegs, computeSmartHint,
+      };
+
+      // ============================================================
+      // 9. Boot
+      // ============================================================
+      loadState();
+      toggleSound.checked = state.sound;
+      toggleMovable.checked = state.showMovable;
+
+      if (state.activeBoard && state.activeBoard.levelIdx >= 0 && state.activeBoard.levelIdx < BOARDS.length) {
+        const def = BOARDS[state.activeBoard.levelIdx];
+        if (state.activeBoard.grid.length === def.layout.length && state.activeBoard.grid[0].length === def.layout[0].length) {
+          loadBoardLevel(state.activeBoard.levelIdx, state.activeBoard);
+        } else {
+          loadBoardLevel(state.currentLevel);
+        }
+      } else {
+        loadBoardLevel(state.currentLevel);
+      }
+
+      applyTheme();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

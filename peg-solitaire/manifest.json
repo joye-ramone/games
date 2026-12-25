@@ -1,0 +1,32 @@
+{
+  "name": "Peg Solitaire — Classic Marble Puzzle",
+  "short_name": "Peg Solitaire",
+  "description": "Tactile offline-ready Peg Solitaire with 8 curated classic boards, smooth jump animations, undo, hints, star mastery, and color themes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#151724",
+  "theme_color": "#151724",
+  "categories": ["games", "puzzle", "board"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

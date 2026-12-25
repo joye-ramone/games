@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Games — Puzzle & Arcade Collection</title>
-  <meta name="description" content="Lightweight, offline-ready web puzzle and arcade games installable directly from Chrome." />
+  <meta name="description" content="20 lightweight, offline-ready web puzzle and arcade games installable directly from Chrome." />
   <meta name="theme-color" content="#151724" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -25,7 +25,7 @@
     }
 
     .page {
-      max-width: 900px;
+      max-width: 960px;
       margin: 0 auto;
       padding: calc(24px + env(safe-area-inset-top, 0px)) 18px calc(40px + env(safe-area-inset-bottom, 0px));
     }
@@ -129,7 +129,6 @@
       border-radius: 20px;
       background: #202438;
       border: 1px solid rgba(148, 163, 214, 0.15);
-      text-decoration: none;
       color: inherit;
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease;
     }
@@ -138,7 +137,14 @@
       background: #252A42;
       border-color: rgba(148, 163, 214, 0.34);
     }
-    .game-card:active { transform: scale(0.98); }
+
+    .card-main {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
 
     .card-top {
       display: flex;
@@ -181,13 +187,9 @@
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 700;
-      background: rgba(90, 106, 240, 0.18);
-      color: #B7C5F8;
-      font-variant-numeric: tabular-nums;
-    }
-    .card-progress.has-save {
       background: rgba(255, 198, 26, 0.16);
       color: #FFD559;
+      font-variant-numeric: tabular-nums;
     }
 
     .card-desc {
@@ -219,14 +221,6 @@
       border-radius: 999px;
       background: #2B314A;
       color: #A8B7E8;
-    }
-
-    .card-main {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      text-decoration: none;
-      color: inherit;
     }
 
     .card-actions {
@@ -331,7 +325,7 @@
         <img src="./icons/icon-192.png" alt="Games icon" />
         <div>
           <h1>Games</h1>
-          <p id="hub-subtitle">8 lightweight offline-ready web games</p>
+          <p id="hub-subtitle">20 lightweight offline-ready web games</p>
         </div>
       </div>
       <button id="btn-install" class="install-btn hidden">
@@ -343,9 +337,10 @@
     </header>
 
     <nav class="filter-strip" id="filter-strip" aria-label="Game categories">
-      <button class="filter-pill active" data-cat="All">All</button>
+      <button class="filter-pill active" data-cat="All">All (20)</button>
       <button class="filter-pill" data-cat="Spatial">Spatial</button>
       <button class="filter-pill" data-cat="Logic">Logic</button>
+      <button class="filter-pill" data-cat="Word & Memory">Word &amp; Memory</button>
       <button class="filter-pill" data-cat="Arcade">Arcade</button>
     </nav>
 
@@ -354,7 +349,7 @@
 
       <div class="footer-card">
         <div>
-          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in your browser's local storage for offline play.
+          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 20 games.
         </div>
         <div class="backup-actions">
           <button id="btn-export" class="subtle-btn">Export Backup</button>
@@ -410,11 +405,23 @@
       'watersort_active_v1',
       'flowconnect_progress_v1',
       'flowconnect_active_v1',
+      'unblock_pwa_state_v1',
+      'zip_pwa_state_v1',
+      'pipes_pwa_state_v1',
       'sudoku_progression_v1',
       'queens_pwa_state_v1',
       'nonogram_pwa_state_v1',
+      'minesweeper_pwa_state_v1',
+      'tango_pwa_state_v1',
+      'mastermind_pwa_state_v1',
+      'wordle_pwa_state_v1',
+      'memory_flip_pwa_state_v1',
+      'pattern_echo_pwa_state_v1',
       'g2048_pwa_state_v1',
       'block_fit_pwa_state_v1',
+      'falling_blocks_pwa_state_v1',
+      'snake_pwa_state_v1',
+      'peg_solitaire_pwa_state_v1',
     ];
 
     function readJSON(key) {
@@ -428,55 +435,66 @@
 
     function sumStars(obj) {
       if (!obj || typeof obj !== 'object') return 0;
-      return Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0);
+      return Object.values(obj).reduce((a, b) => a + (Number(typeof b === 'object' ? b.stars : b) || 0), 0);
+    }
+
+    function levelBadgeFromKey(key, activeKey) {
+      const d = readJSON(key);
+      if (!d) return null;
+      const stars = sumStars(d.starsByLevel || d.records);
+      const lv = d.unlockedLevel || d.maxUnlocked || d.currentLevel || 1;
+      if (stars > 0 || lv > 1 || (d.solvedCount || 0) > 0) {
+        return `Lv ${lv} · ★ ${stars}`;
+      }
+      if (d.active || d.activeRun || (activeKey && readJSON(activeKey))) {
+        return `In Progress · Lv ${d.currentLevel || 1}`;
+      }
+      return null;
     }
 
     function getSavedBadge(gameId) {
       if (gameId === 'arrow-maze') {
         const d = readJSON('arrow_maze_save_v1');
         if (!d) return null;
-        if (d.solvedCount > 0 || d.bestScore > 0) {
-          return `Lv ${d.level || 1} · Best ${(d.bestScore || 0).toLocaleString()}`;
-        }
-        if (d.active && d.active.clearedIds && d.active.clearedIds.length > 0) {
-          return `In Progress · Lv ${d.level || 1}`;
-        }
+        if (d.solvedCount > 0 || d.bestScore > 0) return `Lv ${d.level || 1} · Best ${(d.bestScore || 0).toLocaleString()}`;
+        if (d.active && d.active.clearedIds && d.active.clearedIds.length > 0) return `In Progress · Lv ${d.level || 1}`;
         return null;
       }
-      if (gameId === 'water-sort') {
-        const d = readJSON('watersort_progress_v1');
+      if (gameId === 'water-sort') return levelBadgeFromKey('watersort_progress_v1', 'watersort_active_v1');
+      if (gameId === 'flow-connect') return levelBadgeFromKey('flowconnect_progress_v1', 'flowconnect_active_v1');
+      if (gameId === 'unblock') return levelBadgeFromKey('unblock_pwa_state_v1');
+      if (gameId === 'zip') return levelBadgeFromKey('zip_pwa_state_v1');
+      if (gameId === 'pipes') return levelBadgeFromKey('pipes_pwa_state_v1');
+      if (gameId === 'sudoku') return levelBadgeFromKey('sudoku_progression_v1');
+      if (gameId === 'queens') return levelBadgeFromKey('queens_pwa_state_v1');
+      if (gameId === 'nonogram') return levelBadgeFromKey('nonogram_pwa_state_v1');
+      if (gameId === 'minesweeper') return levelBadgeFromKey('minesweeper_pwa_state_v1');
+      if (gameId === 'tango') return levelBadgeFromKey('tango_pwa_state_v1');
+      if (gameId === 'mastermind') return levelBadgeFromKey('mastermind_pwa_state_v1');
+      if (gameId === 'memory-flip') return levelBadgeFromKey('memory_flip_pwa_state_v1');
+      if (gameId === 'peg-solitaire') {
+        const d = readJSON('peg_solitaire_pwa_state_v1');
         if (!d) return null;
-        const stars = sumStars(d.starsByLevel);
-        if (stars > 0 || (d.maxUnlocked || 1) > 1) return `Lv ${d.maxUnlocked || 1} · ★ ${stars}`;
-        return readJSON('watersort_active_v1') ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+        const stars = sumStars(d.records || d.starsByLevel);
+        if (stars > 0) return `★ ${stars}/24`;
+        if (d.active || d.activeRun) return `In Progress`;
+        return null;
       }
-      if (gameId === 'flow-connect') {
-        const d = readJSON('flowconnect_progress_v1');
+      if (gameId === 'wordle') {
+        const d = readJSON('wordle_pwa_state_v1');
         if (!d) return null;
-        const stars = sumStars(d.starsByLevel);
-        if (stars > 0 || (d.maxUnlocked || 1) > 1) return `Lv ${d.maxUnlocked || 1} · ★ ${stars}`;
-        return readJSON('flowconnect_active_v1') ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+        const wins = d.stats?.wins ?? d.wins ?? d.solvedCount ?? 0;
+        const streak = d.stats?.streak ?? d.streak ?? 0;
+        if (wins > 0) return `Won ${wins}${streak > 0 ? ` · Streak ${streak}` : ''}`;
+        if (d.active && d.active.guesses && d.active.guesses.length > 0) return `Word #${d.wordIndex || d.currentWord || 1}`;
+        return null;
       }
-      if (gameId === 'sudoku') {
-        const d = readJSON('sudoku_progression_v1');
+      if (gameId === 'pattern-echo') {
+        const d = readJSON('pattern_echo_pwa_state_v1');
         if (!d) return null;
-        const stars = sumStars(d.starsByLevel);
-        if (stars > 0 || (d.maxUnlocked || 1) > 1) return `Lv ${d.maxUnlocked || 1} · ★ ${stars}`;
-        return d.activeRun ? `In Progress · Lv ${d.currentLevel || 1}` : null;
-      }
-      if (gameId === 'queens') {
-        const d = readJSON('queens_pwa_state_v1');
-        if (!d) return null;
-        const stars = sumStars(d.starsByLevel);
-        if (stars > 0 || (d.unlockedLevel || 1) > 1) return `Lv ${d.unlockedLevel || 1} · ★ ${stars}`;
-        return d.active ? `In Progress · Lv ${d.currentLevel || 1}` : null;
-      }
-      if (gameId === 'nonogram') {
-        const d = readJSON('nonogram_pwa_state_v1');
-        if (!d) return null;
-        const stars = sumStars(d.starsByLevel);
-        if (stars > 0 || (d.unlockedLevel || 1) > 1) return `Lv ${d.unlockedLevel || 1} · ★ ${stars}`;
-        return d.active ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+        const best = Math.max(d.bestRound4 || 0, d.bestRound6 || 0, d.bestRound || 0, d.stats?.bestRound || 0);
+        if (best > 0) return `Best Round ${best}`;
+        return null;
       }
       if (gameId === '2048') {
         const d = readJSON('g2048_pwa_state_v1');
@@ -494,93 +512,25 @@
         }
         return null;
       }
+      if (gameId === 'falling-blocks') {
+        const d = readJSON('falling_blocks_pwa_state_v1');
+        if (!d) return null;
+        const best = d.bestScore ?? d.stats?.bestScore ?? 0;
+        const lv = d.maxLevel ?? d.stats?.maxLevel ?? 0;
+        if (best > 0) return `Best ${best.toLocaleString()}${lv ? ` · Lv ${lv}` : ''}`;
+        return null;
+      }
+      if (gameId === 'snake') {
+        const d = readJSON('snake_pwa_state_v1');
+        if (!d) return null;
+        const best = Math.max(d.bestScoreClassic || 0, d.bestScoreWrap || 0, d.stats?.bestScoreClassic || 0, d.stats?.bestScoreWrap || 0);
+        if (best > 0) return `Best ${best.toLocaleString()}`;
+        return null;
+      }
       return null;
     }
 
-    const FALLBACK_GAMES = [
-      {
-        id: 'arrow-maze',
-        title: 'Arrow Maze',
-        subtitle: 'Tap Away Puzzle',
-        category: 'Spatial',
-        description: 'Untangle dense interlocking arrow mazes by tapping unblocked paths to clear the board.',
-        path: './arrow-maze/',
-        icon: './arrow-maze/icons/icon-192.png',
-        tags: ['Spatial', 'Up to 90 Arrows', 'Offline PWA'],
-      },
-      {
-        id: 'water-sort',
-        title: 'Water Sort',
-        subtitle: 'Color Tube Puzzle',
-        category: 'Spatial',
-        description: 'Pour matching color layers between tubes until every bottle holds one solid color.',
-        path: './water-sort/',
-        icon: './water-sort/icons/icon-192.png?v=2',
-        tags: ['Spatial', 'Progression', 'Offline PWA'],
-      },
-      {
-        id: 'flow-connect',
-        title: 'Flow Connect',
-        subtitle: 'Pipe Path Puzzle',
-        category: 'Spatial',
-        description: 'Connect matching colored dots without crossing pipes while filling 100% of the grid.',
-        path: './flow-connect/',
-        icon: './flow-connect/icons/icon-192.png',
-        tags: ['Spatial', '5×5 to 9×9', 'Offline PWA'],
-      },
-      {
-        id: 'sudoku',
-        title: 'Sudoku',
-        subtitle: 'Progressive Levels',
-        category: 'Logic',
-        description: 'Classic 9×9 Sudoku with 5 rank chapters, star ratings, pencil notes, hints, and auto-save.',
-        path: './sudoku/',
-        icon: './sudoku/icons/icon-192.png',
-        tags: ['Logic', 'Progression', 'Offline PWA'],
-      },
-      {
-        id: 'queens',
-        title: 'Queens',
-        subtitle: 'Star Battle Logic',
-        category: 'Logic',
-        description: 'Place one crown per row, column, and colored region with no two crowns touching.',
-        path: './queens/',
-        icon: './queens/icons/icon-192.png',
-        tags: ['Logic', 'Unique Solution', 'Offline PWA'],
-      },
-      {
-        id: 'nonogram',
-        title: 'Nonogram',
-        subtitle: 'Picross Grid Logic',
-        category: 'Logic',
-        description: 'Use row and column run-length clues to uncover patterns with pure line logic.',
-        path: './nonogram/',
-        icon: './nonogram/icons/icon-192.png',
-        tags: ['Logic', '5×5 to 10×10', 'Offline PWA'],
-      },
-      {
-        id: '2048',
-        title: '2048',
-        subtitle: 'Tile Merge Milestones',
-        category: 'Arcade',
-        description: 'Swipe to slide and merge matching numbers toward 2048 and beyond with undo and 4×4 / 5×5 modes.',
-        path: './2048/',
-        icon: './2048/icons/icon-192.png',
-        tags: ['Arcade', 'Milestones', 'Offline PWA'],
-      },
-      {
-        id: 'block-fit',
-        title: 'Block Fit',
-        subtitle: '8×8 Line Clearer',
-        category: 'Arcade',
-        description: 'Drag polyomino blocks onto an 8×8 board to clear full rows and columns for combo streaks.',
-        path: './block-fit/',
-        icon: './block-fit/icons/icon-192.png',
-        tags: ['Arcade', 'Combos & Ranks', 'Offline PWA'],
-      },
-    ];
-
-    let allGames = FALLBACK_GAMES;
+    let allGames = [];
     let activeCategory = 'All';
 
     function renderGames() {
@@ -591,6 +541,8 @@
 
       document.getElementById('hub-subtitle').textContent =
         `${allGames.length} lightweight offline-ready web games`;
+      const allBtn = document.querySelector('.filter-pill[data-cat="All"]');
+      if (allBtn) allBtn.textContent = `All (${allGames.length})`;
 
       grid.innerHTML = filtered.map((g) => {
         const badge = getSavedBadge(g.id);
@@ -602,7 +554,7 @@
                 <div class="card-title-wrap">
                   <h2 class="card-title">${g.title}</h2>
                   <div class="card-sub">${g.subtitle || ''}</div>
-                  ${badge ? `<div class="card-progress has-save">${badge}</div>` : ''}
+                  ${badge ? `<div class="card-progress">${badge}</div>` : ''}
                 </div>
               </div>
               <p class="card-desc">${g.description || ''}</p>
@@ -629,7 +581,6 @@
       });
     });
 
-    // Export / Import Backup for all 8 games
     document.getElementById('btn-export').addEventListener('click', () => {
       const data = {};
       let count = 0;
@@ -682,9 +633,9 @@
     window.addEventListener('focus', renderGames);
 
     fetch('./games.json', { cache: 'no-cache' })
-      .then((r) => (r.ok ? r.json() : FALLBACK_GAMES))
+      .then((r) => (r.ok ? r.json() : []))
       .then((list) => {
-        if (Array.isArray(list) && list.length > 0) allGames = list;
+        if (Array.isArray(list)) allGames = list;
         renderGames();
       })
       .catch(() => renderGames());

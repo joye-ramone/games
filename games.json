@@ -30,6 +30,36 @@
     "tags": ["Spatial", "5×5 to 9×9", "Offline PWA"]
   },
   {
+    "id": "unblock",
+    "title": "Unblock",
+    "subtitle": "Sliding Block Escape",
+    "category": "Spatial",
+    "description": "Slide horizontal and vertical blocks to free the red block out the exit in par moves.",
+    "path": "./unblock/",
+    "icon": "./unblock/icons/icon-192.png",
+    "tags": ["Spatial", "BFS Par Moves", "Offline PWA"]
+  },
+  {
+    "id": "zip",
+    "title": "Zip",
+    "subtitle": "Numbered Path Trail",
+    "category": "Spatial",
+    "description": "Draw one continuous path filling every cell while hitting numbered checkpoints in order.",
+    "path": "./zip/",
+    "icon": "./zip/icons/icon-192.png",
+    "tags": ["Spatial", "5×5 to 8×8", "Offline PWA"]
+  },
+  {
+    "id": "pipes",
+    "title": "Pipes",
+    "subtitle": "Infinity Loop Circuit",
+    "category": "Spatial",
+    "description": "Tap curved tiles to rotate them until every neon line locks into a closed loop.",
+    "path": "./pipes/",
+    "icon": "./pipes/icons/icon-192.png",
+    "tags": ["Spatial", "Closed Loops", "Offline PWA"]
+  },
+  {
     "id": "sudoku",
     "title": "Sudoku",
     "subtitle": "Progressive Levels",
@@ -60,6 +90,66 @@
     "tags": ["Logic", "5×5 to 10×10", "Offline PWA"]
   },
   {
+    "id": "minesweeper",
+    "title": "Minesweeper",
+    "subtitle": "No-Guess Deduction",
+    "category": "Logic",
+    "description": "Guaranteed logically solvable Minesweeper boards with safe opening and progressive sizes.",
+    "path": "./minesweeper/",
+    "icon": "./minesweeper/icons/icon-192.png",
+    "tags": ["Logic", "No-Guess", "Offline PWA"]
+  },
+  {
+    "id": "tango",
+    "title": "Tango",
+    "subtitle": "Sun & Moon Grid",
+    "category": "Logic",
+    "description": "Balance suns and moons across every row and column using = and × clues without triplets.",
+    "path": "./tango/",
+    "icon": "./tango/icons/icon-192.png",
+    "tags": ["Logic", "Unique Solution", "Offline PWA"]
+  },
+  {
+    "id": "mastermind",
+    "title": "Mastermind",
+    "subtitle": "Code Breaker",
+    "category": "Logic",
+    "description": "Crack the hidden color code in limited turns using exact and misplaced peg feedback.",
+    "path": "./mastermind/",
+    "icon": "./mastermind/icons/icon-192.png",
+    "tags": ["Logic", "4–5 Pegs", "Offline PWA"]
+  },
+  {
+    "id": "wordle",
+    "title": "Wordle",
+    "subtitle": "Offline Unlimited",
+    "category": "Word & Memory",
+    "description": "Guess the 5-letter word in 6 tries with 8,300+ offline English words, streaks, and stats.",
+    "path": "./wordle/",
+    "icon": "./wordle/icons/icon-192.png",
+    "tags": ["Word & Memory", "Offline Dict", "Offline PWA"]
+  },
+  {
+    "id": "memory-flip",
+    "title": "Memory Flip",
+    "subtitle": "Geometric Pairs",
+    "category": "Word & Memory",
+    "description": "Flip cards to match geometric symbols across progressive grids from 4×3 up to 6×6.",
+    "path": "./memory-flip/",
+    "icon": "./memory-flip/icons/icon-192.png",
+    "tags": ["Word & Memory", "Combos & Stars", "Offline PWA"]
+  },
+  {
+    "id": "pattern-echo",
+    "title": "Pattern Echo",
+    "subtitle": "Musical Sequence",
+    "category": "Word & Memory",
+    "description": "Watch and repeat growing glowing pad and pentatonic chord sequences in 4-pad or 6-pad mode.",
+    "path": "./pattern-echo/",
+    "icon": "./pattern-echo/icons/icon-192.png",
+    "tags": ["Word & Memory", "4 & 6 Pads", "Offline PWA"]
+  },
+  {
     "id": "2048",
     "title": "2048",
     "subtitle": "Tile Merge Milestones",
@@ -78,5 +168,35 @@
     "path": "./block-fit/",
     "icon": "./block-fit/icons/icon-192.png",
     "tags": ["Arcade", "Combos & Ranks", "Offline PWA"]
+  },
+  {
+    "id": "falling-blocks",
+    "title": "Falling Blocks",
+    "subtitle": "Classic Stacker",
+    "category": "Arcade",
+    "description": "Stack falling tetrominoes with ghost landing preview, hold slot, wall kicks, and speed levels.",
+    "path": "./falling-blocks/",
+    "icon": "./falling-blocks/icons/icon-192.png",
+    "tags": ["Arcade", "7-Bag & Hold", "Offline PWA"]
+  },
+  {
+    "id": "snake",
+    "title": "Snake",
+    "subtitle": "Classic & Wrap Arcade",
+    "category": "Arcade",
+    "description": "Smooth swipe and D-pad Snake with golden bonus fruit, classic or wrap edges, and ranks.",
+    "path": "./snake/",
+    "icon": "./snake/icons/icon-192.png",
+    "tags": ["Arcade", "Classic & Wrap", "Offline PWA"]
+  },
+  {
+    "id": "peg-solitaire",
+    "title": "Peg Solitaire",
+    "subtitle": "Board Mastery",
+    "category": "Arcade",
+    "description": "Jump pegs across 8 classic solvable board shapes to leave a single peg standing.",
+    "path": "./peg-solitaire/",
+    "icon": "./peg-solitaire/icons/icon-192.png",
+    "tags": ["Arcade", "8 Boards", "Offline PWA"]
   }
 ]

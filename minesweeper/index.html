@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Minesweeper — No-Guess Logic</title>
+  <meta name="description" content="Offline-ready No-Guess Minesweeper with deterministic logical boards, chord-tap, hints, star progression, and 6 color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Minesweeper" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 12px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .top-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+
+    .mine-counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .star-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #FFC61A 100%);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main Minesweeper Board */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board-frame {
+      width: min(100%, 440px, 58vh);
+      aspect-ratio: 1 / 1;
+      padding: 8px;
+      border-radius: 18px;
+      border: 1.5px solid transparent;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.32);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 4px;
+    }
+
+    .ms-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.1s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      touch-action: manipulation;
+    }
+    .ms-cell:active:not(.revealed) { transform: scale(0.92); }
+
+    .ms-cell.covered {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 2px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .ms-cell.revealed {
+      cursor: default;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+    }
+    .ms-cell.revealed.chordable { cursor: pointer; }
+
+    .ms-cell.pop { animation: cellPop 0.20s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes cellPop {
+      0% { transform: scale(0.78); }
+      65% { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+
+    .ms-cell.start-cell::after {
+      content: "";
+      position: absolute;
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      background: #38D996;
+      box-shadow: 0 0 0 4px rgba(56, 217, 150, 0.28);
+      animation: startPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes startPulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.9; }
+      50% { transform: scale(1.16); opacity: 1; }
+    }
+
+    .ms-cell.hint-glow {
+      animation: hintFlash 0.9s ease 2;
+      box-shadow: 0 0 0 2.5px #FFC61A, 0 0 16px rgba(255, 198, 26, 0.55) !important;
+      z-index: 2;
+    }
+    @keyframes hintFlash {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .ms-cell.boom {
+      background: #FF5A52 !important;
+      border-color: #FF8E88 !important;
+      color: #FFFFFF !important;
+      animation: boomShake 0.42s ease;
+      z-index: 3;
+    }
+    @keyframes boomShake {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-3px, 2px) scale(1.08); }
+      45% { transform: translate(3px, -2px) scale(1.06); }
+      70% { transform: translate(-2px, -1px) scale(1.03); }
+    }
+
+    .ms-cell.wrong-flag {
+      background: rgba(255, 90, 82, 0.26) !important;
+      border-color: #FF5A52 !important;
+    }
+
+    .ms-cell svg {
+      width: 58%;
+      height: 58%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Controls Footer */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 6px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .helper-strip {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.72;
+      min-height: 16px;
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .lvl-tile {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1.5px solid transparent;
+      cursor: pointer; font-weight: 700; font-size: 14px; transition: transform 0.12s ease;
+    }
+    .lvl-tile:active:not(:disabled) { transform: scale(0.93); }
+    .lvl-tile:disabled { opacity: 0.32; cursor: not-allowed; }
+    .lvl-stars { font-size: 10px; letter-spacing: 1px; line-height: 1; }
+
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #5A6AF0; }
+
+    .action-btn {
+      width: 100%; padding: 11px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      border: 0; cursor: pointer; transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box { border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px;
+      cursor: pointer; text-align: left; font-size: 14px; font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px; height: 30px; border-radius: 8px; display: inline-flex;
+      align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; font-size: 14px;
+    }
+
+    .result-stars { font-size: 32px; letter-spacing: 6px; margin-bottom: 6px; line-height: 1; }
+    .rank-bar-wrap { padding: 12px; border-radius: 14px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div id="mine-pill" class="mine-counter-pill" aria-label="Remaining mines">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M6 3v18M6 4.5l12 4.5-12 4.5" stroke="#FF5A52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(255,90,82,0.35)"/>
+            <path d="M3.5 21h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span id="hud-mines">6</span>
+          <span style="font-size:11px; font-weight:600; opacity:0.65;">left</span>
+        </div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-levels" class="level-pill" title="View level progression">
+          <span id="hud-level-label">Lv 1 · Warm-Up</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span class="star-pill" title="Total stars earned">
+            <span style="color:#FFC61A;">★</span>
+            <span id="hud-stars">0</span>
+          </span>
+          <span id="hud-timer">00:00</span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Safe cells cleared">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Minesweeper Board -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Minesweeper as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+      <div id="board-frame" class="board-frame">
+        <div id="ms-board" class="board-grid" role="grid" aria-label="Minesweeper Board"></div>
+      </div>
+    </main>
+
+    <!-- Controls Footer -->
+    <footer class="controls-area">
+      <div id="helper-strip" class="helper-strip">Tap the green dot to open a guaranteed safe pocket</div>
+      <div class="tools-row">
+        <button id="btn-mode-reveal" class="tool-btn" aria-pressed="true" title="Reveal Mode (R)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2.1"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Reveal</span>
+        </button>
+
+        <button id="btn-mode-flag" class="tool-btn" aria-pressed="false" title="Flag Mode (F)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M6 3v18M6 4.5l12 4.5-12 4.5" stroke="#FF5A52" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="rgba(255,90,82,0.3)"/>
+            <path d="M4 21h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Flag</span>
+          <span id="flag-mode-badge" class="badge-pill">OFF</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" title="Logical Hint (H)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3a6.5 6.5 0 0 0-3.5 12v2a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5v-2A6.5 6.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 21h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Hint</span>
+          <span id="hint-badge" class="badge-pill" style="background:#5A6AF0; color:#fff;">3</span>
+        </button>
+
+        <button id="btn-restart" class="tool-btn" title="Restart Level">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12a8 8 0 1 1 2.34 5.66" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M4 16v-4h4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Restart</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Progression / Level Map Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Progression">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Progression</h2>
+          <p class="modal-sub" id="journey-rank-sub">Warm-Up · Level 1</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="journey-stats"></div>
+        <div class="rank-bar-wrap" id="rank-bar-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:6px;">
+            <span id="rank-current-label">Warm-Up</span>
+            <span id="rank-next-label" style="opacity:0.7;">Next: Casual</span>
+          </div>
+          <div class="progress-track" id="rank-track">
+            <div class="progress-fill" id="rank-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            Select Level
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Minesweeper</h2>
+          <p class="modal-sub" id="settings-sub">Level 1 · Warm-Up</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Chord-Tap Open Neighbors</span>
+            <input id="toggle-chord" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">Restart Level</button>
+          <button id="btn-modal-journey" class="action-btn action-btn-primary">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Right-click or long-press to flag · F toggle flag · H hint
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result Modal (Win / Mine Hit) -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Result">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Field Cleared!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Minesweeper installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes & Progression Chapters
+      // ============================================================
+      const THEMES = {
+        midnight: {
+          name: 'Midnight', isLight: false,
+          bg: '#151724', surface: '#1F2336', surfaceAlt: '#2A304A',
+          border: 'rgba(148, 163, 214, 0.16)', text: '#E6ECFA', muted: '#8E99BC',
+          pillBg: '#2A3047', pillText: '#B7C5F2', accent: '#5A6AF0',
+          cellCovered: '#2E3654', cellCoveredBorder: 'rgba(148, 163, 214, 0.20)',
+          cellRevealed: '#181C2C', cellRevealedBorder: 'rgba(148, 163, 214, 0.08)',
+        },
+        daylight: {
+          name: 'Daylight', isLight: true,
+          bg: '#F3F5F9', surface: '#FFFFFF', surfaceAlt: '#E6EAF3',
+          border: 'rgba(30, 41, 66, 0.12)', text: '#1B2235', muted: '#5E6A85',
+          pillBg: '#E1E7F5', pillText: '#324375', accent: '#3B56E0',
+          cellCovered: '#DCE3F2', cellCoveredBorder: 'rgba(30, 41, 66, 0.14)',
+          cellRevealed: '#F7F9FC', cellRevealedBorder: 'rgba(30, 41, 66, 0.08)',
+        },
+        nordic: {
+          name: 'Nordic', isLight: false,
+          bg: '#101D24', surface: '#172933', surfaceAlt: '#203744',
+          border: 'rgba(140, 210, 215, 0.16)', text: '#E1F3F2', muted: '#7CA8AE',
+          pillBg: '#1D333E', pillText: '#8CD5D0', accent: '#2AA6A0',
+          cellCovered: '#24404F', cellCoveredBorder: 'rgba(140, 210, 215, 0.20)',
+          cellRevealed: '#122129', cellRevealedBorder: 'rgba(140, 210, 215, 0.08)',
+        },
+        paper: {
+          name: 'Warm Paper', isLight: true,
+          bg: '#F6F0E4', surface: '#FFFBF3', surfaceAlt: '#EAE0CE',
+          border: 'rgba(65, 50, 35, 0.13)', text: '#2B2219', muted: '#736352',
+          pillBg: '#E6DBC7', pillText: '#574432', accent: '#C85E33',
+          cellCovered: '#E5DAC5', cellCoveredBorder: 'rgba(65, 50, 35, 0.16)',
+          cellRevealed: '#FAF5EB', cellRevealedBorder: 'rgba(65, 50, 35, 0.08)',
+        },
+        emerald: {
+          name: 'Emerald', isLight: false,
+          bg: '#0E1814', surface: '#15251E', surfaceAlt: '#1F352C',
+          border: 'rgba(120, 224, 175, 0.16)', text: '#DFF7EA', muted: '#79A892',
+          pillBg: '#1B3027', pillText: '#8CE5B7', accent: '#28A973',
+          cellCovered: '#223D32', cellCoveredBorder: 'rgba(120, 224, 175, 0.20)',
+          cellRevealed: '#101D17', cellRevealedBorder: 'rgba(120, 224, 175, 0.08)',
+        },
+        sunset: {
+          name: 'Rose Dusk', isLight: false,
+          bg: '#1B151B', surface: '#281F28', surfaceAlt: '#362A36',
+          border: 'rgba(235, 175, 195, 0.16)', text: '#F7E7EE', muted: '#A88C9A',
+          pillBg: '#322633', pillText: '#E8B2C8', accent: '#D95D89',
+          cellCovered: '#3F3040', cellCoveredBorder: 'rgba(235, 175, 195, 0.20)',
+          cellRevealed: '#1F1820', cellRevealedBorder: 'rgba(235, 175, 195, 0.08)',
+        },
+      };
+
+      const NUM_COLORS_DARK = [
+        '', '#5EB4FF', '#4BE09A', '#FF6B63', '#A78BFA', '#FFB74D', '#38D9D9', '#F472B6', '#CBD5E1'
+      ];
+      const NUM_COLORS_LIGHT = [
+        '', '#1D6FE2', '#178A52', '#D93B32', '#6B46C1', '#C05621', '#0F8B8D', '#B83280', '#475569'
+      ];
+
+      const CHAPTERS = [
+        { name: 'Warm-Up',     min: 1,  max: 5,   size: 7,  minMines: 6,  maxMines: 7,  parSec: 55 },
+        { name: 'Casual',      min: 6,  max: 15,  size: 8,  minMines: 9,  maxMines: 11, parSec: 85 },
+        { name: 'Classic',     min: 16, max: 30,  size: 9,  minMines: 12, maxMines: 15, parSec: 125 },
+        { name: 'Challenging', min: 31, max: 50,  size: 10, minMines: 16, maxMines: 20, parSec: 175 },
+        { name: 'Master',      min: 51, max: 999, size: 11, minMines: 21, maxMines: 26, parSec: 230 },
+      ];
+
+      function getLevelSpec(level) {
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const ch = CHAPTERS[i];
+          if (level >= ch.min && level <= ch.max) {
+            const span = Math.max(1, Math.min(ch.max - ch.min, 25));
+            const prog = Math.min(1, (level - ch.min) / span);
+            const mines = Math.round(ch.minMines + (ch.maxMines - ch.minMines) * prog);
+            return {
+              chapter: ch.name,
+              chapterIndex: i,
+              nextChapter: CHAPTERS[i + 1] ? CHAPTERS[i + 1].name : null,
+              chapterMin: ch.min,
+              chapterMax: ch.max,
+              size: ch.size,
+              mines,
+              parSec: ch.parSec,
+            };
+          }
+        }
+        return { chapter: 'Master', chapterIndex: 4, nextChapter: null, chapterMin: 51, chapterMax: 999, size: 11, mines: 26, parSec: 230 };
+      }
+
+      // ============================================================
+      // 2. Web Audio Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!state.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          reveal: () => tone(460, 0.08, 'sine', 0.075, 0, 580),
+          flood:  () => { tone(420, 0.09, 'sine', 0.07, 0, 520); tone(580, 0.11, 'sine', 0.07, 0.04, 720); },
+          flag:   () => tone(660, 0.07, 'triangle', 0.07, 0, 780),
+          unflag: () => tone(380, 0.07, 'triangle', 0.06, 0, 290),
+          hint:   () => { tone(587, 0.13, 'sine', 0.08, 0); tone(880, 0.17, 'sine', 0.08, 0.06); },
+          boom:   () => { tone(140, 0.34, 'sawtooth', 0.15, 0, 42); tone(95, 0.38, 'triangle', 0.14, 0.03, 35); },
+          win:    () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.095, i * 0.08)),
+        };
+      })();
+
+      // ============================================================
+      // 3. Deterministic No-Guess Minesweeper Generator & Logical Solver
+      // ============================================================
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getNeighbors(idx, size) {
+        const r = (idx / size) | 0;
+        const c = idx % size;
+        const list = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          const nr = r + dr;
+          if (nr < 0 || nr >= size) continue;
+          for (let dc = -1; dc <= 1; dc++) {
+            const nc = c + dc;
+            if (nc < 0 || nc >= size || (dr === 0 && dc === 0)) continue;
+            list.push(nr * size + nc);
+          }
+        }
+        return list;
+      }
+
+      function buildNeighborTable(size) {
+        const total = size * size;
+        const table = new Array(total);
+        for (let i = 0; i < total; i++) table[i] = getNeighbors(i, size);
+        return table;
+      }
+
+      function floodRevealSim(startIdx, revealed, adj, neighbors) {
+        const queue = [startIdx];
+        revealed[startIdx] = 1;
+        let head = 0;
+        while (head < queue.length) {
+          const cur = queue[head++];
+          if (adj[cur] !== 0) continue;
+          const nbs = neighbors[cur];
+          for (let k = 0; k < nbs.length; k++) {
+            const nb = nbs[k];
+            if (!revealed[nb]) {
+              revealed[nb] = 1;
+              queue.push(nb);
+            }
+          }
+        }
+      }
+
+      // Returns { safe: number[], mines: number[] } for next logical step(s)
+      function findLogicalMoves(size, revealed, flagged, adj, neighbors, totalMines) {
+        const total = size * size;
+        const safeSet = new Set();
+        const mineSet = new Set();
+        const constraints = [];
+        const seenKey = new Set();
+
+        for (let i = 0; i < total; i++) {
+          if (!revealed[i] || adj[i] === 0) continue;
+          const nbs = neighbors[i];
+          let fCount = 0;
+          const unrev = [];
+          for (let k = 0; k < nbs.length; k++) {
+            const nb = nbs[k];
+            if (flagged[nb]) fCount++;
+            else if (!revealed[nb]) unrev.push(nb);
+          }
+          if (unrev.length === 0) continue;
+          const rem = adj[i] - fCount;
+          if (rem < 0 || rem > unrev.length) continue;
+
+          if (rem === 0) {
+            for (let k = 0; k < unrev.length; k++) safeSet.add(unrev[k]);
+          } else if (rem === unrev.length) {
+            for (let k = 0; k < unrev.length; k++) mineSet.add(unrev[k]);
+          } else {
+            const key = unrev.join(',');
+            if (!seenKey.has(key)) {
+              seenKey.add(key);
+              constraints.push({ cells: unrev, mines: rem });
+            }
+          }
+        }
+
+        if (safeSet.size > 0 || mineSet.size > 0) {
+          return { safe: [...safeSet], mines: [...mineSet] };
+        }
+
+        // Coupled-pair / subset deduction
+        const m = constraints.length;
+        for (let i = 0; i < m; i++) {
+          const A = constraints[i];
+          for (let j = i + 1; j < m; j++) {
+            const B = constraints[j];
+            // Compute A \ B and B \ A (arrays are small, <= 8 sorted ints)
+            const onlyA = [];
+            const onlyB = [];
+            let pa = 0, pb = 0;
+            let overlap = false;
+            while (pa < A.cells.length && pb < B.cells.length) {
+              const va = A.cells[pa], vb = B.cells[pb];
+              if (va === vb) { overlap = true; pa++; pb++; }
+              else if (va < vb) { onlyA.push(va); pa++; }
+              else { onlyB.push(vb); pb++; }
+            }
+            while (pa < A.cells.length) onlyA.push(A.cells[pa++]);
+            while (pb < B.cells.length) onlyB.push(B.cells[pb++]);
+            if (!overlap) continue;
+
+            const diffBA = B.mines - A.mines;
+            if (diffBA === onlyB.length) {
+              for (let k = 0; k < onlyB.length; k++) mineSet.add(onlyB[k]);
+              for (let k = 0; k < onlyA.length; k++) safeSet.add(onlyA[k]);
+            }
+            const diffAB = A.mines - B.mines;
+            if (diffAB === onlyA.length) {
+              for (let k = 0; k < onlyA.length; k++) mineSet.add(onlyA[k]);
+              for (let k = 0; k < onlyB.length; k++) safeSet.add(onlyB[k]);
+            }
+          }
+        }
+
+        if (safeSet.size > 0 || mineSet.size > 0) {
+          return { safe: [...safeSet], mines: [...mineSet] };
+        }
+
+        // Global mine count deduction
+        let flagTotal = 0;
+        const unknown = [];
+        for (let i = 0; i < total; i++) {
+          if (flagged[i]) flagTotal++;
+          else if (!revealed[i]) unknown.push(i);
+        }
+        const remMines = totalMines - flagTotal;
+        if (unknown.length > 0) {
+          if (remMines === 0) return { safe: unknown, mines: [] };
+          if (remMines === unknown.length) return { safe: [], mines: unknown };
+        }
+
+        return { safe: [], mines: [] };
+      }
+
+      function isNoGuessSolvable(size, minesArr, adj, neighbors, startIdx, totalMines) {
+        const total = size * size;
+        const revealed = new Uint8Array(total);
+        const flagged = new Uint8Array(total);
+        floodRevealSim(startIdx, revealed, adj, neighbors);
+
+        const targetSafe = total - totalMines;
+        while (true) {
+          let revCount = 0;
+          for (let i = 0; i < total; i++) if (revealed[i]) revCount++;
+          if (revCount === targetSafe) return true;
+
+          const step = findLogicalMoves(size, revealed, flagged, adj, neighbors, totalMines);
+          if (step.safe.length === 0 && step.mines.length === 0) return false;
+
+          for (let k = 0; k < step.mines.length; k++) {
+            const idx = step.mines[k];
+            if (!minesArr[idx]) return false;
+            flagged[idx] = 1;
+          }
+          for (let k = 0; k < step.safe.length; k++) {
+            const idx = step.safe[k];
+            if (minesArr[idx]) return false;
+            if (!revealed[idx]) floodRevealSim(idx, revealed, adj, neighbors);
+          }
+        }
+      }
+
+      function generateLevelBoard(level) {
+        const spec = getLevelSpec(level);
+        const { size, mines: totalMines } = spec;
+        const total = size * size;
+        const neighbors = buildNeighborTable(size);
+        const rng = mulberry32((level * 2654435761) ^ 0x51A7BEEF);
+
+        for (let attempt = 0; attempt < 2500; attempt++) {
+          // Pick a pleasant interior opening cell
+          const sr = 1 + Math.floor(rng() * (size - 2));
+          const sc = 1 + Math.floor(rng() * (size - 2));
+          const startIdx = sr * size + sc;
+
+          // Build pool excluding 3x3 around startIdx so startIdx is guaranteed 0
+          const pool = [];
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1) continue;
+              pool.push(r * size + c);
+            }
+          }
+
+          // Partial Fisher-Yates for mine placement
+          const minesArr = new Uint8Array(total);
+          for (let m = 0; m < totalMines; m++) {
+            const j = m + Math.floor(rng() * (pool.length - m));
+            const tmp = pool[m]; pool[m] = pool[j]; pool[j] = tmp;
+            minesArr[pool[m]] = 1;
+          }
+
+          const adj = new Uint8Array(total);
+          for (let i = 0; i < total; i++) {
+            if (minesArr[i]) continue;
+            let cnt = 0;
+            const nbs = neighbors[i];
+            for (let k = 0; k < nbs.length; k++) if (minesArr[nbs[k]]) cnt++;
+            adj[i] = cnt;
+          }
+
+          if (isNoGuessSolvable(size, minesArr, adj, neighbors, startIdx, totalMines)) {
+            return { level, spec, size, totalMines, startIdx, minesArr, adj, neighbors };
+          }
+        }
+
+        // Ultra-rare fallback with slightly easier mine placement if ever exhausted
+        const sr = (size / 2) | 0;
+        const sc = (size / 2) | 0;
+        const startIdx = sr * size + sc;
+        const minesArr = new Uint8Array(total);
+        let placed = 0;
+        for (let i = 0; i < total && placed < totalMines; i++) {
+          const r = (i / size) | 0, c = i % size;
+          if (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1) continue;
+          minesArr[i] = 1;
+          placed++;
+        }
+        const adj = new Uint8Array(total);
+        for (let i = 0; i < total; i++) {
+          if (minesArr[i]) continue;
+          let cnt = 0;
+          for (const nb of neighbors[i]) if (minesArr[nb]) cnt++;
+          adj[i] = cnt;
+        }
+        return { level, spec, size, totalMines, startIdx, minesArr, adj, neighbors };
+      }
+
+      // ============================================================
+      // 4. Persistent State (localStorage + pagehide/visibilitychange)
+      // ============================================================
+      const STORAGE_KEY = 'minesweeper_pwa_state_v1';
+      let state = {
+        theme: 'midnight',
+        sound: true,
+        chordTap: true,
+        currentLevel: 1,
+        unlockedLevel: 1,
+        starsByLevel: {},
+        solvedCount: 0,
+        streak: 0,
+        bestStreak: 0,
+        activeGame: null,
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = Object.assign(state, parsed);
+            if (!THEMES[state.theme]) state.theme = 'midnight';
+            if (!state.starsByLevel || typeof state.starsByLevel !== 'object') state.starsByLevel = {};
+            state.currentLevel = Math.max(1, Number(state.currentLevel) || 1);
+            state.unlockedLevel = Math.max(state.currentLevel, Number(state.unlockedLevel) || 1);
+          }
+        } catch {}
+      }
+
+      function saveState() {
+        try {
+          if (board && gameStatus === 'playing') {
+            state.activeGame = {
+              level: board.level,
+              revealed: Array.from(revealed),
+              flagged: Array.from(flagged),
+              elapsedSec,
+              hintsLeft,
+              hintsUsed,
+              started,
+            };
+          } else if (gameStatus !== 'playing') {
+            state.activeGame = null;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      window.addEventListener('pagehide', saveState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState();
+      });
+
+      // ============================================================
+      // 5. Active Game State & UI Refs
+      // ============================================================
+      let board = null;
+      let revealed = null;
+      let flagged = null;
+      let mode = 'reveal'; // 'reveal' | 'flag'
+      let gameStatus = 'playing'; // 'playing' | 'won' | 'lost'
+      let explodedIdx = -1;
+      let hintsLeft = 3;
+      let hintsUsed = 0;
+      let started = false;
+      let elapsedSec = 0;
+      let timerId = null;
+      let cellEls = [];
+
+      const appEl = document.getElementById('app');
+      const boardFrame = document.getElementById('board-frame');
+      const boardGrid = document.getElementById('ms-board');
+      const hudMines = document.getElementById('hud-mines');
+      const minePill = document.getElementById('mine-pill');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudStars = document.getElementById('hud-stars');
+      const hudTimer = document.getElementById('hud-timer');
+      const progressFill = document.getElementById('progress-fill');
+      const progressTrack = document.getElementById('progress-track');
+      const helperStrip = document.getElementById('helper-strip');
+      const btnModeReveal = document.getElementById('btn-mode-reveal');
+      const btnModeFlag = document.getElementById('btn-mode-flag');
+      const flagModeBadge = document.getElementById('flag-mode-badge');
+      const btnHint = document.getElementById('btn-hint');
+      const hintBadge = document.getElementById('hint-badge');
+      const btnRestart = document.getElementById('btn-restart');
+      const toastEl = document.getElementById('toast');
+
+      const SVG_FLAG = `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5v17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 20.5h5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7.5 4.2l11.2 4.3-11.2 4.4V4.2Z" fill="#FFC61A" stroke="#FF5A52" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+      const SVG_MINE = `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5.2" fill="currentColor"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="10.2" cy="10.2" r="1.4" fill="#FF5A52"/></svg>`;
+      const SVG_MINE_BOOM = `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5.2" fill="#FFFFFF"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/><circle cx="10.2" cy="10.2" r="1.4" fill="#FF5A52"/></svg>`;
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function totalStars() {
+        return Object.values(state.starsByLevel).reduce((a, b) => a + (Number(b) || 0), 0);
+      }
+
+      function startTimer() {
+        stopTimer();
+        timerId = setInterval(() => {
+          if (gameStatus === 'playing' && started && document.visibilityState === 'visible') {
+            elapsedSec++;
+            hudTimer.textContent = formatTime(elapsedSec);
+            if (elapsedSec % 5 === 0) saveState();
+          }
+        }, 1000);
+      }
+      function stopTimer() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+      }
+
+      // ============================================================
+      // 6. Theme Application
+      // ============================================================
+      function applyTheme(key) {
+        const t = THEMES[key] || THEMES.midnight;
+        state.theme = key;
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', t.bg);
+
+        minePill.style.backgroundColor = t.pillBg;
+        minePill.style.color = t.text;
+
+        const lvlBtn = document.getElementById('btn-levels');
+        lvlBtn.style.backgroundColor = t.pillBg;
+        lvlBtn.style.color = t.pillText;
+
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+        boardFrame.style.backgroundColor = t.surface;
+        boardFrame.style.borderColor = t.border;
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = '1px solid ' + t.border;
+
+        ['levels-card', 'settings-card', 'palette-card', 'result-card'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.style.backgroundColor = t.surface;
+          el.style.color = t.text;
+          el.style.border = '1px solid ' + t.border;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((row) => {
+          row.style.backgroundColor = t.surfaceAlt;
+        });
+        document.querySelectorAll('.action-btn:not(.action-btn-primary)').forEach((btn) => {
+          btn.style.backgroundColor = t.surfaceAlt;
+          btn.style.color = t.text;
+        });
+        const rankWrap = document.getElementById('rank-bar-wrap');
+        if (rankWrap) rankWrap.style.backgroundColor = t.surfaceAlt;
+        const rankTrack = document.getElementById('rank-track');
+        if (rankTrack) rankTrack.style.backgroundColor = t.surface;
+
+        updateToolStyles();
+        if (board) renderAllCells();
+        saveState();
+      }
+
+      function updateToolStyles() {
+        const t = THEMES[state.theme];
+        const btns = [btnModeReveal, btnModeFlag, btnHint, btnRestart];
+        btns.forEach((b) => {
+          b.style.backgroundColor = t.surface;
+          b.style.color = t.text;
+          b.style.borderColor = t.border;
+        });
+
+        if (mode === 'reveal') {
+          btnModeReveal.style.backgroundColor = t.accent;
+          btnModeReveal.style.color = '#FFFFFF';
+          btnModeReveal.style.borderColor = t.accent;
+          btnModeReveal.setAttribute('aria-pressed', 'true');
+          btnModeFlag.setAttribute('aria-pressed', 'false');
+          flagModeBadge.textContent = 'OFF';
+          flagModeBadge.style.backgroundColor = t.surfaceAlt;
+          flagModeBadge.style.color = t.muted;
+        } else {
+          btnModeFlag.style.backgroundColor = '#FF5A52';
+          btnModeFlag.style.color = '#FFFFFF';
+          btnModeFlag.style.borderColor = '#FF5A52';
+          btnModeFlag.setAttribute('aria-pressed', 'true');
+          btnModeReveal.setAttribute('aria-pressed', 'false');
+          flagModeBadge.textContent = 'ON';
+          flagModeBadge.style.backgroundColor = '#FFC61A';
+          flagModeBadge.style.color = '#151724';
+        }
+        hintBadge.textContent = String(hintsLeft);
+        btnHint.disabled = hintsLeft <= 0 || gameStatus !== 'playing';
+      }
+
+      // ============================================================
+      // 7. Board Build & Rendering
+      // ============================================================
+      function loadLevel(level, restoreData = null) {
+        state.currentLevel = level;
+        board = generateLevelBoard(level);
+        const total = board.size * board.size;
+
+        if (restoreData && restoreData.level === level && Array.isArray(restoreData.revealed) && restoreData.revealed.length === total) {
+          revealed = Uint8Array.from(restoreData.revealed);
+          flagged = Uint8Array.from(restoreData.flagged);
+          elapsedSec = Number(restoreData.elapsedSec) || 0;
+          hintsLeft = typeof restoreData.hintsLeft === 'number' ? restoreData.hintsLeft : 3;
+          hintsUsed = Number(restoreData.hintsUsed) || 0;
+          started = Boolean(restoreData.started);
+        } else {
+          revealed = new Uint8Array(total);
+          flagged = new Uint8Array(total);
+          elapsedSec = 0;
+          hintsLeft = 3;
+          hintsUsed = 0;
+          started = false;
+        }
+        gameStatus = 'playing';
+        explodedIdx = -1;
+        mode = 'reveal';
+
+        buildBoardDOM();
+        updateHUD();
+        updateToolStyles();
+        startTimer();
+        saveState();
+      }
+
+      function buildBoardDOM() {
+        const size = board.size;
+        boardGrid.innerHTML = '';
+        boardGrid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+        boardGrid.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+        boardGrid.style.gap = size >= 10 ? '3px' : '4px';
+        cellEls = new Array(size * size);
+
+        const fontSize = size <= 7 ? 'clamp(17px, 4.8vw, 24px)'
+          : size <= 9 ? 'clamp(14px, 4.0vw, 20px)'
+          : 'clamp(12px, 3.2vw, 17px)';
+
+        for (let i = 0; i < size * size; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ms-cell covered';
+          btn.style.fontSize = fontSize;
+          btn.style.borderRadius = size >= 10 ? '6px' : '8px';
+          btn.dataset.idx = String(i);
+          btn.setAttribute('aria-label', `Row ${((i / size) | 0) + 1}, Column ${(i % size) + 1}`);
+
+          // Long-press for touch flagging
+          let pressTimer = null;
+          let longPressed = false;
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button === 2) return;
+            longPressed = false;
+            if (gameStatus !== 'playing' || revealed[i]) return;
+            pressTimer = setTimeout(() => {
+              longPressed = true;
+              toggleFlag(i);
+              if (navigator.vibrate) navigator.vibrate(18);
+            }, 340);
+          });
+          const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+          btn.addEventListener('pointerup', cancelPress);
+          btn.addEventListener('pointerleave', cancelPress);
+          btn.addEventListener('pointercancel', cancelPress);
+
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (longPressed) { longPressed = false; return; }
+            handleCellTap(i);
+          });
+
+          btn.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (gameStatus === 'playing' && !revealed[i]) toggleFlag(i);
+          });
+
+          boardGrid.appendChild(btn);
+          cellEls[i] = btn;
+        }
+        renderAllCells();
+      }
+
+      function renderCell(i, animatePop = false) {
+        const t = THEMES[state.theme];
+        const el = cellEls[i];
+        if (!el) return;
+        const numPalette = t.isLight ? NUM_COLORS_LIGHT : NUM_COLORS_DARK;
+
+        el.classList.remove('covered', 'revealed', 'start-cell', 'boom', 'wrong-flag', 'chordable', 'pop');
+        el.innerHTML = '';
+        el.style.color = t.text;
+
+        if (revealed[i]) {
+          el.classList.add('revealed');
+          el.style.backgroundColor = t.cellRevealed;
+          el.style.borderColor = t.cellRevealedBorder;
+          if (board.minesArr[i]) {
+            if (i === explodedIdx) {
+              el.classList.add('boom');
+              el.innerHTML = SVG_MINE_BOOM;
+            } else {
+              el.style.color = '#FF5A52';
+              el.innerHTML = SVG_MINE;
+            }
+          } else {
+            const n = board.adj[i];
+            if (n > 0) {
+              el.textContent = String(n);
+              el.style.color = numPalette[n];
+              el.classList.add('chordable');
+            }
+          }
+          if (animatePop) {
+            void el.offsetWidth;
+            el.classList.add('pop');
+          }
+        } else {
+          el.classList.add('covered');
+          el.style.backgroundColor = t.cellCovered;
+          el.style.borderColor = t.cellCoveredBorder;
+          if (flagged[i]) {
+            el.innerHTML = SVG_FLAG;
+            if (gameStatus === 'lost' && !board.minesArr[i]) {
+              el.classList.add('wrong-flag');
+            }
+          } else if (gameStatus === 'lost' && board.minesArr[i]) {
+            el.style.backgroundColor = t.cellRevealed;
+            el.style.color = '#FF5A52';
+            el.innerHTML = SVG_MINE;
+          } else if (!started && i === board.startIdx && gameStatus === 'playing') {
+            el.classList.add('start-cell');
+          }
+        }
+      }
+
+      function renderAllCells() {
+        for (let i = 0; i < cellEls.length; i++) renderCell(i, false);
+      }
+
+      function updateHUD() {
+        const spec = board.spec;
+        hudLevelLabel.textContent = `Lv ${board.level} · ${spec.chapter}`;
+        document.getElementById('settings-sub').textContent = `Level ${board.level} · ${spec.chapter} (${board.size}×${board.size})`;
+        hudStars.textContent = String(totalStars());
+        hudTimer.textContent = formatTime(elapsedSec);
+
+        let flagCount = 0;
+        let safeRev = 0;
+        const total = board.size * board.size;
+        for (let i = 0; i < total; i++) {
+          if (flagged[i]) flagCount++;
+          if (revealed[i] && !board.minesArr[i]) safeRev++;
+        }
+        const remainingMines = board.totalMines - flagCount;
+        hudMines.textContent = String(remainingMines);
+        hudMines.style.color = remainingMines < 0 ? '#FF5A52' : '';
+
+        const totalSafe = total - board.totalMines;
+        const pct = totalSafe > 0 ? Math.round((safeRev / totalSafe) * 100) : 0;
+        progressFill.style.width = `${pct}%`;
+
+        if (!started) {
+          helperStrip.textContent = 'Tap the pulsing green dot for a guaranteed safe start';
+        } else if (gameStatus === 'playing') {
+          helperStrip.textContent = mode === 'flag'
+            ? 'Flag mode active — tap tiles to place or remove flags'
+            : `${board.size}×${board.size} · No-Guess Logic · ${safeRev}/${totalSafe} safe cleared`;
+        } else if (gameStatus === 'won') {
+          helperStrip.textContent = 'Every safe tile cleared!';
+        } else {
+          helperStrip.textContent = 'Mine detonated — retry this board anytime';
+        }
+      }
+
+      // ============================================================
+      // 8. Gameplay Actions (Reveal, Flag, Chord-Tap, Hint)
+      // ============================================================
+      function handleCellTap(idx) {
+        if (gameStatus !== 'playing') return;
+
+        if (revealed[idx]) {
+          if (state.chordTap && board.adj[idx] > 0) chordOpen(idx);
+          return;
+        }
+
+        if (mode === 'flag') {
+          toggleFlag(idx);
+          return;
+        }
+
+        if (flagged[idx]) return; // protect flagged cells from accidental reveal
+
+        revealCell(idx);
+      }
+
+      function toggleFlag(idx) {
+        if (gameStatus !== 'playing' || revealed[idx]) return;
+        flagged[idx] = flagged[idx] ? 0 : 1;
+        if (flagged[idx]) AudioFX.flag();
+        else AudioFX.unflag();
+        renderCell(idx, true);
+        updateHUD();
+        saveState();
+      }
+
+      function revealCell(idx) {
+        if (revealed[idx] || flagged[idx]) return;
+        if (!started) started = true;
+
+        if (board.minesArr[idx]) {
+          triggerLoss(idx);
+          return;
+        }
+
+        const newlyRevealed = [];
+        const queue = [idx];
+        revealed[idx] = 1;
+        let head = 0;
+        while (head < queue.length) {
+          const cur = queue[head++];
+          newlyRevealed.push(cur);
+          if (board.adj[cur] !== 0) continue;
+          const nbs = board.neighbors[cur];
+          for (let k = 0; k < nbs.length; k++) {
+            const nb = nbs[k];
+            if (!revealed[nb] && !flagged[nb] && !board.minesArr[nb]) {
+              revealed[nb] = 1;
+              queue.push(nb);
+            }
+          }
+        }
+
+        if (newlyRevealed.length > 2) AudioFX.flood();
+        else AudioFX.reveal();
+
+        // Re-render start badge removal if first move was elsewhere
+        renderCell(board.startIdx, false);
+        for (const c of newlyRevealed) renderCell(c, true);
+        updateHUD();
+        checkWin();
+        saveState();
+      }
+
+      function chordOpen(idx) {
+        const needed = board.adj[idx];
+        if (needed <= 0) return;
+        const nbs = board.neighbors[idx];
+        let fCount = 0;
+        const unflaggedHidden = [];
+        for (const nb of nbs) {
+          if (flagged[nb]) fCount++;
+          else if (!revealed[nb]) unflaggedHidden.push(nb);
+        }
+        if (fCount !== needed || unflaggedHidden.length === 0) return;
+
+        for (const nb of unflaggedHidden) {
+          if (gameStatus !== 'playing') break;
+          revealCell(nb);
+        }
+      }
+
+      function useHint() {
+        if (gameStatus !== 'playing' || hintsLeft <= 0) return;
+
+        // If first move not made, reveal the guaranteed startIdx
+        if (!started) {
+          hintsLeft--;
+          hintsUsed++;
+          AudioFX.hint();
+          revealCell(board.startIdx);
+          flashHintCell(board.startIdx);
+          updateToolStyles();
+          showToast('Hint: opened guaranteed safe start');
+          saveState();
+          return;
+        }
+
+        // First check if player has any wrongly placed flags
+        const total = board.size * board.size;
+        for (let i = 0; i < total; i++) {
+          if (flagged[i] && !board.minesArr[i]) {
+            hintsLeft--;
+            hintsUsed++;
+            flagged[i] = 0;
+            AudioFX.hint();
+            renderCell(i, true);
+            flashHintCell(i);
+            updateHUD();
+            updateToolStyles();
+            showToast('Hint: removed an incorrect flag');
+            saveState();
+            return;
+          }
+        }
+
+        // Run logical solver on current board state
+        const step = findLogicalMoves(board.size, revealed, flagged, board.adj, board.neighbors, board.totalMines);
+        if (step.safe.length > 0) {
+          const target = step.safe[0];
+          hintsLeft--;
+          hintsUsed++;
+          AudioFX.hint();
+          revealCell(target);
+          flashHintCell(target);
+          updateToolStyles();
+          showToast('Hint: revealed a logically safe cell');
+          saveState();
+          return;
+        }
+        if (step.mines.length > 0) {
+          const target = step.mines[0];
+          hintsLeft--;
+          hintsUsed++;
+          flagged[target] = 1;
+          AudioFX.hint();
+          renderCell(target, true);
+          flashHintCell(target);
+          updateHUD();
+          updateToolStyles();
+          showToast('Hint: flagged a logically deduced mine');
+          saveState();
+          return;
+        }
+
+        // Fallback if player opened outside logical frontier: reveal a safe cell adjacent to frontier
+        for (let i = 0; i < total; i++) {
+          if (!revealed[i] && !flagged[i] && !board.minesArr[i]) {
+            hintsLeft--;
+            hintsUsed++;
+            AudioFX.hint();
+            revealCell(i);
+            flashHintCell(i);
+            updateToolStyles();
+            showToast('Hint: revealed a safe cell');
+            saveState();
+            return;
+          }
+        }
+      }
+
+      function flashHintCell(idx) {
+        const el = cellEls[idx];
+        if (!el) return;
+        el.classList.remove('hint-glow');
+        void el.offsetWidth;
+        el.classList.add('hint-glow');
+        setTimeout(() => el.classList.remove('hint-glow'), 1800);
+      }
+
+      function checkWin() {
+        const total = board.size * board.size;
+        for (let i = 0; i < total; i++) {
+          if (!board.minesArr[i] && !revealed[i]) return;
+        }
+        gameStatus = 'won';
+        stopTimer();
+        // Auto-flag all remaining mines cleanly
+        for (let i = 0; i < total; i++) {
+          if (board.minesArr[i]) flagged[i] = 1;
+        }
+        renderAllCells();
+        updateHUD();
+        updateToolStyles();
+        AudioFX.win();
+
+        const par = board.spec.parSec;
+        let stars = 1;
+        if (hintsUsed === 0 && elapsedSec <= par) stars = 3;
+        else if (hintsUsed <= 1) stars = 2;
+
+        const prevStars = state.starsByLevel[board.level] || 0;
+        state.starsByLevel[board.level] = Math.max(prevStars, stars);
+        if (board.level >= state.unlockedLevel) state.unlockedLevel = board.level + 1;
+        state.solvedCount++;
+        state.streak++;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        state.activeGame = null;
+        saveState();
+
+        setTimeout(() => showResultModal(true, stars), 420);
+      }
+
+      function triggerLoss(hitIdx) {
+        gameStatus = 'lost';
+        explodedIdx = hitIdx;
+        revealed[hitIdx] = 1;
+        stopTimer();
+        state.streak = 0;
+        state.activeGame = null;
+        AudioFX.boom();
+        renderAllCells();
+        updateHUD();
+        updateToolStyles();
+        saveState();
+
+        setTimeout(() => showResultModal(false, 0), 520);
+      }
+
+      // ============================================================
+      // 9. Modals (Result, Progression, Settings, Palette)
+      // ============================================================
+      const modalLevels = document.getElementById('modal-levels');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+
+      function closeAllModals() {
+        [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => m.classList.remove('open'));
+      }
+
+      function showResultModal(won, stars) {
+        const t = THEMES[state.theme];
+        const starsEl = document.getElementById('result-stars');
+        const titleEl = document.getElementById('result-title');
+        const subEl = document.getElementById('result-sub');
+        const statsEl = document.getElementById('result-stats');
+        const secBtn = document.getElementById('btn-result-secondary');
+        const priBtn = document.getElementById('btn-result-primary');
+
+        if (won) {
+          starsEl.innerHTML = [1, 2, 3].map((n) =>
+            `<span style="color:${n <= stars ? '#FFC61A' : 'rgba(148,163,214,0.28)'}">★</span>`
+          ).join('');
+          titleEl.textContent = `Level ${board.level} Cleared!`;
+          subEl.textContent = `${board.spec.chapter} · ${board.size}×${board.size} No-Guess`;
+          statsEl.innerHTML = `
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${formatTime(elapsedSec)}</div><div class="stat-lbl">Time</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${hintsUsed}</div><div class="stat-lbl">Hints</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.streak}</div><div class="stat-lbl">Streak</div></div>
+          `;
+          secBtn.textContent = 'Replay';
+          secBtn.onclick = () => { closeAllModals(); loadLevel(board.level); };
+          priBtn.textContent = `Level ${board.level + 1} →`;
+          priBtn.onclick = () => { closeAllModals(); loadLevel(board.level + 1); };
+        } else {
+          starsEl.innerHTML = `<span style="color:#FF5A52; font-size:34px;">✹</span>`;
+          titleEl.textContent = 'Mine Detonated';
+          subEl.textContent = 'Every tile on this level is 100% logically deducible — give it another go!';
+          statsEl.innerHTML = `
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${formatTime(elapsedSec)}</div><div class="stat-lbl">Time</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${board.totalMines}</div><div class="stat-lbl">Mines</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.bestStreak}</div><div class="stat-lbl">Best Streak</div></div>
+          `;
+          secBtn.textContent = 'Inspect Board';
+          secBtn.onclick = () => closeAllModals();
+          priBtn.textContent = 'Retry Level';
+          priBtn.onclick = () => { closeAllModals(); loadLevel(board.level); };
+        }
+
+        modalResult.classList.add('open');
+      }
+
+      function openLevelsModal() {
+        const t = THEMES[state.theme];
+        const spec = getLevelSpec(state.currentLevel);
+        document.getElementById('journey-rank-sub').textContent = `${spec.chapter} · Level ${state.currentLevel}`;
+        document.getElementById('journey-stats').innerHTML = `
+          <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.solvedCount}</div><div class="stat-lbl">Cleared</div></div>
+          <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val" style="color:#FFC61A;">★ ${totalStars()}</div><div class="stat-lbl">Stars</div></div>
+          <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.bestStreak}</div><div class="stat-lbl">Best Streak</div></div>
+        `;
+
+        const ch = CHAPTERS[spec.chapterIndex];
+        document.getElementById('rank-current-label').textContent = `${ch.name} (${ch.size}×${ch.size})`;
+        document.getElementById('rank-next-label').textContent = spec.nextChapter ? `Next: ${spec.nextChapter}` : 'Max Tier';
+        const chLen = Math.max(1, Math.min(ch.max, 60) - ch.min + 1);
+        const pct = Math.min(100, Math.round(((Math.max(0, state.unlockedLevel - ch.min)) / chLen) * 100));
+        document.getElementById('rank-fill').style.width = `${pct}%`;
+
+        const maxShown = Math.max(60, state.unlockedLevel + 10);
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        for (let lv = 1; lv <= maxShown; lv++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lvl-tile';
+          const unlocked = lv <= state.unlockedLevel;
+          const isCur = lv === state.currentLevel;
+          const st = state.starsByLevel[lv] || 0;
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = isCur ? t.accent : t.surfaceAlt;
+          btn.style.color = isCur ? '#FFFFFF' : t.text;
+          btn.style.borderColor = isCur ? t.accent : 'transparent';
+          const starsStr = unlocked
+            ? [1, 2, 3].map((k) => `<span style="color:${k <= st ? '#FFC61A' : 'rgba(148,163,214,0.3)'}">★</span>`).join('')
+            : '🔒';
+          btn.innerHTML = `<span>${lv}</span><span class="lvl-stars">${starsStr}</span>`;
+          if (unlocked) {
+            btn.addEventListener('click', () => {
+              closeAllModals();
+              loadLevel(lv);
+            });
+          }
+          grid.appendChild(btn);
+        }
+        modalLevels.classList.add('open');
+      }
+
+      function buildThemeGrid() {
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, th]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = th.surfaceAlt;
+          btn.style.color = th.text;
+          btn.style.border = key === state.theme ? `2px solid ${th.accent}` : `1px solid ${th.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${th.bg}; color:${th.accent}; border:1px solid ${th.border};">1</span>
+            <span>${th.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            applyTheme(key);
+            buildThemeGrid();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      // ============================================================
+      // 10. Event Bindings & Keyboard Shortcuts
+      // ============================================================
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        document.getElementById('toggle-sound').checked = state.sound;
+        document.getElementById('toggle-chord').checked = state.chordTap;
+        modalSettings.classList.add('open');
+      });
+      document.getElementById('btn-palette').addEventListener('click', () => {
+        buildThemeGrid();
+        modalPalette.classList.add('open');
+      });
+      document.getElementById('btn-levels').addEventListener('click', openLevelsModal);
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+      });
+
+      document.getElementById('toggle-sound').addEventListener('change', (e) => {
+        state.sound = e.target.checked;
+        saveState();
+      });
+      document.getElementById('toggle-chord').addEventListener('change', (e) => {
+        state.chordTap = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeAllModals();
+        loadLevel(board.level);
+        showToast(`Level ${board.level} restarted`);
+      });
+      document.getElementById('btn-modal-journey').addEventListener('click', () => {
+        closeAllModals();
+        openLevelsModal();
+      });
+
+      btnModeReveal.addEventListener('click', () => { mode = 'reveal'; updateToolStyles(); updateHUD(); });
+      btnModeFlag.addEventListener('click', () => { mode = mode === 'flag' ? 'reveal' : 'flag'; updateToolStyles(); updateHUD(); });
+      btnHint.addEventListener('click', useHint);
+      btnRestart.addEventListener('click', () => {
+        loadLevel(board.level);
+        showToast(`Level ${board.level} reset`);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'escape') { closeAllModals(); return; }
+        if (document.querySelector('.modal-backdrop.open')) return;
+        if (k === 'f') { mode = mode === 'flag' ? 'reveal' : 'flag'; updateToolStyles(); updateHUD(); }
+        else if (k === 'r') { mode = 'reveal'; updateToolStyles(); updateHUD(); }
+        else if (k === 'h') { useHint(); }
+      });
+
+      // ============================================================
+      // 11. Boot
+      // ============================================================
+      loadState();
+      applyTheme(state.theme);
+      if (state.activeGame && state.activeGame.level === state.currentLevel) {
+        loadLevel(state.currentLevel, state.activeGame);
+      } else {
+        loadLevel(state.currentLevel);
+      }
+    })();
+  </script>
+</body>
+</html>

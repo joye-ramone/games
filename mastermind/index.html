@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mastermind — Code Breaker</title>
+  <meta name="description" content="Offline-ready Mastermind code-breaking deduction puzzle with progressive chapters, hints, colorblind symbols, and 6 color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mastermind" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 10px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+    .top-icon-btn { width: 38px; height: 38px; border-radius: 12px; }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .star-pill { display: inline-flex; align-items: center; gap: 4px; }
+
+    .progress-track { width: 100%; height: 4px; border-radius: 999px; overflow: hidden; }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #34D399 100%);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main Mastermind Board */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 6px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board-card {
+      width: 100%;
+      height: 100%;
+      max-height: 540px;
+      border-radius: 20px;
+      padding: 10px 12px;
+      border: 1.5px solid transparent;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Secret Code Header Bar */
+    .secret-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+    }
+    .secret-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.68;
+      width: 52px;
+    }
+    .secret-slots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .secret-peg {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+    .secret-peg.revealed-hint {
+      box-shadow: 0 0 0 2px #FFC61A, 0 0 12px rgba(255, 198, 26, 0.45);
+      animation: pegPop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .secret-peg.revealed-end {
+      animation: pegPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Guess Rows List */
+    .guess-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .guess-row {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      transition: background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+    .guess-row.future { opacity: 0.48; }
+    .guess-row.active {
+      box-shadow: 0 4px 14px rgba(90, 106, 240, 0.18);
+    }
+    .guess-row.won-row {
+      border-color: #34D399 !important;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+    }
+
+    .row-num {
+      width: 22px;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.55;
+      font-variant-numeric: tabular-nums;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .peg-group {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2.8vw, 14px);
+    }
+
+    .peg-slot {
+      position: relative;
+      width: clamp(24px, 4.1vh, 33px);
+      height: clamp(24px, 4.1vh, 33px);
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: default;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .peg-slot.interactive { cursor: pointer; }
+    .peg-slot.interactive:active { transform: scale(0.9); }
+
+    .peg-slot.filled {
+      box-shadow: inset 0 -3px 5px rgba(0, 0, 0, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+    .peg-slot.selected-slot {
+      box-shadow: 0 0 0 2.5px #FFC61A, 0 0 10px rgba(255, 198, 26, 0.45);
+    }
+    .peg-slot.pop { animation: pegPop 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes pegPop {
+      0% { transform: scale(0.62); }
+      65% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .row-divider {
+      width: 1px;
+      height: 58%;
+      margin: 0 10px;
+      flex-shrink: 0;
+    }
+
+    .fb-grid {
+      width: 46px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .fb-grid.four { width: 32px; }
+
+    .fb-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .fb-dot.exact {
+      background: #34D399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.65);
+    }
+    .fb-dot.misplaced {
+      background: transparent;
+      border: 2.3px solid #E6ECFA;
+    }
+    .fb-dot.misplaced-light {
+      background: transparent;
+      border: 2.3px solid #334155;
+    }
+
+    /* Controls Footer */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 4px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(7px, 2.2vw, 12px);
+      padding: 4px 2px;
+    }
+
+    .swatch-btn {
+      position: relative;
+      width: clamp(38px, 11vw, 46px);
+      height: clamp(38px, 11vw, 46px);
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: inset 0 -4px 7px rgba(0, 0, 0, 0.28), inset 0 3px 5px rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      padding: 0;
+    }
+    .swatch-btn:hover { transform: translateY(-2px) scale(1.05); }
+    .swatch-btn:active { transform: scale(0.9); }
+    .swatch-btn.used-nodup { opacity: 0.42; transform: scale(0.92); }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1.6fr;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 11px 6px;
+      border-radius: 13px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.12s ease, background-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .check-btn {
+      background: #5A6AF0;
+      color: #FFFFFF;
+      border-color: #5A6AF0;
+      box-shadow: 0 4px 14px rgba(90, 106, 240, 0.35);
+    }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 5px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(92px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+    .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .lvl-tile {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1.5px solid transparent;
+      cursor: pointer; font-weight: 700; font-size: 14px; transition: transform 0.12s ease;
+    }
+    .lvl-tile:active:not(:disabled) { transform: scale(0.93); }
+    .lvl-tile:disabled { opacity: 0.32; cursor: not-allowed; }
+    .lvl-stars { font-size: 10px; letter-spacing: 1px; line-height: 1; }
+
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #5A6AF0; }
+
+    .action-btn {
+      width: 100%; padding: 11px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      border: 0; cursor: pointer; transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box { border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px;
+      cursor: pointer; text-align: left; font-size: 14px; font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px; height: 30px; border-radius: 8px; display: inline-flex;
+      align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; font-size: 14px;
+    }
+
+    .result-stars { font-size: 32px; letter-spacing: 6px; margin-bottom: 6px; line-height: 1; }
+    .result-code-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 16px; }
+    .rank-bar-wrap { padding: 12px; border-radius: 14px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div id="mode-pill" class="mode-pill">4 pegs · 5 colors · Unique</div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-levels" class="level-pill" title="View level progression">
+          <span id="hud-level-label">Lv 1 · Warm-Up</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span class="star-pill" title="Total stars earned">
+            <span style="color:#FFC61A;">★</span>
+            <span id="hud-stars">0</span>
+          </span>
+          <span id="hud-attempts">0 / 10</span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Attempts used">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main Mastermind Board -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Mastermind as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+      <div id="board-card" class="board-card">
+        <div id="secret-bar" class="secret-bar">
+          <span class="secret-label">Secret</span>
+          <div id="secret-slots" class="secret-slots"></div>
+          <span style="width:40px; text-align:right; font-size:10px; opacity:0.65;" title="Green = exact, Ring = right color">● ○</span>
+        </div>
+        <div id="guess-list" class="guess-list" role="region" aria-label="Mastermind Guess History"></div>
+      </div>
+    </main>
+
+    <!-- Controls Footer -->
+    <footer class="controls-area">
+      <div id="swatch-row" class="swatch-row" role="group" aria-label="Color Pegs"></div>
+      <div class="actions-row">
+        <button id="btn-back" class="tool-btn" title="Backspace">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M21 6H9l-6 6 6 6h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16 10l-4 4m0-4l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Del</span>
+        </button>
+
+        <button id="btn-clear" class="tool-btn" title="Clear active row">
+          <span>Clear</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" title="Reveal one secret peg (H)">
+          <span>Hint</span>
+          <span id="hint-badge" class="badge-pill" style="background:#FFC61A; color:#151724;">2</span>
+        </button>
+
+        <button id="btn-check" class="tool-btn check-btn" title="Submit Guess (Enter)" disabled>
+          <span>Check</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Progression / Level Map Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Progression">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Progression</h2>
+          <p class="modal-sub" id="journey-rank-sub">Warm-Up · Level 1</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="stack-md">
+        <div class="grid-3" id="journey-stats"></div>
+        <div class="rank-bar-wrap" id="rank-bar-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:6px;">
+            <span id="rank-current-label">Warm-Up</span>
+            <span id="rank-next-label" style="opacity:0.7;">Next: Casual</span>
+          </div>
+          <div class="progress-track" id="rank-track">
+            <div class="progress-fill" id="rank-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            Select Level
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Mastermind</h2>
+          <p class="modal-sub" id="settings-sub">Level 1 · Warm-Up</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Colorblind Peg Labels (1–7)</span>
+            <input id="toggle-colorblind" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">Restart Level</button>
+          <button id="btn-modal-journey" class="action-btn action-btn-primary">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Keys: 1–7 place peg · Backspace erase · Enter check · H hint
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Result">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Code Cracked!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 4px;"></p>
+      <div id="result-code-row" class="result-code-row"></div>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Mastermind installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes, Peg Colors & Progression Chapters
+      // ============================================================
+      const THEMES = {
+        midnight: {
+          name: 'Midnight', isLight: false,
+          bg: '#151724', surface: '#1F2336', surfaceAlt: '#2A304A',
+          border: 'rgba(148, 163, 214, 0.16)', text: '#E6ECFA', muted: '#8E99BC',
+          pillBg: '#2A3047', pillText: '#B7C5F2', accent: '#5A6AF0',
+          rowBg: '#252B42', rowActiveBg: '#2E3654', slotBg: '#171B2B',
+          slotBorder: 'rgba(148, 163, 214, 0.22)', fbEmpty: 'rgba(148, 163, 214, 0.22)',
+        },
+        daylight: {
+          name: 'Daylight', isLight: true,
+          bg: '#F3F5F9', surface: '#FFFFFF', surfaceAlt: '#E6EAF3',
+          border: 'rgba(30, 41, 66, 0.12)', text: '#1B2235', muted: '#5E6A85',
+          pillBg: '#E1E7F5', pillText: '#324375', accent: '#3B56E0',
+          rowBg: '#F4F7FC', rowActiveBg: '#E7EEF9', slotBg: '#DCE3F0',
+          slotBorder: 'rgba(30, 41, 66, 0.16)', fbEmpty: 'rgba(30, 41, 66, 0.18)',
+        },
+        nordic: {
+          name: 'Nordic', isLight: false,
+          bg: '#101D24', surface: '#172933', surfaceAlt: '#203744',
+          border: 'rgba(140, 210, 215, 0.16)', text: '#E1F3F2', muted: '#7CA8AE',
+          pillBg: '#1D333E', pillText: '#8CD5D0', accent: '#2AA6A0',
+          rowBg: '#1C323E', rowActiveBg: '#233F4E', slotBg: '#122129',
+          slotBorder: 'rgba(140, 210, 215, 0.22)', fbEmpty: 'rgba(140, 210, 215, 0.22)',
+        },
+        paper: {
+          name: 'Warm Paper', isLight: true,
+          bg: '#F6F0E4', surface: '#FFFBF3', surfaceAlt: '#EAE0CE',
+          border: 'rgba(65, 50, 35, 0.13)', text: '#2B2219', muted: '#736352',
+          pillBg: '#E6DBC7', pillText: '#574432', accent: '#C85E33',
+          rowBg: '#F7F1E5', rowActiveBg: '#EFE5D3', slotBg: '#E2D6C0',
+          slotBorder: 'rgba(65, 50, 35, 0.18)', fbEmpty: 'rgba(65, 50, 35, 0.20)',
+        },
+        emerald: {
+          name: 'Emerald', isLight: false,
+          bg: '#0E1814', surface: '#15251E', surfaceAlt: '#1F352C',
+          border: 'rgba(120, 224, 175, 0.16)', text: '#DFF7EA', muted: '#79A892',
+          pillBg: '#1B3027', pillText: '#8CE5B7', accent: '#28A973',
+          rowBg: '#1A2E25', rowActiveBg: '#223B30', slotBg: '#101D17',
+          slotBorder: 'rgba(120, 224, 175, 0.22)', fbEmpty: 'rgba(120, 224, 175, 0.22)',
+        },
+        sunset: {
+          name: 'Rose Dusk', isLight: false,
+          bg: '#1B151B', surface: '#281F28', surfaceAlt: '#362A36',
+          border: 'rgba(235, 175, 195, 0.16)', text: '#F7E7EE', muted: '#A88C9A',
+          pillBg: '#322633', pillText: '#E8B2C8', accent: '#D95D89',
+          rowBg: '#312532', rowActiveBg: '#3D2E3E', slotBg: '#201821',
+          slotBorder: 'rgba(235, 175, 195, 0.22)', fbEmpty: 'rgba(235, 175, 195, 0.22)',
+        },
+      };
+
+      const PEG_COLORS = [
+        { name: 'Red',    bg: '#FF5A52', fg: '#FFFFFF', label: '1' },
+        { name: 'Gold',   bg: '#FFC61A', fg: '#181A26', label: '2' },
+        { name: 'Green',  bg: '#34D399', fg: '#0B241A', label: '3' },
+        { name: 'Blue',   bg: '#4DA6FF', fg: '#FFFFFF', label: '4' },
+        { name: 'Violet', bg: '#A86BFF', fg: '#FFFFFF', label: '5' },
+        { name: 'Orange', bg: '#FF8A3D', fg: '#1D120A', label: '6' },
+        { name: 'Pink',   bg: '#F462A8', fg: '#FFFFFF', label: '7' },
+      ];
+
+      const CHAPTERS = [
+        { name: 'Warm-Up',     min: 1,  max: 5,   pegs: 4, colors: 5, duplicates: false, maxGuesses: 10, hints: 2, star3Max: 5, star2Max: 7 },
+        { name: 'Casual',      min: 6,  max: 15,  pegs: 4, colors: 6, duplicates: false, maxGuesses: 10, hints: 2, star3Max: 5, star2Max: 7 },
+        { name: 'Classic',     min: 16, max: 30,  pegs: 4, colors: 6, duplicates: true,  maxGuesses: 10, hints: 2, star3Max: 5, star2Max: 7 },
+        { name: 'Challenging', min: 31, max: 50,  pegs: 4, colors: 7, duplicates: true,  maxGuesses: 9,  hints: 1, star3Max: 5, star2Max: 7 },
+        { name: 'Master',      min: 51, max: 999, pegs: 5, colors: 7, duplicates: true,  maxGuesses: 10, hints: 2, star3Max: 6, star2Max: 8 },
+      ];
+
+      function getLevelSpec(level) {
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const ch = CHAPTERS[i];
+          if (level >= ch.min && level <= ch.max) {
+            return Object.assign({}, ch, {
+              chapter: ch.name,
+              chapterIndex: i,
+              nextChapter: CHAPTERS[i + 1] ? CHAPTERS[i + 1].name : null,
+            });
+          }
+        }
+        return Object.assign({}, CHAPTERS[4], { chapter: 'Master', chapterIndex: 4, nextChapter: null });
+      }
+
+      // ============================================================
+      // 2. Web Audio FX
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!state.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          place:  (idx) => tone(380 + idx * 45, 0.08, 'sine', 0.08, 0, 440 + idx * 45),
+          erase:  () => tone(290, 0.06, 'sine', 0.055, 0, 220),
+          submit: (exact) => {
+            tone(440, 0.10, 'triangle', 0.08, 0);
+            if (exact > 0) tone(620 + exact * 60, 0.14, 'sine', 0.08, 0.06);
+          },
+          hint:   () => { tone(587, 0.13, 'sine', 0.08, 0); tone(880, 0.17, 'sine', 0.08, 0.06); },
+          lose:   () => { tone(240, 0.22, 'triangle', 0.12, 0, 150); tone(170, 0.28, 'triangle', 0.12, 0.14, 110); },
+          win:    () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.095, i * 0.08)),
+        };
+      })();
+
+      // ============================================================
+      // 3. Deterministic Secret Generator & Exact Mastermind Evaluator
+      // ============================================================
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateSecretCode(level) {
+        const spec = getLevelSpec(level);
+        const rng = mulberry32((level * 2654435761) ^ 0xC0DEFACE);
+        const secret = [];
+
+        if (spec.duplicates) {
+          for (let i = 0; i < spec.pegs; i++) {
+            secret.push(Math.floor(rng() * spec.colors));
+          }
+        } else {
+          const pool = Array.from({ length: spec.colors }, (_, i) => i);
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          }
+          for (let i = 0; i < spec.pegs; i++) secret.push(pool[i]);
+        }
+        return { level, spec, secret };
+      }
+
+      // Exact two-pass evaluation handling duplicate color edge cases accurately
+      function evaluateGuess(secret, guess) {
+        let exact = 0;
+        const secretRem = {};
+        const guessRem = {};
+        for (let i = 0; i < secret.length; i++) {
+          if (secret[i] === guess[i]) {
+            exact++;
+          } else {
+            secretRem[secret[i]] = (secretRem[secret[i]] || 0) + 1;
+            guessRem[guess[i]] = (guessRem[guess[i]] || 0) + 1;
+          }
+        }
+        let misplaced = 0;
+        for (const colorKey in guessRem) {
+          if (secretRem[colorKey]) {
+            misplaced += Math.min(secretRem[colorKey], guessRem[colorKey]);
+          }
+        }
+        return { exact, misplaced };
+      }
+
+      // ============================================================
+      // 4. Persistent State
+      // ============================================================
+      const STORAGE_KEY = 'mastermind_pwa_state_v1';
+      let state = {
+        theme: 'midnight',
+        sound: true,
+        colorblind: false,
+        currentLevel: 1,
+        unlockedLevel: 1,
+        starsByLevel: {},
+        solvedCount: 0,
+        streak: 0,
+        bestStreak: 0,
+        activeGame: null,
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = Object.assign(state, parsed);
+            if (!THEMES[state.theme]) state.theme = 'midnight';
+            if (!state.starsByLevel || typeof state.starsByLevel !== 'object') state.starsByLevel = {};
+            state.currentLevel = Math.max(1, Number(state.currentLevel) || 1);
+            state.unlockedLevel = Math.max(state.currentLevel, Number(state.unlockedLevel) || 1);
+          }
+        } catch {}
+      }
+
+      function saveState() {
+        try {
+          if (puzzle && gameStatus === 'playing') {
+            state.activeGame = {
+              level: puzzle.level,
+              guesses,
+              currentGuess,
+              revealedHints,
+              hintsLeft,
+              hintsUsed,
+            };
+          } else if (gameStatus !== 'playing') {
+            state.activeGame = null;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      window.addEventListener('pagehide', saveState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState();
+      });
+
+      // ============================================================
+      // 5. Game State & UI Refs
+      // ============================================================
+      let puzzle = null;
+      let guesses = []; // [{ pegs: number[], exact: number, misplaced: number }]
+      let currentGuess = []; // number[] with -1 for empty
+      let selectedSlot = 0;
+      let revealedHints = []; // indices in secret revealed by hint
+      let hintsLeft = 2;
+      let hintsUsed = 0;
+      let gameStatus = 'playing'; // 'playing' | 'won' | 'lost'
+
+      const appEl = document.getElementById('app');
+      const modePill = document.getElementById('mode-pill');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudStars = document.getElementById('hud-stars');
+      const hudAttempts = document.getElementById('hud-attempts');
+      const progressFill = document.getElementById('progress-fill');
+      const progressTrack = document.getElementById('progress-track');
+      const boardCard = document.getElementById('board-card');
+      const secretBar = document.getElementById('secret-bar');
+      const secretSlotsEl = document.getElementById('secret-slots');
+      const guessListEl = document.getElementById('guess-list');
+      const swatchRowEl = document.getElementById('swatch-row');
+      const btnBack = document.getElementById('btn-back');
+      const btnClear = document.getElementById('btn-clear');
+      const btnHint = document.getElementById('btn-hint');
+      const hintBadge = document.getElementById('hint-badge');
+      const btnCheck = document.getElementById('btn-check');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      function totalStars() {
+        return Object.values(state.starsByLevel).reduce((a, b) => a + (Number(b) || 0), 0);
+      }
+
+      // ============================================================
+      // 6. Theme Application
+      // ============================================================
+      function applyTheme(key) {
+        const t = THEMES[key] || THEMES.midnight;
+        state.theme = key;
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', t.bg);
+
+        modePill.style.backgroundColor = t.pillBg;
+        modePill.style.color = t.text;
+        const lvlBtn = document.getElementById('btn-levels');
+        lvlBtn.style.backgroundColor = t.pillBg;
+        lvlBtn.style.color = t.pillText;
+
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+        boardCard.style.backgroundColor = t.surface;
+        boardCard.style.borderColor = t.border;
+        secretBar.style.backgroundColor = t.surfaceAlt;
+        secretBar.style.borderColor = t.border;
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = '1px solid ' + t.border;
+
+        ['levels-card', 'settings-card', 'palette-card', 'result-card'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.style.backgroundColor = t.surface;
+          el.style.color = t.text;
+          el.style.border = '1px solid ' + t.border;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((row) => {
+          row.style.backgroundColor = t.surfaceAlt;
+        });
+        document.querySelectorAll('.action-btn:not(.action-btn-primary)').forEach((btn) => {
+          btn.style.backgroundColor = t.surfaceAlt;
+          btn.style.color = t.text;
+        });
+        const rankWrap = document.getElementById('rank-bar-wrap');
+        if (rankWrap) rankWrap.style.backgroundColor = t.surfaceAlt;
+        const rankTrack = document.getElementById('rank-track');
+        if (rankTrack) rankTrack.style.backgroundColor = t.surface;
+
+        [btnBack, btnClear, btnHint].forEach((b) => {
+          b.style.backgroundColor = t.surface;
+          b.style.color = t.text;
+          b.style.borderColor = t.border;
+        });
+        btnCheck.style.backgroundColor = t.accent;
+        btnCheck.style.borderColor = t.accent;
+
+        if (puzzle) renderAll();
+        saveState();
+      }
+
+      // ============================================================
+      // 7. Load Level & Rendering
+      // ============================================================
+      function loadLevel(level, restoreData = null) {
+        state.currentLevel = level;
+        puzzle = generateSecretCode(level);
+        const { pegs, hints } = puzzle.spec;
+
+        if (restoreData && restoreData.level === level && Array.isArray(restoreData.guesses) && Array.isArray(restoreData.currentGuess) && restoreData.currentGuess.length === pegs) {
+          guesses = restoreData.guesses;
+          currentGuess = restoreData.currentGuess;
+          revealedHints = Array.isArray(restoreData.revealedHints) ? restoreData.revealedHints : [];
+          hintsLeft = typeof restoreData.hintsLeft === 'number' ? restoreData.hintsLeft : hints;
+          hintsUsed = Number(restoreData.hintsUsed) || 0;
+        } else {
+          guesses = [];
+          currentGuess = new Array(pegs).fill(-1);
+          revealedHints = [];
+          hintsLeft = hints;
+          hintsUsed = 0;
+        }
+        gameStatus = 'playing';
+        selectedSlot = findNextEmptySlot(0);
+
+        renderAll();
+        saveState();
+      }
+
+      function findNextEmptySlot(from = 0) {
+        const n = puzzle.spec.pegs;
+        for (let offset = 0; offset < n; offset++) {
+          const i = (from + offset) % n;
+          if (currentGuess[i] === -1) return i;
+        }
+        return Math.min(from, n - 1);
+      }
+
+      function renderAll(popSlot = -1) {
+        const t = THEMES[state.theme];
+        const spec = puzzle.spec;
+
+        // HUD
+        modePill.textContent = `${spec.pegs} pegs · ${spec.colors} colors · ${spec.duplicates ? 'Dups OK' : 'No dups'}`;
+        hudLevelLabel.textContent = `Lv ${puzzle.level} · ${spec.chapter}`;
+        document.getElementById('settings-sub').textContent = `Level ${puzzle.level} · ${spec.chapter}`;
+        hudStars.textContent = String(totalStars());
+        hudAttempts.textContent = `${guesses.length} / ${spec.maxGuesses}`;
+        progressFill.style.width = `${Math.round((guesses.length / spec.maxGuesses) * 100)}%`;
+
+        // Secret Bar
+        secretSlotsEl.innerHTML = '';
+        for (let i = 0; i < spec.pegs; i++) {
+          const el = document.createElement('div');
+          el.className = 'secret-peg';
+          const isShown = gameStatus !== 'playing' || revealedHints.includes(i);
+          if (isShown) {
+            const c = PEG_COLORS[puzzle.secret[i]];
+            el.style.backgroundColor = c.bg;
+            el.style.color = c.fg;
+            el.textContent = state.colorblind ? c.label : '';
+            el.classList.add(gameStatus !== 'playing' ? 'revealed-end' : 'revealed-hint');
+          } else {
+            el.style.backgroundColor = t.slotBg;
+            el.style.color = t.muted;
+            el.style.border = `1.5px solid ${t.slotBorder}`;
+            el.textContent = '?';
+          }
+          secretSlotsEl.appendChild(el);
+        }
+
+        // Guess Rows
+        guessListEl.innerHTML = '';
+        const activeIdx = guesses.length;
+        for (let r = 0; r < spec.maxGuesses; r++) {
+          const row = document.createElement('div');
+          const isPast = r < activeIdx;
+          const isActive = r === activeIdx && gameStatus === 'playing';
+          const isWonRow = isPast && guesses[r].exact === spec.pegs;
+
+          row.className = 'guess-row' + (isActive ? ' active' : '') + (!isPast && !isActive ? ' future' : '') + (isWonRow ? ' won-row' : '');
+          row.style.backgroundColor = isActive ? t.rowActiveBg : t.rowBg;
+          row.style.borderColor = isActive ? t.accent : t.border;
+
+          const numEl = document.createElement('span');
+          numEl.className = 'row-num';
+          numEl.textContent = String(r + 1);
+          row.appendChild(numEl);
+
+          const pegsEl = document.createElement('div');
+          pegsEl.className = 'peg-group';
+          for (let p = 0; p < spec.pegs; p++) {
+            const slot = document.createElement('button');
+            slot.type = 'button';
+            slot.className = 'peg-slot';
+            const val = isPast ? guesses[r].pegs[p] : (isActive ? currentGuess[p] : -1);
+
+            if (val !== -1) {
+              const col = PEG_COLORS[val];
+              slot.classList.add('filled');
+              slot.style.backgroundColor = col.bg;
+              slot.style.color = col.fg;
+              slot.style.borderColor = 'rgba(255,255,255,0.22)';
+              if (state.colorblind) slot.textContent = col.label;
+            } else {
+              slot.style.backgroundColor = t.slotBg;
+              slot.style.borderColor = t.slotBorder;
+            }
+
+            if (isActive) {
+              slot.classList.add('interactive');
+              if (p === selectedSlot) slot.classList.add('selected-slot');
+              if (p === popSlot) slot.classList.add('pop');
+              slot.setAttribute('aria-label', `Active row slot ${p + 1}`);
+              slot.addEventListener('click', () => {
+                if (selectedSlot === p && currentGuess[p] !== -1) {
+                  currentGuess[p] = -1;
+                  AudioFX.erase();
+                  renderAll();
+                  saveState();
+                } else {
+                  selectedSlot = p;
+                  renderAll();
+                }
+              });
+            }
+            pegsEl.appendChild(slot);
+          }
+          row.appendChild(pegsEl);
+
+          const div = document.createElement('div');
+          div.className = 'row-divider';
+          div.style.backgroundColor = t.border;
+          row.appendChild(div);
+
+          const fbEl = document.createElement('div');
+          fbEl.className = 'fb-grid' + (spec.pegs === 4 ? ' four' : '');
+          const exact = isPast ? guesses[r].exact : 0;
+          const mis = isPast ? guesses[r].misplaced : 0;
+          for (let k = 0; k < spec.pegs; k++) {
+            const dot = document.createElement('span');
+            dot.className = 'fb-dot';
+            if (isPast && k < exact) {
+              dot.classList.add('exact');
+            } else if (isPast && k < exact + mis) {
+              dot.classList.add(t.isLight ? 'misplaced-light' : 'misplaced');
+            } else {
+              dot.style.backgroundColor = t.fbEmpty;
+            }
+            fbEl.appendChild(dot);
+          }
+          row.appendChild(fbEl);
+          guessListEl.appendChild(row);
+        }
+
+        // Color Swatches
+        swatchRowEl.innerHTML = '';
+        for (let c = 0; c < spec.colors; c++) {
+          const col = PEG_COLORS[c];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch-btn';
+          btn.style.backgroundColor = col.bg;
+          btn.style.color = col.fg;
+          btn.setAttribute('aria-label', `Color ${col.name}`);
+          btn.title = `${col.name} (${col.label})`;
+          if (state.colorblind) btn.textContent = col.label;
+          if (!spec.duplicates && currentGuess.includes(c)) btn.classList.add('used-nodup');
+          btn.disabled = gameStatus !== 'playing';
+          btn.addEventListener('click', () => placeColor(c));
+          swatchRowEl.appendChild(btn);
+        }
+
+        // Action Buttons
+        const isRowFull = currentGuess.every((v) => v !== -1);
+        const hasAnyPeg = currentGuess.some((v) => v !== -1);
+        btnBack.disabled = !hasAnyPeg || gameStatus !== 'playing';
+        btnClear.disabled = !hasAnyPeg || gameStatus !== 'playing';
+        btnCheck.disabled = !isRowFull || gameStatus !== 'playing';
+        btnHint.disabled = hintsLeft <= 0 || revealedHints.length >= spec.pegs || gameStatus !== 'playing';
+        hintBadge.textContent = String(hintsLeft);
+      }
+
+      // ============================================================
+      // 8. Gameplay Actions
+      // ============================================================
+      function placeColor(colorIdx) {
+        if (gameStatus !== 'playing') return;
+        const spec = puzzle.spec;
+        if (colorIdx < 0 || colorIdx >= spec.colors) return;
+
+        if (!spec.duplicates) {
+          const existing = currentGuess.indexOf(colorIdx);
+          if (existing !== -1 && existing !== selectedSlot) {
+            showToast('No duplicate colors on this level');
+            return;
+          }
+        }
+
+        currentGuess[selectedSlot] = colorIdx;
+        const placedAt = selectedSlot;
+        AudioFX.place(colorIdx);
+
+        // Advance focus to next empty slot
+        const nextEmpty = findNextEmptySlot(selectedSlot + 1);
+        if (currentGuess[nextEmpty] === -1) selectedSlot = nextEmpty;
+        else selectedSlot = Math.min(spec.pegs - 1, selectedSlot + 1);
+
+        renderAll(placedAt);
+        saveState();
+      }
+
+      function erasePeg() {
+        if (gameStatus !== 'playing') return;
+        if (currentGuess[selectedSlot] !== -1) {
+          currentGuess[selectedSlot] = -1;
+        } else {
+          // erase rightmost filled peg
+          for (let i = currentGuess.length - 1; i >= 0; i--) {
+            if (currentGuess[i] !== -1) {
+              currentGuess[i] = -1;
+              selectedSlot = i;
+              break;
+            }
+          }
+        }
+        AudioFX.erase();
+        renderAll();
+        saveState();
+      }
+
+      function clearRow() {
+        if (gameStatus !== 'playing') return;
+        currentGuess.fill(-1);
+        selectedSlot = 0;
+        AudioFX.erase();
+        renderAll();
+        saveState();
+      }
+
+      function useHint() {
+        if (gameStatus !== 'playing' || hintsLeft <= 0) return;
+        const unrevealed = [];
+        for (let i = 0; i < puzzle.spec.pegs; i++) {
+          if (!revealedHints.includes(i)) unrevealed.push(i);
+        }
+        if (unrevealed.length === 0) return;
+
+        const targetPos = unrevealed[0];
+        revealedHints.push(targetPos);
+        hintsLeft--;
+        hintsUsed++;
+        AudioFX.hint();
+
+        // Also place it nicely if that slot is currently empty
+        if (currentGuess[targetPos] === -1) {
+          if (puzzle.spec.duplicates || !currentGuess.includes(puzzle.secret[targetPos])) {
+            currentGuess[targetPos] = puzzle.secret[targetPos];
+            selectedSlot = findNextEmptySlot(targetPos + 1);
+          }
+        }
+
+        renderAll(targetPos);
+        showToast(`Hint: Position #${targetPos + 1} is ${PEG_COLORS[puzzle.secret[targetPos]].name}`);
+        saveState();
+      }
+
+      function submitGuess() {
+        if (gameStatus !== 'playing') return;
+        if (currentGuess.some((v) => v === -1)) return;
+
+        const { exact, misplaced } = evaluateGuess(puzzle.secret, currentGuess);
+        guesses.push({ pegs: currentGuess.slice(), exact, misplaced });
+
+        if (exact === puzzle.spec.pegs) {
+          gameStatus = 'won';
+          AudioFX.win();
+
+          const used = guesses.length;
+          let stars = 1;
+          if (used <= puzzle.spec.star3Max && hintsUsed === 0) stars = 3;
+          else if (used <= puzzle.spec.star2Max && hintsUsed <= 1) stars = 2;
+
+          const prevStars = state.starsByLevel[puzzle.level] || 0;
+          state.starsByLevel[puzzle.level] = Math.max(prevStars, stars);
+          if (puzzle.level >= state.unlockedLevel) state.unlockedLevel = puzzle.level + 1;
+          state.solvedCount++;
+          state.streak++;
+          state.bestStreak = Math.max(state.bestStreak, state.streak);
+          state.activeGame = null;
+          renderAll();
+          saveState();
+          setTimeout(() => showResultModal(true, stars), 450);
+          return;
+        }
+
+        if (guesses.length >= puzzle.spec.maxGuesses) {
+          gameStatus = 'lost';
+          state.streak = 0;
+          state.activeGame = null;
+          AudioFX.lose();
+          renderAll();
+          saveState();
+          setTimeout(() => showResultModal(false, 0), 480);
+          return;
+        }
+
+        AudioFX.submit(exact);
+        currentGuess = new Array(puzzle.spec.pegs).fill(-1);
+        // Auto-prefill any hint-revealed positions for convenience
+        for (const pos of revealedHints) {
+          currentGuess[pos] = puzzle.secret[pos];
+        }
+        selectedSlot = findNextEmptySlot(0);
+        renderAll();
+        saveState();
+      }
+
+      // ============================================================
+      // 9. Modals
+      // ============================================================
+      const modalLevels = document.getElementById('modal-levels');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+
+      function closeAllModals() {
+        [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => m.classList.remove('open'));
+      }
+
+      function showResultModal(won, stars) {
+        const t = THEMES[state.theme];
+        const starsEl = document.getElementById('result-stars');
+        const titleEl = document.getElementById('result-title');
+        const subEl = document.getElementById('result-sub');
+        const codeRow = document.getElementById('result-code-row');
+        const statsEl = document.getElementById('result-stats');
+        const secBtn = document.getElementById('btn-result-secondary');
+        const priBtn = document.getElementById('btn-result-primary');
+
+        codeRow.innerHTML = '';
+        for (const cIdx of puzzle.secret) {
+          const col = PEG_COLORS[cIdx];
+          const p = document.createElement('span');
+          p.className = 'secret-peg filled';
+          p.style.width = '32px';
+          p.style.height = '32px';
+          p.style.backgroundColor = col.bg;
+          p.style.color = col.fg;
+          p.style.boxShadow = 'inset 0 -3px 5px rgba(0,0,0,0.28), inset 0 2px 4px rgba(255,255,255,0.35)';
+          if (state.colorblind) p.textContent = col.label;
+          codeRow.appendChild(p);
+        }
+
+        if (won) {
+          starsEl.innerHTML = [1, 2, 3].map((n) =>
+            `<span style="color:${n <= stars ? '#FFC61A' : 'rgba(148,163,214,0.28)'}">★</span>`
+          ).join('');
+          titleEl.textContent = `Level ${puzzle.level} Cracked!`;
+          subEl.textContent = `Solved in ${guesses.length} of ${puzzle.spec.maxGuesses} guesses`;
+          statsEl.innerHTML = `
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${guesses.length}/${puzzle.spec.maxGuesses}</div><div class="stat-lbl">Guesses</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${hintsUsed}</div><div class="stat-lbl">Hints</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.streak}</div><div class="stat-lbl">Streak</div></div>
+          `;
+          secBtn.textContent = 'Replay';
+          secBtn.onclick = () => { closeAllModals(); loadLevel(puzzle.level); };
+          priBtn.textContent = `Level ${puzzle.level + 1} →`;
+          priBtn.onclick = () => { closeAllModals(); loadLevel(puzzle.level + 1); };
+        } else {
+          starsEl.innerHTML = `<span style="color:#FF5A52; font-size:32px;">✕</span>`;
+          titleEl.textContent = 'Out of Guesses';
+          subEl.textContent = 'Here was the secret code:';
+          statsEl.innerHTML = `
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${puzzle.spec.pegs}</div><div class="stat-lbl">Pegs</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${puzzle.spec.colors}</div><div class="stat-lbl">Colors</div></div>
+            <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.bestStreak}</div><div class="stat-lbl">Best Streak</div></div>
+          `;
+          secBtn.textContent = 'Inspect';
+          secBtn.onclick = () => closeAllModals();
+          priBtn.textContent = 'Try Again';
+          priBtn.onclick = () => { closeAllModals(); loadLevel(puzzle.level); };
+        }
+
+        modalResult.classList.add('open');
+      }
+
+      function openLevelsModal() {
+        const t = THEMES[state.theme];
+        const spec = getLevelSpec(state.currentLevel);
+        document.getElementById('journey-rank-sub').textContent = `${spec.chapter} · Level ${state.currentLevel}`;
+        document.getElementById('journey-stats').innerHTML = `
+          <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.solvedCount}</div><div class="stat-lbl">Cracked</div></div>
+          <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val" style="color:#FFC61A;">★ ${totalStars()}</div><div class="stat-lbl">Stars</div></div>
+          <div class="stat-box" style="background:${t.surfaceAlt}"><div class="stat-val">${state.bestStreak}</div><div class="stat-lbl">Best Streak</div></div>
+        `;
+
+        const ch = CHAPTERS[spec.chapterIndex];
+        document.getElementById('rank-current-label').textContent = `${ch.name} (${ch.pegs} pegs · ${ch.colors} colors)`;
+        document.getElementById('rank-next-label').textContent = spec.nextChapter ? `Next: ${spec.nextChapter}` : 'Max Tier';
+        const chLen = Math.max(1, Math.min(ch.max, 60) - ch.min + 1);
+        const pct = Math.min(100, Math.round(((Math.max(0, state.unlockedLevel - ch.min)) / chLen) * 100));
+        document.getElementById('rank-fill').style.width = `${pct}%`;
+
+        const maxShown = Math.max(60, state.unlockedLevel + 10);
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        for (let lv = 1; lv <= maxShown; lv++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lvl-tile';
+          const unlocked = lv <= state.unlockedLevel;
+          const isCur = lv === state.currentLevel;
+          const st = state.starsByLevel[lv] || 0;
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = isCur ? t.accent : t.surfaceAlt;
+          btn.style.color = isCur ? '#FFFFFF' : t.text;
+          btn.style.borderColor = isCur ? t.accent : 'transparent';
+          const starsStr = unlocked
+            ? [1, 2, 3].map((k) => `<span style="color:${k <= st ? '#FFC61A' : 'rgba(148,163,214,0.3)'}">★</span>`).join('')
+            : '🔒';
+          btn.innerHTML = `<span>${lv}</span><span class="lvl-stars">${starsStr}</span>`;
+          if (unlocked) {
+            btn.addEventListener('click', () => { closeAllModals(); loadLevel(lv); });
+          }
+          grid.appendChild(btn);
+        }
+        modalLevels.classList.add('open');
+      }
+
+      function buildThemeGrid() {
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, th]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = th.surfaceAlt;
+          btn.style.color = th.text;
+          btn.style.border = key === state.theme ? `2px solid ${th.accent}` : `1px solid ${th.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${th.bg}; color:${th.accent}; border:1px solid ${th.border};">●</span>
+            <span>${th.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            applyTheme(key);
+            buildThemeGrid();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      // ============================================================
+      // 10. Event Bindings & Keyboard Shortcuts
+      // ============================================================
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        document.getElementById('toggle-sound').checked = state.sound;
+        document.getElementById('toggle-colorblind').checked = state.colorblind;
+        modalSettings.classList.add('open');
+      });
+      document.getElementById('btn-palette').addEventListener('click', () => {
+        buildThemeGrid();
+        modalPalette.classList.add('open');
+      });
+      document.getElementById('btn-levels').addEventListener('click', openLevelsModal);
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+      });
+
+      document.getElementById('toggle-sound').addEventListener('change', (e) => {
+        state.sound = e.target.checked;
+        saveState();
+      });
+      document.getElementById('toggle-colorblind').addEventListener('change', (e) => {
+        state.colorblind = e.target.checked;
+        renderAll();
+        saveState();
+      });
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeAllModals();
+        loadLevel(puzzle.level);
+        showToast(`Level ${puzzle.level} restarted`);
+      });
+      document.getElementById('btn-modal-journey').addEventListener('click', () => {
+        closeAllModals();
+        openLevelsModal();
+      });
+
+      btnBack.addEventListener('click', erasePeg);
+      btnClear.addEventListener('click', clearRow);
+      btnHint.addEventListener('click', useHint);
+      btnCheck.addEventListener('click', submitGuess);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'Escape') { closeAllModals(); return; }
+        if (document.querySelector('.modal-backdrop.open')) return;
+        if (e.key >= '1' && e.key <= '7') {
+          placeColor(Number(e.key) - 1);
+        } else if (e.key === 'Backspace' || e.key === 'Delete') {
+          e.preventDefault();
+          erasePeg();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          submitGuess();
+        } else if (e.key === 'ArrowLeft') {
+          selectedSlot = (selectedSlot - 1 + puzzle.spec.pegs) % puzzle.spec.pegs;
+          renderAll();
+        } else if (e.key === 'ArrowRight') {
+          selectedSlot = (selectedSlot + 1) % puzzle.spec.pegs;
+          renderAll();
+        } else if (e.key.toLowerCase() === 'h') {
+          useHint();
+        }
+      });
+
+      // ============================================================
+      // 11. Boot
+      // ============================================================
+      loadState();
+      applyTheme(state.theme);
+      if (state.activeGame && state.activeGame.level === state.currentLevel) {
+        loadLevel(state.currentLevel, state.activeGame);
+      } else {
+        loadLevel(state.currentLevel);
+      }
+    })();
+  </script>
+</body>
+</html>

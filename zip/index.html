@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Zip — Numbered Path Puzzle</title>
+  <meta name="description" content="Offline-ready Hamiltonian numbered path puzzle with progressive grids, walls, hints, star ratings, and color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Zip" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 12px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+    .top-icon-btn { width: 40px; height: 40px; border-radius: 12px; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill-sep { opacity: 0.35; }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .star-pill { display: inline-flex; align-items: center; gap: 4px; }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #38BDF8 50%, #FFC61A 100%);
+      transition: width 0.2s ease;
+    }
+
+    /* Main Canvas Board */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board-card {
+      position: relative;
+      width: min(100%, 430px, 57vh);
+      aspect-ratio: 1 / 1;
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .board-card.shake { animation: boardShake 0.32s ease; }
+    @keyframes boardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      45% { transform: translateX(6px); }
+      70% { transform: translateX(-3px); }
+    }
+
+    #zip-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Controls Footer */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 6px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 8px;
+      border-radius: 15px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 8px;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .lvl-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: transform 0.12s ease;
+    }
+    .lvl-tile:active:not(:disabled) { transform: scale(0.93); }
+    .lvl-tile:disabled { opacity: 0.32; cursor: not-allowed; }
+    .lvl-stars { font-size: 10px; letter-spacing: 1px; line-height: 1; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #5A6AF0; }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box { border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .result-stars { font-size: 32px; letter-spacing: 6px; margin-bottom: 6px; line-height: 1; }
+    .rank-bar-wrap { padding: 12px; border-radius: 14px; }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas" class="fx-canvas"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div id="status-pill" class="status-pill" aria-live="polite">
+          <span>Cells <strong id="hud-cells">1/25</strong></span>
+          <span class="pill-sep">·</span>
+          <span>Next <strong id="hud-next">2</strong></span>
+        </div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-levels" class="level-pill" title="View level progression">
+          <span id="hud-level-label">Lv 1 · Warm-Up</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span class="star-pill" title="Total stars earned">
+            <span style="color:#FFC61A;">★</span>
+            <span id="hud-stars">0</span>
+          </span>
+          <span id="hud-timer">00:00</span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Grid filled">
+        <div class="progress-fill" id="progress-fill" style="width:4%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- High-DPI Canvas Board -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Zip as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <div id="board-card" class="board-card">
+        <canvas id="zip-canvas" aria-label="Zip numbered Hamiltonian path board"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-undo" class="tool-btn" title="Undo (Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="btn-clear" class="tool-btn" title="Clear Path (C)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12a8 8 0 1 1 2.3 5.65" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M4 7v5h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Clear</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" title="Advance Path Hint (H)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3a6.5 6.5 0 0 0-3.5 12v2a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5v-2A6.5 6.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 21h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Hint</span>
+          <span id="hint-badge" class="badge-pill" style="background:#DF362A; color:#fff;">3</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Level Progression Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Progression">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Level Map</h2>
+          <p class="modal-sub" id="journey-rank-sub">Warm-Up · Level 1</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="journey-stats"></div>
+
+        <div class="rank-bar-wrap" id="rank-bar-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:6px;">
+            <span id="rank-current-label">Warm-Up</span>
+            <span id="rank-next-label" style="opacity:0.7;">Next: Casual</span>
+          </div>
+          <div class="progress-track" id="rank-track">
+            <div class="progress-fill" id="rank-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            Select Level
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Zip</h2>
+          <p class="modal-sub" id="settings-sub">Level 1 · Warm-Up</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Pulse Next Checkpoint</span>
+            <input id="toggle-cue" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">Clear Path</button>
+          <button id="btn-modal-journey" class="action-btn action-btn-primary">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Drag from 1 · Z undo · C clear · H hint
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Complete">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Level Cleared!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Zip installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes & Progression Chapters
+      // ============================================================
+      const THEMES = {
+        midnight: {
+          name: 'Midnight',
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          boardBg: '#121522',
+          cellBg: '#1B2034',
+          cellBorder: 'rgba(148, 163, 214, 0.14)',
+          border: 'rgba(148, 163, 214, 0.16)',
+          wall: '#090B13',
+          wallHighlight: '#FF5A52',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#6B7599',
+          pillBg: '#2A3047',
+          pillText: '#B7C5F2',
+          nodeBg: '#FFFFFF',
+          nodeText: '#151724',
+          nodeRing: '#5A6AF0',
+          stops: [[90, 106, 240], [56, 189, 248], [52, 211, 153], [255, 198, 26]],
+        },
+        daylight: {
+          name: 'Daylight',
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          boardBg: '#E1E6F2',
+          cellBg: '#F9FAFD',
+          cellBorder: 'rgba(30, 41, 66, 0.10)',
+          border: 'rgba(30, 41, 66, 0.12)',
+          wall: '#1B2235',
+          wallHighlight: '#E03E36',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          nodeBg: '#1B2235',
+          nodeText: '#FFFFFF',
+          nodeRing: '#3B56E0',
+          stops: [[59, 86, 224], [14, 165, 233], [16, 185, 129], [245, 158, 11]],
+        },
+        nordic: {
+          name: 'Nordic',
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          boardBg: '#0C171D',
+          cellBg: '#15252F',
+          cellBorder: 'rgba(140, 210, 215, 0.14)',
+          border: 'rgba(140, 210, 215, 0.16)',
+          wall: '#060D11',
+          wallHighlight: '#FF5E57',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#5B848C',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+          nodeBg: '#E9FBF9',
+          nodeText: '#0F1C23',
+          nodeRing: '#38D2C8',
+          stops: [[42, 166, 160], [56, 189, 248], [110, 231, 183], [255, 198, 41]],
+        },
+        paper: {
+          name: 'Warm Paper',
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          boardBg: '#E5DAC6',
+          cellBg: '#FFFDF8',
+          cellBorder: 'rgba(65, 50, 35, 0.12)',
+          border: 'rgba(65, 50, 35, 0.13)',
+          wall: '#2B2219',
+          wallHighlight: '#D94336',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          nodeBg: '#2B2219',
+          nodeText: '#FFFBF3',
+          nodeRing: '#C85E33',
+          stops: [[200, 94, 51], [217, 138, 43], [86, 152, 114], [58, 128, 156]],
+        },
+        emerald: {
+          name: 'Emerald',
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          boardBg: '#0A120F',
+          cellBg: '#13221B',
+          cellBorder: 'rgba(120, 224, 175, 0.13)',
+          border: 'rgba(120, 224, 175, 0.16)',
+          wall: '#040907',
+          wallHighlight: '#FF5A52',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#56806D',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+          nodeBg: '#ECFFF5',
+          nodeText: '#0E1814',
+          nodeRing: '#3EDB8E',
+          stops: [[40, 169, 115], [56, 217, 169], [163, 230, 53], [255, 208, 46]],
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          boardBg: '#140F14',
+          cellBg: '#231A23',
+          cellBorder: 'rgba(235, 175, 195, 0.13)',
+          border: 'rgba(235, 175, 195, 0.16)',
+          wall: '#0B070B',
+          wallHighlight: '#FF5757',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#816775',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+          nodeBg: '#FFF0F6',
+          nodeText: '#1B151B',
+          nodeRing: '#F07DA6',
+          stops: [[217, 93, 137], [244, 114, 182], [251, 146, 60], [255, 200, 46]],
+        },
+      };
+
+      const CHAPTERS = [
+        { name: 'Warm-Up',     min: 1,  max: 5,   size: 5, cpMin: 7,  cpMax: 6,  wallsMin: 0, wallsMax: 0  },
+        { name: 'Casual',      min: 6,  max: 15,  size: 6, cpMin: 9,  cpMax: 7,  wallsMin: 2, wallsMax: 4  },
+        { name: 'Classic',     min: 16, max: 30,  size: 6, cpMin: 7,  cpMax: 5,  wallsMin: 4, wallsMax: 7  },
+        { name: 'Challenging', min: 31, max: 50,  size: 7, cpMin: 10, cpMax: 8,  wallsMin: 6, wallsMax: 10 },
+        { name: 'Master',      min: 51, max: 999, size: 8, cpMin: 12, cpMax: 9,  wallsMin: 8, wallsMax: 14 },
+      ];
+
+      function getLevelSpec(level) {
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const ch = CHAPTERS[i];
+          if (level >= ch.min && level <= ch.max) {
+            const span = Math.max(1, Math.min(20, ch.max - ch.min));
+            const prog = Math.min(1, (level - ch.min) / span);
+            const checkpoints = Math.round(ch.cpMin - (ch.cpMin - ch.cpMax) * prog);
+            const walls = Math.round(ch.wallsMin + (ch.wallsMax - ch.wallsMin) * prog);
+            return {
+              chapter: ch.name,
+              chapterIndex: i,
+              nextChapter: CHAPTERS[i + 1] ? CHAPTERS[i + 1].name : null,
+              chapterMin: ch.min,
+              chapterMax: ch.max,
+              size: ch.size,
+              checkpoints,
+              walls,
+            };
+          }
+        }
+        return { chapter: 'Master', chapterIndex: 4, nextChapter: null, chapterMin: 51, chapterMax: 999, size: 8, checkpoints: 9, walls: 14 };
+      }
+
+      // ============================================================
+      // 2. Web Audio Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!progress.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          step: (idx) => tone(320 + Math.min(idx, 36) * 14, 0.055, 'sine', 0.055),
+          back: () => tone(290, 0.05, 'sine', 0.045, 0, 220),
+          checkpoint: (k) => tone(480 + k * 45, 0.12, 'triangle', 0.09, 0, 560 + k * 45),
+          error: () => tone(170, 0.14, 'triangle', 0.11, 0, 105),
+          hint: () => { tone(587, 0.12, 'sine', 0.08, 0); tone(880, 0.16, 'sine', 0.08, 0.06); },
+          win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.10, i * 0.08)),
+        };
+      })();
+
+      // ============================================================
+      // 3. Deterministic Backbite Hamiltonian Path Generator (<2ms)
+      // ============================================================
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function edgeKey(a, b) {
+        return a < b ? `${a}:${b}` : `${b}:${a}`;
+      }
+
+      function generateZipLevel(level) {
+        const spec = getLevelSpec(level);
+        const W = spec.size;
+        const N = W * W;
+        const rng = mulberry32((Math.imul(level, 2654435761) ^ 0x5A17C0DE) >>> 0);
+
+        // Start with a valid serpentine Hamiltonian path covering all N cells
+        const path = new Int16Array(N);
+        let pIdx = 0;
+        for (let r = 0; r < W; r++) {
+          if (r % 2 === 0) {
+            for (let c = 0; c < W; c++) path[pIdx++] = r * W + c;
+          } else {
+            for (let c = W - 1; c >= 0; c--) path[pIdx++] = r * W + c;
+          }
+        }
+
+        // Maintain position lookup posOf[cell] -> index in path
+        const posOf = new Int16Array(N);
+        for (let i = 0; i < N; i++) posOf[path[i]] = i;
+
+        // Backbite Markov Chain: guaranteed 100% Hamiltonian path invariant on every step!
+        const iters = 30 * N;
+        const nbrs = new Int16Array(4);
+        for (let step = 0; step < iters; step++) {
+          // 50% chance flip path so both endpoints evolve uniformly
+          if (rng() < 0.5) {
+            for (let l = 0, r = N - 1; l < r; l++, r--) {
+              const tmp = path[l]; path[l] = path[r]; path[r] = tmp;
+              posOf[path[l]] = l;
+              posOf[path[r]] = r;
+            }
+          }
+          const tail = path[N - 1];
+          const prev = path[N - 2];
+          const tr = (tail / W) | 0;
+          const tc = tail % W;
+          let cnt = 0;
+          if (tr > 0 && tail - W !== prev) nbrs[cnt++] = tail - W;
+          if (tr < W - 1 && tail + W !== prev) nbrs[cnt++] = tail + W;
+          if (tc > 0 && tail - 1 !== prev) nbrs[cnt++] = tail - 1;
+          if (tc < W - 1 && tail + 1 !== prev) nbrs[cnt++] = tail + 1;
+          if (cnt === 0) continue;
+
+          const pick = nbrs[Math.floor(rng() * cnt)];
+          const k = posOf[pick];
+          // Reverse path[k+1 ... N-1]
+          for (let l = k + 1, r = N - 1; l < r; l++, r--) {
+            const tmp = path[l]; path[l] = path[r]; path[r] = tmp;
+            posOf[path[l]] = l;
+            posOf[path[r]] = r;
+          }
+        }
+
+        const solutionPath = Array.from(path);
+
+        // Place K checkpoints along solutionPath (1 at index 0, K at index N-1, well-spaced intermediates)
+        const K = Math.max(4, Math.min(N - 2, spec.checkpoints));
+        const cpIndices = [0];
+        const seg = (N - 1) / (K - 1);
+        for (let m = 1; m < K - 1; m++) {
+          const ideal = Math.round(m * seg);
+          const minIdx = cpIndices[m - 1] + 2;
+          const maxIdx = N - 1 - 2 * (K - 1 - m);
+          // Slight preference for corner/turn cells near ideal for crisp logical deduction
+          let bestIdx = Math.max(minIdx, Math.min(maxIdx, ideal));
+          let bestScore = -1e9;
+          for (let cand = Math.max(minIdx, ideal - 2); cand <= Math.min(maxIdx, ideal + 2); cand++) {
+            const a = solutionPath[cand - 1], b = solutionPath[cand], c = solutionPath[cand + 1];
+            const isTurn = (a - b) !== (b - c);
+            const score = (isTurn ? 2 : 0) - Math.abs(cand - ideal) * 0.7 + rng() * 0.5;
+            if (score > bestScore) { bestScore = score; bestIdx = cand; }
+          }
+          cpIndices.push(bestIdx);
+        }
+        cpIndices.push(N - 1);
+
+        const checkpointMap = new Map(); // cellIdx -> number (1..K)
+        const checkpointCells = [];      // [cellOf1, cellOf2, ..., cellOfK]
+        for (let i = 0; i < cpIndices.length; i++) {
+          const cell = solutionPath[cpIndices[i]];
+          checkpointMap.set(cell, i + 1);
+          checkpointCells.push(cell);
+        }
+
+        // Collect all non-path adjacent grid edges for subtle crisp walls
+        const pathEdges = new Set();
+        for (let i = 0; i < N - 1; i++) {
+          pathEdges.add(edgeKey(solutionPath[i], solutionPath[i + 1]));
+        }
+        const nonPathEdges = [];
+        for (let r = 0; r < W; r++) {
+          for (let c = 0; c < W; c++) {
+            const u = r * W + c;
+            if (c + 1 < W) {
+              const k = edgeKey(u, u + 1);
+              if (!pathEdges.has(k)) nonPathEdges.push([u, u + 1]);
+            }
+            if (r + 1 < W) {
+              const k = edgeKey(u, u + W);
+              if (!pathEdges.has(k)) nonPathEdges.push([u, u + W]);
+            }
+          }
+        }
+        // Shuffle nonPathEdges and pick spec.walls
+        for (let i = nonPathEdges.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = nonPathEdges[i]; nonPathEdges[i] = nonPathEdges[j]; nonPathEdges[j] = tmp;
+        }
+        const wallEdges = nonPathEdges.slice(0, Math.min(spec.walls, nonPathEdges.length));
+        const wallSet = new Set(wallEdges.map(([a, b]) => edgeKey(a, b)));
+
+        return {
+          level,
+          spec,
+          size: W,
+          totalCells: N,
+          solutionPath,
+          checkpointMap,
+          checkpointCells,
+          totalCheckpoints: K,
+          wallEdges,
+          wallSet,
+        };
+      }
+
+      // ============================================================
+      // 4. Persistence & Game State
+      // ============================================================
+      const SAVE_KEY = 'zip_pwa_state_v1';
+      function loadSave() {
+        try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); }
+        catch { return {}; }
+      }
+
+      const rawSave = loadSave();
+      const savedTheme = rawSave.theme || rawSave.themeKey;
+      const progress = {
+        theme: THEMES[savedTheme] ? savedTheme : 'midnight',
+        sound: rawSave.sound !== undefined ? rawSave.sound : true,
+        showNextCue: rawSave.showNextCue !== undefined ? rawSave.showNextCue : true,
+        currentLevel: Number.isInteger(rawSave.currentLevel) && rawSave.currentLevel >= 1 ? rawSave.currentLevel : 1,
+        unlockedLevel: Number.isInteger(rawSave.unlockedLevel) && rawSave.unlockedLevel >= 1 ? rawSave.unlockedLevel : 1,
+        starsByLevel: (rawSave.starsByLevel && typeof rawSave.starsByLevel === 'object') ? rawSave.starsByLevel : {},
+        solvedCount: Number.isInteger(rawSave.solvedCount) ? rawSave.solvedCount : 0,
+        streak: Number.isInteger(rawSave.streak) ? rawSave.streak : 0,
+        bestStreak: Number.isInteger(rawSave.bestStreak) ? rawSave.bestStreak : 0,
+        activeRun: rawSave.activeRun || null,
+      };
+
+      function getTotalStars() {
+        return Object.values(progress.starsByLevel).reduce((a, b) => a + (Number(b) || 0), 0);
+      }
+
+      const game = {
+        level: 1,
+        puzzle: null,
+        path: [],
+        history: [], // snapshots of path before each drag/hint
+        hintsLeft: 3,
+        hintsUsed: 0,
+        elapsedSec: 0,
+        won: false,
+        timerId: null,
+        errorCell: -1,
+        errorUntil: 0,
+        wallFlash: null,
+        wallFlashUntil: 0,
+      };
+
+      function persistAll() {
+        try {
+          const activeRun = (!game.won && game.puzzle) ? {
+            level: game.level,
+            path: game.path.slice(),
+            hintsLeft: game.hintsLeft,
+            hintsUsed: game.hintsUsed,
+            elapsedSec: game.elapsedSec,
+          } : null;
+
+          localStorage.setItem(SAVE_KEY, JSON.stringify({
+            theme: progress.theme,
+            sound: progress.sound,
+            showNextCue: progress.showNextCue,
+            currentLevel: progress.currentLevel,
+            unlockedLevel: progress.unlockedLevel,
+            starsByLevel: progress.starsByLevel,
+            solvedCount: progress.solvedCount,
+            streak: progress.streak,
+            bestStreak: progress.bestStreak,
+            activeRun,
+          }));
+        } catch {}
+      }
+
+      // ============================================================
+      // 5. DOM References & Confetti
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const metaThemeColor = document.getElementById('meta-theme-color');
+      const boardCard = document.getElementById('board-card');
+      const canvas = document.getElementById('zip-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const statusPill = document.getElementById('status-pill');
+      const hudCells = document.getElementById('hud-cells');
+      const hudNext = document.getElementById('hud-next');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudStars = document.getElementById('hud-stars');
+      const hudTimer = document.getElementById('hud-timer');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+
+      const btnSettings = document.getElementById('btn-settings');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnLevels = document.getElementById('btn-levels');
+      const btnUndo = document.getElementById('btn-undo');
+      const btnClear = document.getElementById('btn-clear');
+      const btnHint = document.getElementById('btn-hint');
+      const hintBadge = document.getElementById('hint-badge');
+      const toastEl = document.getElementById('toast');
+
+      const modalLevels = document.getElementById('modal-levels');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+      const levelsCard = document.getElementById('levels-card');
+      const settingsCard = document.getElementById('settings-card');
+      const paletteCard = document.getElementById('palette-card');
+      const resultCard = document.getElementById('result-card');
+      const themeGrid = document.getElementById('theme-grid');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      function formatClock(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let confetti = [];
+      let fxAnim = null;
+
+      function launchConfetti() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = window.innerWidth * dpr;
+        fxCanvas.height = window.innerHeight * dpr;
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const colors = ['#5A6AF0', '#38BDF8', '#34D399', '#FFC61A', '#F472B6', '#FF5A52'];
+        confetti = [];
+        const cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.45;
+        for (let i = 0; i < 65; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 3 + Math.random() * 8;
+          confetti.push({
+            x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 3.5,
+            size: 5 + Math.random() * 6, rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.25,
+            color: colors[i % colors.length], life: 1,
+          });
+        }
+        if (fxAnim) cancelAnimationFrame(fxAnim);
+        function step() {
+          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          let alive = false;
+          for (const p of confetti) {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.985; p.rot += p.vr; p.life -= 0.015;
+            if (p.life > 0) {
+              alive = true;
+              fxCtx.save();
+              fxCtx.globalAlpha = Math.max(0, p.life);
+              fxCtx.translate(p.x, p.y);
+              fxCtx.rotate(p.rot);
+              fxCtx.fillStyle = p.color;
+              fxCtx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+              fxCtx.restore();
+            }
+          }
+          if (alive) fxAnim = requestAnimationFrame(step);
+          else { fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight); fxAnim = null; }
+        }
+        fxAnim = requestAnimationFrame(step);
+      }
+
+      // ============================================================
+      // 6. High-DPI Canvas Renderer
+      // ============================================================
+      function lerpStopColor(stops, t) {
+        const seg = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+        const i = Math.min(stops.length - 2, Math.floor(seg));
+        const f = seg - i;
+        const a = stops[i], b = stops[i + 1];
+        const r = Math.round(a[0] + (b[0] - a[0]) * f);
+        const g = Math.round(a[1] + (b[1] - a[1]) * f);
+        const bl = Math.round(a[2] + (b[2] - a[2]) * f);
+        return `rgb(${r}, ${g}, ${bl})`;
+      }
+
+      function getNextExpectedCheckpoint() {
+        const puz = game.puzzle;
+        if (!puz) return 2;
+        let highest = 0;
+        for (const c of game.path) {
+          const cp = puz.checkpointMap.get(c);
+          if (cp && cp > highest) highest = cp;
+        }
+        return Math.min(puz.totalCheckpoints, highest + 1);
+      }
+
+      let canvasSize = 360;
+      let dpr = 1;
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvasSize = rect.width;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        drawBoard();
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      function drawBoard(now = performance.now()) {
+        if (!game.puzzle) return;
+        const puz = game.puzzle;
+        const t = THEMES[progress.theme];
+        const W = puz.size;
+        const S = canvasSize;
+        const pad = 8;
+        const gridPx = S - pad * 2;
+        const cell = gridPx / W;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, S, S);
+
+        // Background
+        ctx.fillStyle = t.boardBg;
+        ctx.fillRect(0, 0, S, S);
+
+        const visitedSet = new Set(game.path);
+        const cellGap = Math.max(2, cell * 0.055);
+        const cellRad = Math.max(5, cell * 0.16);
+
+        // 1. Draw rounded grid tiles
+        for (let r = 0; r < W; r++) {
+          for (let c = 0; c < W; c++) {
+            const idx = r * W + c;
+            const x = pad + c * cell + cellGap;
+            const y = pad + r * cell + cellGap;
+            const sz = cell - cellGap * 2;
+            roundRectPath(ctx, x, y, sz, sz, cellRad);
+            ctx.fillStyle = t.cellBg;
+            ctx.fill();
+            ctx.strokeStyle = t.cellBorder;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            if (visitedSet.has(idx)) {
+              ctx.fillStyle = 'rgba(90, 106, 240, 0.07)';
+              ctx.fill();
+            }
+          }
+        }
+
+        // 2. Draw glowing gradient path ribbon
+        const pathLen = game.path.length;
+        const denom = Math.max(1, puz.totalCells - 1);
+        const pipeW = Math.max(14, cell * 0.46);
+
+        if (pathLen >= 1) {
+          // Soft glow pass
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let i = 0; i < pathLen - 1; i++) {
+            const a = game.path[i], b = game.path[i + 1];
+            const ax = pad + ((a % W) + 0.5) * cell;
+            const ay = pad + (((a / W) | 0) + 0.5) * cell;
+            const bx = pad + ((b % W) + 0.5) * cell;
+            const by = pad + (((b / W) | 0) + 0.5) * cell;
+            const col = lerpStopColor(t.stops, (i + 0.5) / denom);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = pipeW;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+          }
+
+          // Smooth rounded cap at tip & start
+          const tip = game.path[pathLen - 1];
+          const tx = pad + ((tip % W) + 0.5) * cell;
+          const ty = pad + (((tip / W) | 0) + 0.5) * cell;
+          ctx.fillStyle = lerpStopColor(t.stops, (pathLen - 1) / denom);
+          ctx.beginPath();
+          ctx.arc(tx, ty, pipeW * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glossy inner center highlight ribbon
+          if (pathLen >= 2) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.lineWidth = Math.max(3, pipeW * 0.24);
+            ctx.beginPath();
+            for (let i = 0; i < pathLen; i++) {
+              const u = game.path[i];
+              const ux = pad + ((u % W) + 0.5) * cell;
+              const uy = pad + (((u / W) | 0) + 0.5) * cell;
+              if (i === 0) ctx.moveTo(ux, uy);
+              else ctx.lineTo(ux, uy);
+            }
+            ctx.stroke();
+          }
+
+          // Active tip halo (when not won)
+          if (!game.won) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(tx, ty, pipeW * 0.32, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 3. Draw crisp dark walls on non-path blocked edges
+        const wallThick = Math.max(5, cell * 0.13);
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const [a, b] of puz.wallEdges) {
+          const ar = (a / W) | 0, ac = a % W;
+          const br = (b / W) | 0, bc = b % W;
+          const isFlash = game.wallFlash === edgeKey(a, b) && now < game.wallFlashUntil;
+          ctx.strokeStyle = isFlash ? t.wallHighlight : t.wall;
+          ctx.lineWidth = isFlash ? wallThick * 1.25 : wallThick;
+          ctx.beginPath();
+          if (ar === br) {
+            // Vertical wall between (ar, ac) and (ar, bc)
+            const wx = pad + Math.max(ac, bc) * cell;
+            const wy0 = pad + ar * cell + cell * 0.08;
+            const wy1 = pad + (ar + 1) * cell - cell * 0.08;
+            ctx.moveTo(wx, wy0);
+            ctx.lineTo(wx, wy1);
+          } else {
+            // Horizontal wall between (ar, ac) and (br, ac)
+            const wy = pad + Math.max(ar, br) * cell;
+            const wx0 = pad + ac * cell + cell * 0.08;
+            const wx1 = pad + (ac + 1) * cell - cell * 0.08;
+            ctx.moveTo(wx0, wy);
+            ctx.lineTo(wx1, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 4. Draw numbered checkpoints
+        const nextCp = getNextExpectedCheckpoint();
+        const nodeR = Math.max(11, cell * 0.31);
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${Math.round(cell * 0.34)}px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif`;
+
+        for (let i = 0; i < puz.checkpointCells.length; i++) {
+          const cellIdx = puz.checkpointCells[i];
+          const num = i + 1;
+          const cx = pad + ((cellIdx % W) + 0.5) * cell;
+          const cy = pad + (((cellIdx / W) | 0) + 0.5) * cell;
+          const visited = visitedSet.has(cellIdx);
+          const isErr = game.errorCell === cellIdx && now < game.errorUntil;
+          const isNext = !game.won && progress.showNextCue && num === nextCp;
+
+          // Next checkpoint subtle pulse ring
+          if (isNext) {
+            const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
+            ctx.beginPath();
+            ctx.arc(cx, cy, nodeR + 3 + pulse * 4, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(255, 198, 26, ${0.3 + pulse * 0.45})`;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+
+          // Node shadow + crisp fill
+          ctx.beginPath();
+          ctx.arc(cx, cy, nodeR, 0, Math.PI * 2);
+          ctx.fillStyle = isErr ? '#FF5A52' : t.nodeBg;
+          ctx.fill();
+
+          const ringCol = isErr ? '#FF9A94' : (visited ? lerpStopColor(t.stops, i / Math.max(1, puz.totalCheckpoints - 1)) : t.nodeRing);
+          ctx.strokeStyle = ringCol;
+          ctx.lineWidth = Math.max(2.5, cell * 0.065);
+          ctx.stroke();
+
+          ctx.fillStyle = isErr ? '#FFFFFF' : t.nodeText;
+          ctx.fillText(String(num), cx, cy + 0.5);
+        }
+        ctx.restore();
+      }
+
+      // Gentle animation loop for next-checkpoint pulse & flashes
+      function animLoop(now) {
+        if (!document.hidden && game.puzzle) {
+          const needsFrame = (!game.won && progress.showNextCue) || now < game.errorUntil || now < game.wallFlashUntil;
+          if (needsFrame) drawBoard(now);
+        }
+        requestAnimationFrame(animLoop);
+      }
+      requestAnimationFrame(animLoop);
+
+      // ============================================================
+      // 7. Theme, HUD & Pointer Drag Mechanics
+      // ============================================================
+      function applyTheme() {
+        const t = THEMES[progress.theme];
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        if (metaThemeColor) metaThemeColor.setAttribute('content', t.bg);
+
+        btnSettings.style.color = t.icon;
+        btnPalette.style.color = t.icon;
+        btnLevels.style.backgroundColor = t.pillBg;
+        btnLevels.style.color = t.pillText;
+        statusPill.style.backgroundColor = t.surface;
+        statusPill.style.color = t.text;
+        statusPill.style.border = `1px solid ${t.border}`;
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+
+        boardCard.style.backgroundColor = t.surface;
+        boardCard.style.border = `2.5px solid ${t.border}`;
+
+        [btnUndo, btnClear, btnHint].forEach((b) => {
+          b.style.backgroundColor = t.surface;
+          b.style.color = t.text;
+          b.style.borderColor = t.border;
+        });
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = `1px solid ${t.border}`;
+
+        [levelsCard, settingsCard, paletteCard, resultCard].forEach((c) => {
+          c.style.backgroundColor = t.surface;
+          c.style.color = t.text;
+          c.style.border = `1px solid ${t.border}`;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((r) => { r.style.backgroundColor = t.surfaceAlt; });
+        document.getElementById('rank-bar-wrap').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('rank-track').style.backgroundColor = t.bg;
+        document.getElementById('btn-modal-restart').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-modal-restart').style.color = t.text;
+        document.getElementById('btn-result-secondary').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-result-secondary').style.color = t.text;
+
+        renderThemeGrid();
+        drawBoard();
+      }
+
+      function renderThemeGrid() {
+        const curKey = progress.theme;
+        const tCur = THEMES[curKey];
+        themeGrid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, t]) => {
+          const btn = document.createElement('button');
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = tCur.surfaceAlt;
+          btn.style.color = tCur.text;
+          btn.style.border = key === curKey ? '2px solid #5A6AF0' : `1px solid ${tCur.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${t.bg}; color:${t.nodeRing}; border:1px solid ${t.border}">1</span>
+            <span>${t.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            progress.theme = key;
+            persistAll();
+            applyTheme();
+          });
+          themeGrid.appendChild(btn);
+        });
+      }
+
+      function updateHUD() {
+        if (!game.puzzle) return;
+        const puz = game.puzzle;
+        hudCells.textContent = `${game.path.length}/${puz.totalCells}`;
+        hudNext.textContent = game.won ? '✓' : String(getNextExpectedCheckpoint());
+        hudLevelLabel.textContent = `Lv ${game.level} · ${puz.spec.chapter}`;
+        document.getElementById('settings-sub').textContent = `Level ${game.level} · ${puz.spec.chapter} (${puz.size}×${puz.size})`;
+        hudStars.textContent = String(getTotalStars());
+        hudTimer.textContent = formatClock(game.elapsedSec);
+        hintBadge.textContent = String(game.hintsLeft);
+
+        btnUndo.disabled = game.history.length === 0 || game.won;
+        btnClear.disabled = game.path.length <= 1 || game.won;
+        btnHint.disabled = game.hintsLeft <= 0 || game.won;
+
+        const pct = Math.round((game.path.length / puz.totalCells) * 100);
+        progressFill.style.width = `${pct}%`;
+      }
+
+      function cellFromPointer(e) {
+        const rect = canvas.getBoundingClientRect();
+        const pad = 8;
+        const gridPx = rect.width - pad * 2;
+        const W = game.puzzle.size;
+        const c = Math.floor(((e.clientX - rect.left) - pad) / (gridPx / W));
+        const r = Math.floor(((e.clientY - rect.top) - pad) / (gridPx / W));
+        if (r < 0 || r >= W || c < 0 || c >= W) return -1;
+        return r * W + c;
+      }
+
+      function isOrthogonal(a, b, W) {
+        const dr = Math.abs(((a / W) | 0) - ((b / W) | 0));
+        const dc = Math.abs((a % W) - (b % W));
+        return dr + dc === 1;
+      }
+
+      function triggerBoardShake() {
+        boardCard.classList.remove('shake');
+        void boardCard.offsetWidth;
+        boardCard.classList.add('shake');
+      }
+
+      let isDragging = false;
+      let dragPointerId = null;
+      let strokeSnapshot = null;
+      let strokeChanged = false;
+      let lastErrorAt = 0;
+
+      function tryAdvanceTo(targetCell) {
+        if (game.won || targetCell < 0) return false;
+        const puz = game.puzzle;
+        const W = puz.size;
+        const len = game.path.length;
+        const tip = game.path[len - 1];
+        if (targetCell === tip) return false;
+
+        // Backtrack smoothly onto previous cell
+        if (len >= 2 && targetCell === game.path[len - 2]) {
+          game.path.pop();
+          strokeChanged = true;
+          AudioFX.back();
+          updateHUD();
+          drawBoard();
+          return true;
+        }
+
+        // Check if targetCell is orthogonally adjacent to tip
+        if (!isOrthogonal(tip, targetCell, W)) return false;
+
+        // Check wall
+        const ek = edgeKey(tip, targetCell);
+        if (puz.wallSet.has(ek)) {
+          const now = performance.now();
+          if (now - lastErrorAt > 260) {
+            lastErrorAt = now;
+            game.wallFlash = ek;
+            game.wallFlashUntil = now + 380;
+            AudioFX.error();
+            triggerBoardShake();
+            drawBoard(now);
+          }
+          return false;
+        }
+
+        // Cannot revisit an earlier cell in the path during forward drag
+        if (game.path.includes(targetCell)) return false;
+
+        // Check checkpoint ordering!
+        const cp = puz.checkpointMap.get(targetCell);
+        const expected = getNextExpectedCheckpoint();
+        if (cp !== undefined) {
+          if (cp !== expected) {
+            const now = performance.now();
+            if (now - lastErrorAt > 340) {
+              lastErrorAt = now;
+              game.errorCell = targetCell;
+              game.errorUntil = now + 520;
+              AudioFX.error();
+              triggerBoardShake();
+              showToast(`Visit ${expected} before ${cp}`);
+              drawBoard(now);
+            }
+            return false;
+          }
+          // If stepping on the final checkpoint K before filling 100% of cells, block with helpful cue!
+          if (cp === puz.totalCheckpoints && len + 1 < puz.totalCells) {
+            const now = performance.now();
+            if (now - lastErrorAt > 420) {
+              lastErrorAt = now;
+              game.errorCell = targetCell;
+              game.errorUntil = now + 520;
+              AudioFX.error();
+              triggerBoardShake();
+              showToast(`Fill all ${puz.totalCells} cells before finishing at ${cp}!`);
+              drawBoard(now);
+            }
+            return false;
+          }
+        }
+
+        // Valid step!
+        game.path.push(targetCell);
+        strokeChanged = true;
+        if (cp !== undefined) AudioFX.checkpoint(cp);
+        else AudioFX.step(game.path.length);
+
+        updateHUD();
+        drawBoard();
+
+        // Check Win: 100% cells filled AND ends on final checkpoint K (all checkpoints visited in order)
+        if (game.path.length === puz.totalCells && puz.checkpointMap.get(targetCell) === puz.totalCheckpoints) {
+          handleWin();
+        }
+        return true;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (game.won || !game.puzzle) return;
+        e.preventDefault();
+        const cell = cellFromPointer(e);
+        if (cell < 0) return;
+
+        const idxInPath = game.path.indexOf(cell);
+        const tip = game.path[game.path.length - 1];
+
+        strokeSnapshot = game.path.slice();
+        strokeChanged = false;
+
+        if (idxInPath >= 0) {
+          // Tapping an earlier cell in path trims right back to it and starts dragging!
+          if (idxInPath < game.path.length - 1) {
+            game.path = game.path.slice(0, idxInPath + 1);
+            strokeChanged = true;
+            AudioFX.back();
+            updateHUD();
+            drawBoard();
+          }
+          isDragging = true;
+          dragPointerId = e.pointerId;
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+        } else if (isOrthogonal(tip, cell, game.puzzle.size)) {
+          // Convenient tap on adjacent cell next to tip!
+          isDragging = true;
+          dragPointerId = e.pointerId;
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          tryAdvanceTo(cell);
+        } else {
+          // Helpful visual cue if user taps far away
+          showToast('Drag from the glowing tip or tap your path to trim');
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDragging || e.pointerId !== dragPointerId || game.won) return;
+        const cell = cellFromPointer(e);
+        if (cell < 0) return;
+
+        const tip = game.path[game.path.length - 1];
+        if (cell === tip) return;
+
+        if (isOrthogonal(tip, cell, game.puzzle.size)) {
+          tryAdvanceTo(cell);
+        } else {
+          // Fast swipe interpolation for straight 2-cell or L-corner hops
+          const W = game.puzzle.size;
+          const tr = (tip / W) | 0, tc = tip % W;
+          const cr = (cell / W) | 0, cc = cell % W;
+          const dist = Math.abs(tr - cr) + Math.abs(tc - cc);
+          if (dist === 2) {
+            const cands = [];
+            if (tr === cr) cands.push(tr * W + ((tc + cc) >> 1));
+            else if (tc === cc) cands.push(((tr + cr) >> 1) * W + tc);
+            else {
+              cands.push(tr * W + cc, cr * W + tc);
+            }
+            for (const mid of cands) {
+              if (tryAdvanceTo(mid)) {
+                tryAdvanceTo(cell);
+                break;
+              }
+            }
+          }
+        }
+      });
+
+      function endDrag(e) {
+        if (!isDragging || e.pointerId !== dragPointerId) return;
+        isDragging = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch {}
+        dragPointerId = null;
+        if (strokeChanged && strokeSnapshot && !game.won) {
+          game.history.push(strokeSnapshot);
+          if (game.history.length > 60) game.history.shift();
+          updateHUD();
+          persistAll();
+        }
+        strokeSnapshot = null;
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // ============================================================
+      // 8. Controls: Undo, Clear, Smart Hint, Win
+      // ============================================================
+      function handleUndo() {
+        if (game.won || game.history.length === 0) return;
+        game.path = game.history.pop();
+        AudioFX.back();
+        updateHUD();
+        drawBoard();
+        persistAll();
+      }
+
+      function handleClear() {
+        if (game.won || !game.puzzle || game.path.length <= 1) return;
+        game.history.push(game.path.slice());
+        game.path = [game.puzzle.checkpointCells[0]];
+        AudioFX.back();
+        updateHUD();
+        drawBoard();
+        persistAll();
+        showToast('Path cleared');
+      }
+
+      function handleHint() {
+        if (game.won || !game.puzzle) return;
+        if (game.hintsLeft <= 0) {
+          showToast('No hints left on this level');
+          return;
+        }
+        const sol = game.puzzle.solutionPath;
+        game.history.push(game.path.slice());
+
+        // Find longest common prefix with solutionPath
+        let prefix = 0;
+        while (prefix < game.path.length && prefix < sol.length && game.path[prefix] === sol[prefix]) {
+          prefix++;
+        }
+        const rewound = prefix < game.path.length;
+        const stepCount = Math.min(3, sol.length - prefix);
+        const newLen = Math.min(sol.length, Math.max(1, prefix) + stepCount);
+        game.path = sol.slice(0, newLen);
+        game.hintsLeft--;
+        game.hintsUsed++;
+        AudioFX.hint();
+        updateHUD();
+        drawBoard();
+        persistAll();
+
+        if (game.path.length === game.puzzle.totalCells) {
+          handleWin();
+        } else {
+          showToast(rewound ? `Rewound & advanced ${stepCount} steps` : `Advanced ${stepCount} steps`);
+        }
+      }
+
+      function handleWin() {
+        if (game.won) return;
+        game.won = true;
+        isDragging = false;
+        stopTimer();
+
+        const stars = game.hintsUsed === 0 ? 3 : (game.hintsUsed === 1 ? 2 : 1);
+        const prevBest = Number(progress.starsByLevel[game.level]) || 0;
+        if (stars > prevBest) progress.starsByLevel[game.level] = stars;
+        if (game.level >= progress.unlockedLevel) progress.unlockedLevel = game.level + 1;
+        progress.solvedCount++;
+        progress.streak++;
+        if (progress.streak > progress.bestStreak) progress.bestStreak = progress.streak;
+        progress.currentLevel = game.level + 1;
+
+        updateHUD();
+        drawBoard();
+        persistAll();
+        AudioFX.win();
+        launchConfetti();
+        setTimeout(() => showResultModal(stars), 340);
+      }
+
+      // ============================================================
+      // 9. Timer, Level Loader & Modals
+      // ============================================================
+      function startTimer() {
+        stopTimer();
+        game.timerId = setInterval(() => {
+          if (!game.won && !document.hidden) {
+            game.elapsedSec++;
+            hudTimer.textContent = formatClock(game.elapsedSec);
+          }
+        }, 1000);
+      }
+      function stopTimer() {
+        if (game.timerId) { clearInterval(game.timerId); game.timerId = null; }
+      }
+
+      function validateRestoredPath(puz, arr) {
+        if (!Array.isArray(arr) || arr.length < 1 || arr.length >= puz.totalCells) return false;
+        if (arr[0] !== puz.checkpointCells[0]) return false;
+        const seen = new Set([arr[0]]);
+        let lastCp = 1;
+        for (let i = 1; i < arr.length; i++) {
+          const prev = arr[i - 1], cur = arr[i];
+          if (!Number.isInteger(cur) || cur < 0 || cur >= puz.totalCells) return false;
+          if (seen.has(cur) || !isOrthogonal(prev, cur, puz.size)) return false;
+          if (puz.wallSet.has(edgeKey(prev, cur))) return false;
+          const cp = puz.checkpointMap.get(cur);
+          if (cp !== undefined) {
+            if (cp !== lastCp + 1) return false;
+            lastCp = cp;
+          }
+          seen.add(cur);
+        }
+        return true;
+      }
+
+      function loadLevel(level, restoreRun = null) {
+        const puz = generateZipLevel(level);
+        game.level = level;
+        game.puzzle = puz;
+        game.path = [puz.checkpointCells[0]];
+        game.history = [];
+        game.hintsLeft = 3;
+        game.hintsUsed = 0;
+        game.elapsedSec = 0;
+        game.won = false;
+        progress.currentLevel = level;
+
+        if (restoreRun && restoreRun.level === level && validateRestoredPath(puz, restoreRun.path)) {
+          game.path = restoreRun.path.slice();
+          game.hintsLeft = Number.isInteger(restoreRun.hintsLeft) ? restoreRun.hintsLeft : 3;
+          game.hintsUsed = Number.isInteger(restoreRun.hintsUsed) ? restoreRun.hintsUsed : 0;
+          game.elapsedSec = Number.isInteger(restoreRun.elapsedSec) ? restoreRun.elapsedSec : 0;
+        }
+
+        applyTheme();
+        resizeCanvas();
+        updateHUD();
+        startTimer();
+        persistAll();
+      }
+
+      function openJourneyModal() {
+        const t = THEMES[progress.theme];
+        const spec = getLevelSpec(progress.unlockedLevel);
+        document.getElementById('journey-rank-sub').textContent = `${spec.chapter} · Level ${game.level}`;
+
+        document.getElementById('journey-stats').innerHTML = [
+          { val: `${getTotalStars()} ★`, lbl: 'Stars' },
+          { val: String(progress.solvedCount), lbl: 'Solved' },
+          { val: `${progress.bestStreak} 🔥`, lbl: 'Best Streak' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt}">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('rank-current-label').textContent = spec.chapter;
+        document.getElementById('rank-next-label').textContent = spec.nextChapter ? `Next: ${spec.nextChapter}` : 'Max Chapter';
+        const span = Math.max(1, (spec.chapterMax === 999 ? spec.chapterMin + 20 : spec.chapterMax) - spec.chapterMin + 1);
+        const pct = Math.min(100, Math.round(((progress.unlockedLevel - spec.chapterMin) / span) * 100));
+        document.getElementById('rank-fill').style.width = `${pct}%`;
+
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        const showCount = Math.max(60, progress.unlockedLevel + 10);
+        for (let lv = 1; lv <= showCount; lv++) {
+          const unlocked = lv <= progress.unlockedLevel;
+          const stars = Number(progress.starsByLevel[lv]) || 0;
+          const btn = document.createElement('button');
+          btn.className = 'lvl-tile';
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = lv === game.level ? '#5A6AF0' : t.surfaceAlt;
+          btn.style.color = lv === game.level ? '#FFFFFF' : t.text;
+          btn.style.borderColor = lv === game.level ? '#8FA0FF' : t.border;
+          const starsHtml = [1, 2, 3].map((k) =>
+            `<span style="color:${k <= stars ? '#FFC61A' : (lv === game.level ? 'rgba(255,255,255,0.35)' : t.muted)}; opacity:${k <= stars ? 1 : 0.35}">★</span>`
+          ).join('');
+          btn.innerHTML = `<span>${lv}</span><span class="lvl-stars">${unlocked ? starsHtml : '🔒'}</span>`;
+          btn.addEventListener('click', () => {
+            closeAllModals();
+            loadLevel(lv);
+            showToast(`Level ${lv} · ${getLevelSpec(lv).chapter}`);
+          });
+          grid.appendChild(btn);
+        }
+        modalLevels.classList.add('open');
+      }
+
+      function showResultModal(stars) {
+        const t = THEMES[progress.theme];
+        document.getElementById('result-stars').innerHTML = [1, 2, 3]
+          .map((k) => `<span style="color:${k <= stars ? '#FFC61A' : t.muted}; opacity:${k <= stars ? 1 : 0.28}">★</span>`)
+          .join('');
+        const nextSpec = getLevelSpec(game.level + 1);
+        const rankUp = nextSpec.chapter !== game.puzzle.spec.chapter;
+        document.getElementById('result-title').textContent = rankUp ? `Rank Up: ${nextSpec.chapter}!` : `Level ${game.level} Cleared!`;
+        document.getElementById('result-sub').textContent = rankUp
+          ? `Unlocked ${nextSpec.chapter} (${nextSpec.size}×${nextSpec.size})!`
+          : `All ${game.puzzle.totalCells} cells connected cleanly.`;
+        document.getElementById('btn-result-primary').textContent = `Level ${game.level + 1} →`;
+        document.getElementById('result-stats').innerHTML = [
+          { val: `${game.puzzle.size}×${game.puzzle.size}`, lbl: 'Grid' },
+          { val: formatClock(game.elapsedSec), lbl: 'Time' },
+          { val: `${progress.streak} 🔥`, lbl: 'Streak' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt}">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+        modalResult.classList.add('open');
+      }
+
+      function closeAllModals() {
+        modalLevels.classList.remove('open');
+        modalSettings.classList.remove('open');
+        modalPalette.classList.remove('open');
+        modalResult.classList.remove('open');
+      }
+
+      [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+      });
+
+      btnLevels.addEventListener('click', openJourneyModal);
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      btnSettings.addEventListener('click', () => modalSettings.classList.add('open'));
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      btnPalette.addEventListener('click', () => modalPalette.classList.add('open'));
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      btnUndo.addEventListener('click', handleUndo);
+      btnClear.addEventListener('click', handleClear);
+      btnHint.addEventListener('click', handleHint);
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => { closeAllModals(); handleClear(); });
+      document.getElementById('btn-modal-journey').addEventListener('click', () => { closeAllModals(); openJourneyModal(); });
+      document.getElementById('btn-result-primary').addEventListener('click', () => { closeAllModals(); loadLevel(game.level + 1); });
+      document.getElementById('btn-result-secondary').addEventListener('click', () => { closeAllModals(); loadLevel(game.level); });
+
+      const toggleSound = document.getElementById('toggle-sound');
+      const toggleCue = document.getElementById('toggle-cue');
+      toggleSound.checked = progress.sound;
+      toggleCue.checked = progress.showNextCue;
+      toggleSound.addEventListener('change', () => { progress.sound = toggleSound.checked; persistAll(); });
+      toggleCue.addEventListener('change', () => { progress.showNextCue = toggleCue.checked; drawBoard(); persistAll(); });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAllModals(); return; }
+        if (modalLevels.classList.contains('open') || modalSettings.classList.contains('open') || modalPalette.classList.contains('open') || modalResult.classList.contains('open')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z') handleUndo();
+        else if (k === 'c' || k === 'r') handleClear();
+        else if (k === 'h') handleHint();
+      });
+
+      // Boot & Lifecycle Flush
+      loadLevel(progress.currentLevel, progress.activeRun);
+
+      window.addEventListener('pagehide', () => { persistAll(); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { persistAll(); } });
+    })();
+  </script>
+</body>
+</html>
