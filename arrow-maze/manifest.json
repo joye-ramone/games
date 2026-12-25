@@ -1,0 +1,32 @@
+{
+  "name": "Arrow Maze — Tap Away Puzzle",
+  "short_name": "Arrow Maze",
+  "description": "Untangle dense interlocking arrow mazes by tapping unblocked arrows to clear the board.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#151724",
+  "theme_color": "#151724",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

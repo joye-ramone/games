@@ -1,0 +1,11 @@
+[
+  {
+    "id": "arrow-maze",
+    "title": "Arrow Maze",
+    "subtitle": "Tap Away Puzzle",
+    "description": "Untangle dense interlocking arrow mazes by tapping unblocked paths to clear the board.",
+    "path": "./arrow-maze/",
+    "icon": "./arrow-maze/icons/icon-192.png",
+    "tags": ["Puzzle", "Offline PWA", "Up to 90 Arrows"]
+  }
+]

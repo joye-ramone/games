@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Games — Puzzle & Arcade Collection</title>
+  <meta name="description" content="Lightweight, offline-ready web puzzle and arcade games installable directly from Chrome." />
+  <meta name="theme-color" content="#151724" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(40px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(148, 163, 214, 0.14);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: #8E99BC;
+    }
+
+    .install-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 0;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(90, 106, 240, 0.32);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .install-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .install-btn:active { transform: scale(0.96); }
+    .hidden { display: none !important; }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 20px;
+      background: #202438;
+      border: 1px solid rgba(148, 163, 214, 0.15);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-3px);
+      background: #252A42;
+      border-color: rgba(148, 163, 214, 0.34);
+    }
+    .game-card:active { transform: scale(0.98); }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .card-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 15px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .card-sub {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: #8E99BC;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #C3CCE6;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #2B314A;
+      color: #A8B7E8;
+    }
+
+    .play-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #FFC61A;
+      color: #151724;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tip {
+      margin-top: 28px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(43, 49, 74, 0.55);
+      border: 1px solid rgba(148, 163, 214, 0.12);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #9DA8C9;
+    }
+    .tip strong { color: #E6ECFA; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="Games icon" />
+        <div>
+          <h1>Games</h1>
+          <p>Lightweight offline-ready web games</p>
+        </div>
+      </div>
+      <button id="btn-install" class="install-btn hidden">
+        <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install Hub
+      </button>
+    </header>
+
+    <main>
+      <div id="games-grid" class="games-grid"></div>
+      <div class="tip">
+        <strong>Tip:</strong> Open any game and tap <strong>Install App</strong> (or Chrome's <strong>⋮ → Add to Home screen / Install app</strong>) to create a standalone fullscreen shortcut with its own icon.
+      </div>
+    </main>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    let deferredPrompt = null;
+    const btnInstall = document.getElementById('btn-install');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstall.classList.remove('hidden');
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      btnInstall.classList.add('hidden');
+    });
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.classList.add('hidden');
+    });
+
+    const FALLBACK_GAMES = [
+      {
+        id: 'arrow-maze',
+        title: 'Arrow Maze',
+        subtitle: 'Tap Away Puzzle',
+        description: 'Untangle dense interlocking arrow mazes by tapping unblocked paths to clear the board.',
+        path: './arrow-maze/',
+        icon: './arrow-maze/icons/icon-192.png',
+        tags: ['Puzzle', 'Offline PWA', 'Up to 90 Arrows'],
+      },
+    ];
+
+    function renderGames(games) {
+      const grid = document.getElementById('games-grid');
+      grid.innerHTML = games.map((g) => `
+        <a class="game-card" href="${g.path}">
+          <div class="card-top">
+            <img class="card-icon" src="${g.icon}" alt="${g.title}" />
+            <div>
+              <h2 class="card-title">${g.title}</h2>
+              <div class="card-sub">${g.subtitle || ''}</div>
+            </div>
+          </div>
+          <p class="card-desc">${g.description || ''}</p>
+          <div class="card-footer">
+            <div class="tags">
+              ${(g.tags || []).map((t) => `<span class="tag">${t}</span>`).join('')}
+            </div>
+            <span class="play-pill">Play →</span>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    fetch('./games.json')
+      .then((r) => (r.ok ? r.json() : FALLBACK_GAMES))
+      .then(renderGames)
+      .catch(() => renderGames(FALLBACK_GAMES));
+  </script>
+</body>
+</html>

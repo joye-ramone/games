@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Arrow Maze — Tap Away Puzzle</title>
+  <meta name="description" content="Untangle dense interlocking arrow mazes by tapping unblocked arrows to clear the board." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Arrow Maze" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-header {
+      width: 100%;
+      max-width: 672px;
+      margin: 0 auto;
+      padding: 14px 20px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hearts-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .counter-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, background-color 0.2s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .top-icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+    }
+
+    .heart-icon {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, filter 0.28s ease;
+      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+    }
+    .heart-icon.lost {
+      opacity: 0.22;
+      transform: scale(0.84);
+      filter: grayscale(1);
+    }
+    .heart-icon.shake {
+      animation: heartShake 0.42s ease;
+    }
+    @keyframes heartShake {
+      0%, 100% { transform: scale(1) translateX(0); }
+      20% { transform: scale(1.22) translateX(-4px); }
+      45% { transform: scale(0.9) translateX(4px); }
+      70% { transform: scale(0.95) translateX(-2px); }
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      border: 0;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.15s ease, background-color 0.25s ease;
+    }
+    .count-pill.bump { animation: pillBump 0.2s ease; }
+    @keyframes pillBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.09); }
+      100% { transform: scale(1); }
+    }
+
+    .diff-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .diff-chip {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .board-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    canvas#board {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+    canvas#board.dragging { cursor: grabbing; }
+
+    .reset-view-btn {
+      position: absolute;
+      top: 8px;
+      right: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 8px;
+      left: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(90, 106, 240, 0.38);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hidden { display: none !important; }
+
+    .hud-footer {
+      width: 100%;
+      max-width: 672px;
+      margin: 0 auto;
+      padding: 8px 24px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .hint-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 17px;
+      background: linear-gradient(180deg, #FFC61A 0%, #F5A800 100%);
+      box-shadow: 0 5px 0 #C47F00, 0 10px 22px rgba(245, 168, 0, 0.28);
+      position: relative;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .hint-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+    .hint-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #C47F00, 0 4px 10px rgba(245, 168, 0, 0.2);
+    }
+    .hint-btn:disabled {
+      opacity: 0.45;
+      filter: grayscale(0.5);
+      cursor: not-allowed;
+    }
+
+    .hint-badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #DF362A;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .circle-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .circle-btn:hover { transform: scale(1.06); }
+    .circle-btn:active { transform: scale(0.94); }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(122px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      border-radius: 22px;
+      padding: 22px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+    }
+    .modal-subtitle {
+      font-size: 12px;
+      opacity: 0.7;
+      margin: 2px 0 0;
+    }
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.65;
+      margin-bottom: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+
+    .modal-diff-btn {
+      text-align: left;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .modal-diff-title { font-size: 14px; font-weight: 700; }
+    .modal-diff-sub { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary {
+      background: #5A6AF0;
+      color: #FFFFFF;
+    }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.12s ease;
+    }
+    .theme-item:active { transform: scale(0.96); }
+    .theme-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .result-card { text-align: center; }
+    .result-icon {
+      margin: 0 auto 12px;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .stat-box {
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+    .stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-lbl {
+      font-size: 12px;
+      opacity: 0.65;
+      margin-top: 2px;
+    }
+    .hint-note {
+      font-size: 12px;
+      opacity: 0.62;
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings and Levels" title="Settings & Levels">
+          <svg width="30" height="30" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div id="hearts-row" class="hearts-row" aria-label="Lives remaining">
+          <svg class="heart-icon" data-heart="0" width="30" height="28" viewBox="0 0 28 26" fill="none">
+            <path d="M14 24.4s-10.5-6.7-12.5-13C-.2 6 3.1 1.6 7.9 1.6c2.8 0 5 1.5 6.1 3.7 1.1-2.2 3.3-3.7 6.1-3.7 4.8 0 8.1 4.4 6.4 9.8-2 6.3-12.5 13-12.5 13Z" fill="#FF5A52"/>
+          </svg>
+          <svg class="heart-icon" data-heart="1" width="30" height="28" viewBox="0 0 28 26" fill="none">
+            <path d="M14 24.4s-10.5-6.7-12.5-13C-.2 6 3.1 1.6 7.9 1.6c2.8 0 5 1.5 6.1 3.7 1.1-2.2 3.3-3.7 6.1-3.7 4.8 0 8.1 4.4 6.4 9.8-2 6.3-12.5 13-12.5 13Z" fill="#FF5A52"/>
+          </svg>
+          <svg class="heart-icon" data-heart="2" width="30" height="28" viewBox="0 0 28 26" fill="none">
+            <path d="M14 24.4s-10.5-6.7-12.5-13C-.2 6 3.1 1.6 7.9 1.6c2.8 0 5 1.5 6.1 3.7 1.1-2.2 3.3-3.7 6.1-3.7 4.8 0 8.1 4.4 6.4 9.8-2 6.3-12.5 13-12.5 13Z" fill="#FF5A52"/>
+          </svg>
+        </div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="29" height="29" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="counter-stack">
+        <button id="pill-counter" class="count-pill" title="Tap to switch difficulty or level">
+          <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M4 14L14 4M14 4H6.8M14 4V11.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="remaining-count">0</span>
+        </button>
+        <div class="diff-strip" id="difficulty-strip">
+          <button data-diff="easy" class="diff-chip">8×8</button>
+          <button data-diff="classic" class="diff-chip">14×16</button>
+          <button data-diff="hard" class="diff-chip">19×21</button>
+          <button data-diff="master" class="diff-chip">25×27 · ~90</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main Interactive Maze Canvas -->
+    <main class="board-stage">
+      <canvas id="board"></canvas>
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Arrow Maze as an app">
+        <svg width="14" height="14" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install App
+      </button>
+      <button id="btn-reset-view" class="reset-view-btn hidden" title="Reset zoom and pan">
+        Reset View
+      </button>
+    </main>
+
+    <!-- Bottom Action Bar -->
+    <footer class="hud-footer">
+      <button id="btn-restart" class="circle-btn icon-btn" aria-label="Restart level" title="Restart level (R)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M4.5 7.2V12h4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <button id="btn-hint" class="hint-btn icon-btn" aria-label="Use Hint" title="Highlight a free arrow (H)">
+        <svg width="31" height="31" viewBox="0 0 28 28" fill="none">
+          <path d="M14 3.5c-4.2 0-7.6 3.3-7.6 7.4 0 2.7 1.4 5 3.6 6.3.6.4 1 1 1 1.8v1c0 .7.6 1.3 1.3 1.3h3.4c.7 0 1.3-.6 1.3-1.3v-1c0-.8.4-1.4 1-1.8 2.2-1.3 3.6-3.6 3.6-6.3 0-4.1-3.4-7.4-7.6-7.4Z" fill="#FFFFFF"/>
+          <path d="M11.6 11.4l2.4 2.4 2.4-2.4M14 13.8V18" stroke="#F5A800" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="11.4" y="22.4" width="5.2" height="2.2" rx="1.1" fill="#FFFFFF"/>
+        </svg>
+        <span id="hint-badge" class="hint-badge">3</span>
+      </button>
+
+      <button id="btn-ruler" class="circle-btn icon-btn" aria-label="Toggle Guide Lines" aria-pressed="false" title="Toggle Sight Lines (G)">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <path d="M5.5 20.5V5.5L20.5 20.5H5.5Z" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M9.5 16.5V12.2L13.8 16.5H9.5Z" fill="currentColor" fill-opacity="0.3"/>
+          <path d="M5.5 10.5H7.6M5.5 13.8H7.6M5.5 17H7.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Settings & Levels Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings and Difficulty">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Arrow Maze</h2>
+          <p class="modal-subtitle" id="settings-subtitle">Level 1 · Tap unblocked arrows to clear</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div>
+          <div class="section-label">Board Size</div>
+          <div class="grid-2" id="modal-diff-grid">
+            <button data-diff="easy" class="modal-diff-btn">
+              <div class="modal-diff-title">Relaxed</div>
+              <div class="modal-diff-sub">8×8 · ~13 arrows</div>
+            </button>
+            <button data-diff="classic" class="modal-diff-btn">
+              <div class="modal-diff-title">Classic</div>
+              <div class="modal-diff-sub">14×16 · ~34 arrows</div>
+            </button>
+            <button data-diff="hard" class="modal-diff-btn">
+              <div class="modal-diff-title">Expert</div>
+              <div class="modal-diff-sub">19×21 · ~58 arrows</div>
+            </button>
+            <button data-diff="master" class="modal-diff-btn">
+              <div class="modal-diff-title">Master</div>
+              <div class="modal-diff-sub">25×27 · ~90 arrows</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Trace Arrow on Hover</span>
+            <input id="toggle-hover" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Subtle Grid Dots</span>
+            <input id="toggle-dots" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">Restart Same</button>
+          <button id="btn-modal-new" class="action-btn action-btn-primary">New Puzzle</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">
+          ← All Games
+        </a>
+
+        <div class="hint-note">
+          Scroll or pinch to zoom · Drag to pan · Works offline once installed
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Game Result">
+    <div class="modal-card result-card" id="result-card">
+      <div id="result-icon" class="result-icon"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:20px;">Maze Cleared!</h2>
+      <p id="result-subtitle" class="modal-subtitle" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:20px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary">Next Level</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Native Chrome Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Arrow Maze installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => {
+        closeAllModals();
+        triggerInstall();
+      });
+
+      // ============================================================
+      // 1. Themes & Presets
+      // ============================================================
+      const THEMES = {
+        midnight: {
+          name: 'Midnight',
+          bg: '#151724',
+          surface: '#202438',
+          surfaceAlt: '#2B314A',
+          border: 'rgba(148, 163, 214, 0.16)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#616A8A',
+          pillBg: '#2A3047',
+          pillText: '#A8B7E8',
+          rulerBg: '#4C5582',
+          rulerActiveBg: '#5A6AF0',
+          rulerIcon: '#C8D2FA',
+          arrow: '#DCE3F3',
+          arrowHover: '#FFFFFF',
+          arrowHint: '#FFC31A',
+          arrowError: '#FF5A52',
+          guideLine: 'rgba(142, 160, 232, 0.24)',
+          guideLineHover: 'rgba(142, 185, 255, 0.65)',
+          dot: 'rgba(148, 163, 214, 0.14)',
+        },
+        daylight: {
+          name: 'Daylight',
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          border: 'rgba(30, 41, 66, 0.12)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#3A4B7A',
+          rulerBg: '#D4DCEF',
+          rulerActiveBg: '#4B5EE8',
+          rulerIcon: '#2B3B6B',
+          arrow: '#1F2940',
+          arrowHover: '#4B5EE8',
+          arrowHint: '#E69500',
+          arrowError: '#E5443C',
+          guideLine: 'rgba(58, 75, 122, 0.22)',
+          guideLineHover: 'rgba(75, 94, 232, 0.6)',
+          dot: 'rgba(30, 41, 66, 0.12)',
+        },
+        nordic: {
+          name: 'Nordic',
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          border: 'rgba(140, 210, 215, 0.16)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#5B848C',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+          rulerBg: '#274857',
+          rulerActiveBg: '#2AA6A0',
+          rulerIcon: '#BEEBE8',
+          arrow: '#CBECE8',
+          arrowHover: '#FFFFFF',
+          arrowHint: '#FFC629',
+          arrowError: '#FF5E57',
+          guideLine: 'rgba(130, 218, 212, 0.22)',
+          guideLineHover: 'rgba(130, 235, 228, 0.62)',
+          dot: 'rgba(130, 218, 212, 0.13)',
+        },
+        paper: {
+          name: 'Warm Paper',
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          border: 'rgba(65, 50, 35, 0.13)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          rulerBg: '#DFD2BC',
+          rulerActiveBg: '#C8643B',
+          rulerIcon: '#4E3D2C',
+          arrow: '#2D231A',
+          arrowHover: '#C8643B',
+          arrowHint: '#D98A00',
+          arrowError: '#D94336',
+          guideLine: 'rgba(90, 68, 45, 0.22)',
+          guideLineHover: 'rgba(200, 100, 59, 0.62)',
+          dot: 'rgba(90, 68, 45, 0.13)',
+        },
+        emerald: {
+          name: 'Emerald',
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          border: 'rgba(120, 224, 175, 0.16)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#56806D',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+          rulerBg: '#264739',
+          rulerActiveBg: '#28A973',
+          rulerIcon: '#BDF5D7',
+          arrow: '#9EECC2',
+          arrowHover: '#FFFFFF',
+          arrowHint: '#FFD02E',
+          arrowError: '#FF5A52',
+          guideLine: 'rgba(130, 235, 180, 0.22)',
+          guideLineHover: 'rgba(145, 250, 195, 0.65)',
+          dot: 'rgba(130, 235, 180, 0.13)',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          border: 'rgba(235, 175, 195, 0.16)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#816775',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+          rulerBg: '#4C394C',
+          rulerActiveBg: '#D95D89',
+          rulerIcon: '#F5D0DF',
+          arrow: '#F2D6E0',
+          arrowHover: '#FFFFFF',
+          arrowHint: '#FFC82E',
+          arrowError: '#FF5757',
+          guideLine: 'rgba(240, 175, 200, 0.22)',
+          guideLineHover: 'rgba(250, 190, 215, 0.65)',
+          dot: 'rgba(240, 175, 200, 0.13)',
+        },
+      };
+
+      const DIFFICULTIES = {
+        easy:    { label: 'Relaxed', w: 8,  h: 8,  hints: 3 },
+        classic: { label: 'Classic', w: 14, h: 16, hints: 3 },
+        hard:    { label: 'Expert',  w: 19, h: 21, hints: 3 },
+        master:  { label: 'Master',  w: 25, h: 27, hints: 3 },
+      };
+
+      const DIRS = [
+        { dx: 0, dy: -1 },
+        { dx: 0, dy: 1 },
+        { dx: -1, dy: 0 },
+        { dx: 1, dy: 0 },
+      ];
+
+      // ============================================================
+      // 2. Web Audio Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!state.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function playEscape(combo = 0) {
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          const baseFreq = 392 * Math.pow(1.045, Math.min(combo, 12));
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.48, now + 0.11);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.014);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+        function playBlocked() {
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(165, now);
+          osc.frequency.exponentialRampToValueAtTime(82, now + 0.16);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+        function playHint() {
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          [587.33, 880].forEach((freq, i) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.06);
+            gain.gain.setValueAtTime(0.001, now + i * 0.06);
+            gain.gain.linearRampToValueAtTime(0.09, now + i * 0.06 + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.2);
+          });
+        }
+        function playWin() {
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.075);
+            gain.gain.setValueAtTime(0.001, now + i * 0.075);
+            gain.gain.linearRampToValueAtTime(0.11, now + i * 0.075 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.32);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now + i * 0.075);
+            osc.stop(now + i * 0.075 + 0.34);
+          });
+        }
+        return { playEscape, playBlocked, playHint, playWin };
+      })();
+
+      // ============================================================
+      // 3. Guaranteed-Solvable Arrow Maze Generator
+      // ============================================================
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateArrowMaze(W, H, seed) {
+        const rng = mulberry32(seed);
+        const grid = new Uint8Array(W * H).fill(1);
+        const idx = (x, y) => y * W + x;
+        const inBounds = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
+
+        const arrows = [];
+        let unassignedCount = W * H;
+
+        function isRayClear(hx, hy, dir) {
+          let x = hx + dir.dx;
+          let y = hy + dir.dy;
+          let passedRemoved = 0;
+          while (inBounds(x, y)) {
+            if (grid[idx(x, y)] === 1) return -1;
+            passedRemoved++;
+            x += dir.dx;
+            y += dir.dy;
+          }
+          return passedRemoved;
+        }
+
+        function countUnassignedNeighbors(x, y) {
+          let c = 0;
+          for (let i = 0; i < 4; i++) {
+            const nx = x + DIRS[i].dx;
+            const ny = y + DIRS[i].dy;
+            if (inBounds(nx, ny) && grid[idx(nx, ny)] === 1) c++;
+          }
+          return c;
+        }
+
+        const dirCounts = [0, 0, 0, 0];
+        let safety = 0;
+        const perimeterSeedCount = Math.max(2, Math.min(7, Math.floor(Math.max(W, H) / 4)));
+
+        while (unassignedCount >= 2 && safety < W * H * 2) {
+          safety++;
+          const candidates = [];
+          for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+              if (grid[idx(x, y)] !== 1) continue;
+              for (let di = 0; di < 4; di++) {
+                const d = DIRS[di];
+                const px = x - d.dx;
+                const py = y - d.dy;
+                if (!inBounds(px, py) || grid[idx(px, py)] !== 1) continue;
+                const depth = isRayClear(x, y, d);
+                if (depth >= 0) candidates.push({ x, y, di, depth });
+              }
+            }
+          }
+
+          if (candidates.length === 0) break;
+
+          const minDirCount = Math.min(dirCounts[0], dirCounts[1], dirCounts[2], dirCounts[3]);
+          let bestScore = -1e9;
+          let chosen = null;
+          const encouragePerimeter = arrows.length < perimeterSeedCount;
+
+          for (let i = 0; i < candidates.length; i++) {
+            const c = candidates[i];
+            const depthBonus = encouragePerimeter
+              ? (c.depth === 0 ? 5.0 : 0)
+              : (c.depth > 0 ? Math.min(c.depth, 10) * 1.15 + 3.2 : 0);
+            const balanceBonus = (minDirCount - dirCounts[c.di]) * 1.3;
+            const deg = countUnassignedNeighbors(c.x, c.y);
+            const degBonus = deg === 1 ? 3.2 : (deg === 2 ? 1.2 : 0);
+            const score = depthBonus + balanceBonus + degBonus + rng() * 7.2;
+            if (score > bestScore) {
+              bestScore = score;
+              chosen = c;
+            }
+          }
+
+          const d = DIRS[chosen.di];
+          dirCounts[chosen.di]++;
+
+          const styleRoll = rng();
+          let targetLen, straightBias;
+          if (styleRoll < 0.16 && Math.max(W, H) >= 12) {
+            targetLen = Math.floor(Math.max(W, H) * (0.52 + rng() * 0.42));
+            straightBias = 0.88;
+          } else if (styleRoll < 0.72) {
+            targetLen = 4 + Math.floor(rng() * Math.min(13, Math.max(W, H) - 1));
+            straightBias = 0.62;
+          } else {
+            targetLen = 2 + Math.floor(rng() * 4);
+            straightBias = 0.44;
+          }
+
+          const pathRev = [
+            { x: chosen.x, y: chosen.y },
+            { x: chosen.x - d.dx, y: chosen.y - d.dy },
+          ];
+          grid[idx(pathRev[0].x, pathRev[0].y)] = 0;
+          grid[idx(pathRev[1].x, pathRev[1].y)] = 0;
+          unassignedCount -= 2;
+
+          let curDir = { dx: -d.dx, dy: -d.dy };
+
+          while (pathRev.length < targetLen) {
+            const cur = pathRev[pathRev.length - 1];
+            let bestOpt = null;
+
+            for (let di = 0; di < 4; di++) {
+              const nd = DIRS[di];
+              const nx = cur.x + nd.dx;
+              const ny = cur.y + nd.dy;
+              if (!inBounds(nx, ny) || grid[idx(nx, ny)] !== 1) continue;
+
+              grid[idx(nx, ny)] = 0;
+              let createsOrphan = 0;
+              for (let oi = 0; oi < 4; oi++) {
+                const ox = nx + DIRS[oi].dx;
+                const oy = ny + DIRS[oi].dy;
+                if (inBounds(ox, oy) && grid[idx(ox, oy)] === 1 && countUnassignedNeighbors(ox, oy) === 0) {
+                  createsOrphan++;
+                }
+              }
+              const degAfter = countUnassignedNeighbors(nx, ny);
+              grid[idx(nx, ny)] = 1;
+
+              const isStraight = (nd.dx === curDir.dx && nd.dy === curDir.dy);
+              let score = isStraight ? straightBias * 10 : (1 - straightBias) * 10;
+              if (degAfter === 0) score += 18;
+              score -= createsOrphan * 16;
+              score += rng() * 3.8;
+
+              if (!bestOpt || score > bestOpt.score) {
+                bestOpt = { nx, ny, nd, score, degAfter };
+              }
+            }
+
+            if (!bestOpt) break;
+            grid[idx(bestOpt.nx, bestOpt.ny)] = 0;
+            unassignedCount--;
+            pathRev.push({ x: bestOpt.nx, y: bestOpt.ny });
+            curDir = bestOpt.nd;
+            if (bestOpt.degAfter === 0) break;
+          }
+
+          let absorbed = true;
+          while (absorbed) {
+            absorbed = false;
+            const tail = pathRev[pathRev.length - 1];
+            for (let di = 0; di < 4; di++) {
+              const nx = tail.x + DIRS[di].dx;
+              const ny = tail.y + DIRS[di].dy;
+              if (inBounds(nx, ny) && grid[idx(nx, ny)] === 1 && countUnassignedNeighbors(nx, ny) === 0) {
+                grid[idx(nx, ny)] = 0;
+                unassignedCount--;
+                pathRev.push({ x: nx, y: ny });
+                absorbed = true;
+                break;
+              }
+            }
+          }
+
+          arrows.push({
+            id: arrows.length,
+            cells: pathRev.reverse(),
+            dir: d,
+            alive: true,
+            escaping: false,
+            escapeDist: 0,
+            escapeSpeed: 0,
+            escapeOpacity: 1,
+            bumpTimer: 0,
+            bumpMaxDist: 0,
+          });
+        }
+
+        return { W, H, arrows };
+      }
+
+      // ============================================================
+      // 4. State & Persistence
+      // ============================================================
+      const STORAGE_KEY = 'arrow_maze_save_v1';
+      function loadPrefs() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+        catch { return {}; }
+      }
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            theme: state.themeKey,
+            difficulty: state.difficulty,
+            level: state.level,
+            sound: state.sound,
+            hoverTrace: state.hoverTrace,
+            showDots: state.showDots,
+          }));
+        } catch {}
+      }
+
+      const prefs = loadPrefs();
+      const state = {
+        themeKey: THEMES[prefs.theme] ? prefs.theme : 'midnight',
+        difficulty: DIFFICULTIES[prefs.difficulty] ? prefs.difficulty : 'classic',
+        level: Number.isInteger(prefs.level) && prefs.level > 0 ? prefs.level : 1,
+        sound: prefs.sound !== undefined ? prefs.sound : true,
+        hoverTrace: prefs.hoverTrace !== undefined ? prefs.hoverTrace : true,
+        showDots: !!prefs.showDots,
+        rulerMode: false,
+
+        W: 14, H: 16, seed: 1001,
+        arrows: [], occ: null,
+        remaining: 0, totalArrows: 0,
+        hearts: 3, hintsLeft: 3,
+        hintArrowId: -1, hoveredArrowId: -1,
+        combo: 0, bestCombo: 0, lastClearTime: 0, startTime: 0,
+        gameOver: false, won: false,
+        particles: [], impacts: [],
+        zoom: 1, panX: 0, panY: 0,
+        baseCell: 28, originX: 0, originY: 0,
+      };
+
+      // ============================================================
+      // 5. DOM & Theming
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const metaThemeColor = document.getElementById('meta-theme-color');
+      const canvas = document.getElementById('board');
+      const ctx = canvas.getContext('2d');
+      const remainingEl = document.getElementById('remaining-count');
+      const pillCounter = document.getElementById('pill-counter');
+      const hintBadge = document.getElementById('hint-badge');
+      const btnHint = document.getElementById('btn-hint');
+      const btnRuler = document.getElementById('btn-ruler');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnSettings = document.getElementById('btn-settings');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnResetView = document.getElementById('btn-reset-view');
+      const toastEl = document.getElementById('toast');
+      const heartEls = Array.from(document.querySelectorAll('.heart-icon'));
+      const diffChips = Array.from(document.querySelectorAll('.diff-chip'));
+
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+      const settingsCard = document.getElementById('settings-card');
+      const paletteCard = document.getElementById('palette-card');
+      const resultCard = document.getElementById('result-card');
+      const themeGrid = document.getElementById('theme-grid');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      function applyTheme() {
+        const t = THEMES[state.themeKey];
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        if (metaThemeColor) metaThemeColor.setAttribute('content', t.bg);
+
+        btnSettings.style.color = t.icon;
+        btnPalette.style.color = t.icon;
+        pillCounter.style.backgroundColor = t.pillBg;
+        pillCounter.style.color = t.pillText;
+
+        btnRestart.style.backgroundColor = t.surfaceAlt;
+        btnRestart.style.color = t.muted;
+
+        btnRuler.style.backgroundColor = state.rulerMode ? t.rulerActiveBg : t.rulerBg;
+        btnRuler.style.color = state.rulerMode ? '#FFFFFF' : t.rulerIcon;
+        btnRuler.style.boxShadow = state.rulerMode
+          ? '0 0 0 3px rgba(90, 106, 240, 0.35), 0 6px 16px rgba(0,0,0,0.28)'
+          : '0 6px 16px rgba(0,0,0,0.22)';
+
+        btnResetView.style.backgroundColor = t.surfaceAlt;
+        btnResetView.style.color = t.text;
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = `1px solid ${t.border}`;
+
+        diffChips.forEach((chip) => {
+          const active = chip.dataset.diff === state.difficulty;
+          chip.style.backgroundColor = active ? t.pillBg : 'transparent';
+          chip.style.color = active ? t.text : t.muted;
+          chip.style.opacity = active ? '1' : '0.72';
+        });
+
+        [settingsCard, paletteCard, resultCard].forEach((card) => {
+          card.style.backgroundColor = t.surface;
+          card.style.color = t.text;
+          card.style.border = `1px solid ${t.border}`;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((row) => {
+          row.style.backgroundColor = t.surfaceAlt;
+        });
+
+        document.getElementById('btn-modal-restart').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-modal-restart').style.color = t.text;
+        document.getElementById('btn-result-secondary').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-result-secondary').style.color = t.text;
+
+        document.querySelectorAll('.modal-diff-btn').forEach((btn) => {
+          const active = btn.dataset.diff === state.difficulty;
+          btn.style.backgroundColor = active ? t.pillBg : t.surfaceAlt;
+          btn.style.color = t.text;
+          btn.style.borderColor = active ? '#5A6AF0' : t.border;
+        });
+
+        renderThemeGrid();
+      }
+
+      function renderThemeGrid() {
+        const current = state.themeKey;
+        const tCur = THEMES[current];
+        themeGrid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, t]) => {
+          const btn = document.createElement('button');
+          const active = key === current;
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = tCur.surfaceAlt;
+          btn.style.color = tCur.text;
+          btn.style.border = active ? '2px solid #5A6AF0' : `1px solid ${tCur.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${t.bg}; border:1px solid ${t.border}">
+              <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                <path d="M4 14V5H13" stroke="${t.arrow}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M10 2.5L14 5L10 7.5V2.5Z" fill="${t.arrow}"/>
+              </svg>
+            </span>
+            <span>${t.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.themeKey = key;
+            savePrefs();
+            applyTheme();
+          });
+          themeGrid.appendChild(btn);
+        });
+      }
+
+      // ============================================================
+      // 6. Gameplay Logic
+      // ============================================================
+      function buildOccupancy() {
+        state.occ = new Int32Array(state.W * state.H).fill(-1);
+        for (let i = 0; i < state.arrows.length; i++) {
+          const a = state.arrows[i];
+          if (!a.alive) continue;
+          for (let j = 0; j < a.cells.length; j++) {
+            const p = a.cells[j];
+            state.occ[p.y * state.W + p.x] = a.id;
+          }
+        }
+      }
+
+      function checkArrowRay(arrow) {
+        const head = arrow.cells[arrow.cells.length - 1];
+        let x = head.x + arrow.dir.dx;
+        let y = head.y + arrow.dir.dy;
+        let steps = 0;
+        while (x >= 0 && x < state.W && y >= 0 && y < state.H) {
+          const occId = state.occ[y * state.W + x];
+          if (occId !== -1 && occId !== arrow.id) {
+            return { blocked: true, steps, hitX: x, hitY: y, blockerId: occId };
+          }
+          steps++;
+          x += arrow.dir.dx;
+          y += arrow.dir.dy;
+        }
+        return { blocked: false, steps };
+      }
+
+      function startPuzzle(diffKey, seed) {
+        const cfg = DIFFICULTIES[diffKey];
+        state.difficulty = diffKey;
+        state.seed = seed;
+        const maze = generateArrowMaze(cfg.w, cfg.h, seed);
+        state.W = maze.W;
+        state.H = maze.H;
+        state.arrows = maze.arrows;
+        state.totalArrows = maze.arrows.length;
+        state.remaining = maze.arrows.length;
+        state.hearts = 3;
+        state.hintsLeft = cfg.hints;
+        state.hintArrowId = -1;
+        state.hoveredArrowId = -1;
+        state.combo = 0;
+        state.bestCombo = 0;
+        state.lastClearTime = 0;
+        state.startTime = performance.now();
+        state.gameOver = false;
+        state.won = false;
+        state.particles = [];
+        state.impacts = [];
+        state.zoom = 1;
+        state.panX = 0;
+        state.panY = 0;
+
+        buildOccupancy();
+        updateHUD();
+        applyTheme();
+        computeLayout();
+        savePrefs();
+      }
+
+      function updateHUD() {
+        remainingEl.textContent = String(state.remaining);
+        hintBadge.textContent = String(state.hintsLeft);
+        btnHint.disabled = state.hintsLeft <= 0 || state.gameOver || state.won || state.remaining === 0;
+
+        heartEls.forEach((el, idx) => el.classList.toggle('lost', idx >= state.hearts));
+
+        const cfg = DIFFICULTIES[state.difficulty];
+        document.getElementById('settings-subtitle').textContent =
+          `Level ${state.level} · ${cfg.label} (${state.W}×${state.H})`;
+
+        const zoomed = Math.abs(state.zoom - 1) > 0.04 || Math.hypot(state.panX, state.panY) > 10;
+        btnResetView.classList.toggle('hidden', !zoomed);
+      }
+
+      function tapArrow(arrowId) {
+        if (state.gameOver || state.won) return;
+        const arrow = state.arrows[arrowId];
+        if (!arrow || !arrow.alive || arrow.escaping) return;
+
+        const res = checkArrowRay(arrow);
+        if (!res.blocked) {
+          arrow.alive = false;
+          arrow.escaping = true;
+          arrow.escapeDist = 0;
+          arrow.escapeSpeed = Math.max(14, Math.max(state.W, state.H) * 0.95);
+          arrow.escapeOpacity = 1;
+
+          for (let j = 0; j < arrow.cells.length; j++) {
+            const p = arrow.cells[j];
+            if (state.occ[p.y * state.W + p.x] === arrow.id) {
+              state.occ[p.y * state.W + p.x] = -1;
+            }
+          }
+          if (state.hintArrowId === arrow.id) state.hintArrowId = -1;
+
+          state.remaining--;
+          const now = performance.now();
+          state.combo = (now - state.lastClearTime < 1400) ? state.combo + 1 : 1;
+          state.lastClearTime = now;
+          if (state.combo > state.bestCombo) state.bestCombo = state.combo;
+
+          AudioFX.playEscape(state.combo - 1);
+
+          const head = arrow.cells[arrow.cells.length - 1];
+          const hx = state.originX + (head.x + 0.5) * state.baseCell;
+          const hy = state.originY + (head.y + 0.5) * state.baseCell;
+          for (let k = 0; k < 5; k++) {
+            const ang = Math.atan2(arrow.dir.dy, arrow.dir.dx) + (Math.random() - 0.5) * 1.1;
+            const spd = 1.4 + Math.random() * 2.6;
+            state.particles.push({
+              x: hx, y: hy,
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+              life: 1,
+              size: Math.max(2, state.baseCell * 0.11),
+              color: THEMES[state.themeKey].arrow,
+            });
+          }
+
+          pillCounter.classList.remove('bump');
+          void pillCounter.offsetWidth;
+          pillCounter.classList.add('bump');
+          updateHUD();
+
+          if (state.remaining === 0) {
+            state.won = true;
+            AudioFX.playWin();
+            spawnConfetti();
+            setTimeout(() => showResultModal(true), 520);
+          }
+        } else {
+          arrow.bumpTimer = 1.0;
+          arrow.bumpMaxDist = Math.min(0.65, Math.max(0.28, res.steps * 0.55));
+          state.impacts.push({
+            x: state.originX + (res.hitX + 0.5) * state.baseCell,
+            y: state.originY + (res.hitY + 0.5) * state.baseCell,
+            life: 1.0,
+          });
+          AudioFX.playBlocked();
+
+          if (state.hearts > 0) {
+            const lostIdx = state.hearts - 1;
+            state.hearts--;
+            const hEl = heartEls[lostIdx];
+            hEl.classList.remove('shake');
+            void hEl.offsetWidth;
+            hEl.classList.add('shake');
+          }
+          updateHUD();
+
+          if (state.hearts <= 0) {
+            state.gameOver = true;
+            setTimeout(() => showResultModal(false), 450);
+          }
+        }
+      }
+
+      function useHint() {
+        if (state.gameOver || state.won || state.remaining === 0) return;
+
+        if (state.hintArrowId !== -1 && state.arrows[state.hintArrowId]?.alive) {
+          focusArrowIfZoomed(state.arrows[state.hintArrowId]);
+          AudioFX.playHint();
+          showToast('Tap the glowing golden arrow');
+          return;
+        }
+        if (state.hintsLeft <= 0) {
+          showToast('No hints left on this level');
+          return;
+        }
+
+        const free = [];
+        for (let i = 0; i < state.arrows.length; i++) {
+          const a = state.arrows[i];
+          if (a.alive && !checkArrowRay(a).blocked) free.push(a);
+        }
+        if (free.length === 0) return;
+        free.sort((a, b) => b.cells.length - a.cells.length);
+
+        state.hintsLeft--;
+        state.hintArrowId = free[0].id;
+        AudioFX.playHint();
+        focusArrowIfZoomed(free[0]);
+        updateHUD();
+      }
+
+      function focusArrowIfZoomed(arrow) {
+        if (state.zoom <= 1.05) return;
+        const head = arrow.cells[arrow.cells.length - 1];
+        const wx = state.originX + (head.x + 0.5) * state.baseCell;
+        const wy = state.originY + (head.y + 0.5) * state.baseCell;
+        state.panX = viewW * 0.5 - wx * state.zoom;
+        state.panY = viewH * 0.5 - wy * state.zoom;
+        clampPan();
+      }
+
+      function spawnConfetti() {
+        const colors = ['#FFC61A', '#FF5A52', '#5A6AF0', '#4ADE80', '#38BDF8', '#F472B6'];
+        for (let i = 0; i < 65; i++) {
+          state.particles.push({
+            x: viewW * (0.2 + Math.random() * 0.6),
+            y: viewH * (0.25 + Math.random() * 0.35),
+            vx: (Math.random() - 0.5) * 9,
+            vy: -3 - Math.random() * 6,
+            gravity: 0.16,
+            life: 1.4 + Math.random() * 0.6,
+            size: 4 + Math.random() * 4,
+            color: colors[i % colors.length],
+            screenSpace: true,
+          });
+        }
+      }
+
+      function formatTime(ms) {
+        const sec = Math.max(1, Math.floor(ms / 1000));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return m > 0 ? `${m}m ${s}s` : `${s}s`;
+      }
+
+      function showResultModal(isWin) {
+        const t = THEMES[state.themeKey];
+        const iconEl = document.getElementById('result-icon');
+        const titleEl = document.getElementById('result-title');
+        const subEl = document.getElementById('result-subtitle');
+        const statsEl = document.getElementById('result-stats');
+        const btnPrimary = document.getElementById('btn-result-primary');
+        const btnSecondary = document.getElementById('btn-result-secondary');
+        const elapsed = formatTime(performance.now() - state.startTime);
+
+        if (isWin) {
+          iconEl.style.backgroundColor = 'rgba(74, 222, 128, 0.16)';
+          iconEl.style.color = '#4ADE80';
+          iconEl.textContent = '✓';
+          titleEl.textContent = `Level ${state.level} Cleared!`;
+          subEl.textContent = `${DIFFICULTIES[state.difficulty].label} ${state.W}×${state.H} maze untangled.`;
+          btnPrimary.textContent = 'Next Level';
+          btnSecondary.textContent = 'Replay';
+        } else {
+          iconEl.style.backgroundColor = 'rgba(255, 90, 82, 0.16)';
+          iconEl.style.color = '#FF5A52';
+          iconEl.textContent = '♥';
+          titleEl.textContent = 'Out of Hearts';
+          subEl.textContent = `${state.remaining} arrow${state.remaining === 1 ? '' : 's'} remaining. Try again!`;
+          btnPrimary.textContent = 'Retry Maze';
+          btnSecondary.textContent = 'New Maze';
+        }
+
+        statsEl.innerHTML = [
+          { label: 'Cleared', val: `${state.totalArrows - state.remaining}/${state.totalArrows}` },
+          { label: 'Time', val: elapsed },
+          { label: 'Hearts', val: `${state.hearts}/3` },
+        ].map(item => `
+          <div class="stat-box" style="background:${t.surfaceAlt}">
+            <div class="stat-val">${item.val}</div>
+            <div class="stat-lbl">${item.label}</div>
+          </div>
+        `).join('');
+
+        modalResult.classList.add('open');
+      }
+
+      // ============================================================
+      // 7. Canvas Layout, Hit Testing & Ribbon Rendering
+      // ============================================================
+      let viewW = 1, viewH = 1, dpr = 1;
+
+      function computeLayout() {
+        const rect = canvas.getBoundingClientRect();
+        viewW = Math.max(1, rect.width);
+        viewH = Math.max(1, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+
+        const padX = Math.max(18, viewW * 0.06);
+        const padY = Math.max(14, viewH * 0.04);
+        const availW = Math.max(40, viewW - padX * 2);
+        const availH = Math.max(40, viewH - padY * 2);
+
+        state.baseCell = Math.min(availW / state.W, availH / state.H);
+        state.originX = (viewW - state.baseCell * state.W) * 0.5;
+        state.originY = (viewH - state.baseCell * state.H) * 0.5;
+        clampPan();
+      }
+
+      function clampPan() {
+        const margin = 80;
+        const boardW = state.baseCell * state.W * state.zoom;
+        const boardH = state.baseCell * state.H * state.zoom;
+        const minX = viewW - (state.originX * state.zoom + boardW) - margin;
+        const maxX = -state.originX * state.zoom + margin;
+        const minY = viewH - (state.originY * state.zoom + boardH) - margin;
+        const maxY = -state.originY * state.zoom + margin;
+
+        state.panX = minX > maxX ? (minX + maxX) * 0.5 : Math.max(minX, Math.min(maxX, state.panX));
+        state.panY = minY > maxY ? (minY + maxY) * 0.5 : Math.max(minY, Math.min(maxY, state.panY));
+      }
+
+      function findArrowAtScreen(sx, sy) {
+        const wx = (sx - state.panX) / state.zoom;
+        const wy = (sy - state.panY) / state.zoom;
+        const gx = (wx - state.originX) / state.baseCell;
+        const gy = (wy - state.originY) / state.baseCell;
+        const cx = Math.floor(gx);
+        const cy = Math.floor(gy);
+
+        if (cx >= 0 && cx < state.W && cy >= 0 && cy < state.H) {
+          const direct = state.occ[cy * state.W + cx];
+          if (direct !== -1) return direct;
+        }
+
+        let bestId = -1;
+        let bestD2 = 0.65 * 0.65;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx < 0 || nx >= state.W || ny < 0 || ny >= state.H) continue;
+            const id = state.occ[ny * state.W + nx];
+            if (id === -1) continue;
+            const d2 = (gx - (nx + 0.5)) ** 2 + (gy - (ny + 0.5)) ** 2;
+            if (d2 < bestD2) { bestD2 = d2; bestId = id; }
+          }
+        }
+        return bestId;
+      }
+
+      function sampleRibbonPoints(arrow, offsetCells) {
+        const cells = arrow.cells;
+        const n = cells.length;
+        const L = n - 1;
+        const startS = Math.max(0, offsetCells);
+        const endS = offsetCells + L;
+
+        function evalAt(s) {
+          if (s <= 0) return { x: cells[0].x + 0.5, y: cells[0].y + 0.5 };
+          if (s < L) {
+            const i = Math.floor(s);
+            const f = s - i;
+            return {
+              x: cells[i].x + (cells[i + 1].x - cells[i].x) * f + 0.5,
+              y: cells[i].y + (cells[i + 1].y - cells[i].y) * f + 0.5,
+            };
+          }
+          const extra = s - L;
+          const head = cells[n - 1];
+          return {
+            x: head.x + 0.5 + arrow.dir.dx * extra,
+            y: head.y + 0.5 + arrow.dir.dy * extra,
+          };
+        }
+
+        const pts = [evalAt(startS)];
+        const firstInt = Math.floor(startS) + 1;
+        const lastInt = Math.min(L, Math.ceil(endS) - 1);
+        for (let k = firstInt; k <= lastInt; k++) {
+          pts.push({ x: cells[k].x + 0.5, y: cells[k].y + 0.5 });
+        }
+        pts.push(evalAt(endS));
+
+        let dirX = arrow.dir.dx, dirY = arrow.dir.dy;
+        if (endS < L) {
+          const i = Math.min(n - 2, Math.floor(endS));
+          dirX = cells[i + 1].x - cells[i].x;
+          dirY = cells[i + 1].y - cells[i].y;
+        }
+        return { pts, dirX, dirY };
+      }
+
+      function drawArrow(arrow, color, strokeScale, offsetCells, alpha, glowColor) {
+        const cs = state.baseCell;
+        const ox = state.originX;
+        const oy = state.originY;
+        const { pts, dirX, dirY } = sampleRibbonPoints(arrow, offsetCells);
+        if (pts.length < 2) return;
+
+        const lineW = Math.max(1.8, cs * 0.215 * strokeScale);
+        const headLen = Math.max(4.6, cs * 0.44 * strokeScale);
+        const headHalfW = Math.max(3.2, cs * 0.30 * strokeScale);
+
+        const tipPt = pts[pts.length - 1];
+        const tipX = ox + tipPt.x * cs;
+        const tipY = oy + tipPt.y * cs;
+        const headTipX = tipX + dirX * (cs * 0.20);
+        const headTipY = tipY + dirY * (cs * 0.20);
+        const shaftEndX = headTipX - dirX * (headLen * 0.72);
+        const shaftEndY = headTipY - dirY * (headLen * 0.72);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (glowColor) {
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = Math.max(8, cs * 0.55);
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(ox + pts[0].x * cs, oy + pts[0].y * cs);
+        for (let i = 1; i < pts.length - 1; i++) {
+          ctx.lineTo(ox + pts[i].x * cs, oy + pts[i].y * cs);
+        }
+        const prev = pts[pts.length - 2];
+        const segDot = (shaftEndX - (ox + prev.x * cs)) * dirX + (shaftEndY - (oy + prev.y * cs)) * dirY;
+        if (segDot > 0.5) ctx.lineTo(shaftEndX, shaftEndY);
+        else ctx.lineTo(tipX, tipY);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        const perpX = -dirY, perpY = dirX;
+        const bx = headTipX - dirX * headLen;
+        const by = headTipY - dirY * headLen;
+
+        ctx.beginPath();
+        ctx.moveTo(headTipX, headTipY);
+        ctx.lineTo(bx + perpX * headHalfW, by + perpY * headHalfW);
+        ctx.lineTo(bx - perpX * headHalfW, by - perpY * headHalfW);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawGuideLines(t) {
+        const cs = state.baseCell;
+        const ox = state.originX;
+        const oy = state.originY;
+        const boardRight = ox + state.W * cs;
+        const boardBottom = oy + state.H * cs;
+
+        ctx.save();
+        ctx.setLineDash([Math.max(3, cs * 0.16), Math.max(3, cs * 0.22)]);
+        for (let i = 0; i < state.arrows.length; i++) {
+          const a = state.arrows[i];
+          if (!a.alive) continue;
+          const isFocus = (a.id === state.hoveredArrowId || a.id === state.hintArrowId);
+          const head = a.cells[a.cells.length - 1];
+          const sx = ox + (head.x + 0.5 + a.dir.dx * 0.35) * cs;
+          const sy = oy + (head.y + 0.5 + a.dir.dy * 0.35) * cs;
+          let ex = sx, ey = sy;
+          if (a.dir.dx > 0) ex = boardRight + cs * 0.3;
+          else if (a.dir.dx < 0) ex = ox - cs * 0.3;
+          else if (a.dir.dy > 0) ey = boardBottom + cs * 0.3;
+          else ey = oy - cs * 0.3;
+
+          ctx.strokeStyle = isFocus ? t.guideLineHover : t.guideLine;
+          ctx.lineWidth = isFocus ? Math.max(1.5, cs * 0.09) : Math.max(1, cs * 0.055);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      let lastFrameTime = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        const t = THEMES[state.themeKey];
+        const maxExit = Math.max(state.W, state.H) + 8;
+
+        for (let i = 0; i < state.arrows.length; i++) {
+          const a = state.arrows[i];
+          if (a.escaping) {
+            a.escapeSpeed += dt * Math.max(48, Math.max(state.W, state.H) * 2.8);
+            a.escapeDist += a.escapeSpeed * dt;
+            if (a.escapeDist > a.cells.length * 0.6) {
+              a.escapeOpacity = Math.max(0, 1 - (a.escapeDist - a.cells.length * 0.6) / (maxExit * 0.62));
+            }
+            if (a.escapeDist > a.cells.length + maxExit * 0.72 || a.escapeOpacity <= 0.01) {
+              a.escaping = false;
+            }
+          }
+          if (a.bumpTimer > 0) a.bumpTimer = Math.max(0, a.bumpTimer - dt * 2.6);
+        }
+
+        for (let i = state.impacts.length - 1; i >= 0; i--) {
+          state.impacts[i].life -= dt * 2.5;
+          if (state.impacts[i].life <= 0) state.impacts.splice(i, 1);
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx; p.y += p.vy;
+          if (p.gravity) p.vy += p.gravity;
+          p.life -= dt * (p.screenSpace ? 0.9 : 2.8);
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(state.panX, state.panY);
+        ctx.scale(state.zoom, state.zoom);
+
+        if (state.showDots || state.rulerMode) {
+          ctx.fillStyle = t.dot;
+          const r = Math.max(1, state.baseCell * 0.055);
+          for (let y = 0; y < state.H; y++) {
+            const cy = state.originY + (y + 0.5) * state.baseCell;
+            for (let x = 0; x < state.W; x++) {
+              ctx.beginPath();
+              ctx.arc(state.originX + (x + 0.5) * state.baseCell, cy, r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        if (state.rulerMode) drawGuideLines(t);
+
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.007);
+        const topLayer = [];
+        for (let i = 0; i < state.arrows.length; i++) {
+          const a = state.arrows[i];
+          if (!a.alive && !a.escaping) continue;
+          if (a.escaping || a.bumpTimer > 0 || a.id === state.hintArrowId || (state.hoverTrace && a.id === state.hoveredArrowId)) {
+            topLayer.push(a);
+          } else {
+            drawArrow(a, t.arrow, 1.0, 0, 1.0, null);
+          }
+        }
+
+        for (let i = 0; i < topLayer.length; i++) {
+          const a = topLayer[i];
+          if (a.escaping) {
+            drawArrow(a, t.arrowHover, 1.06, a.escapeDist, a.escapeOpacity, null);
+          } else if (a.bumpTimer > 0) {
+            const p = 1 - a.bumpTimer;
+            const lunge = p < 0.35
+              ? Math.sin((p / 0.35) * Math.PI * 0.5) * a.bumpMaxDist
+              : Math.cos(((p - 0.35) / 0.65) * Math.PI * 0.5) * a.bumpMaxDist;
+            drawArrow(a, t.arrowError, 1.12, lunge, 1.0, t.arrowError);
+          } else if (a.id === state.hintArrowId) {
+            drawArrow(a, t.arrowHint, 1.12 + pulse * 0.1, 0, 1.0, t.arrowHint);
+          } else {
+            drawArrow(a, t.arrowHover, 1.14, 0, 1.0, t.arrowHover);
+          }
+        }
+
+        for (let i = 0; i < state.impacts.length; i++) {
+          const imp = state.impacts[i];
+          const prog = 1 - imp.life;
+          ctx.save();
+          ctx.strokeStyle = t.arrowError;
+          ctx.globalAlpha = imp.life * 0.9;
+          ctx.lineWidth = Math.max(1.8, state.baseCell * 0.09);
+          ctx.beginPath();
+          ctx.arc(imp.x, imp.y, state.baseCell * (0.22 + prog * 0.58), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (let i = 0; i < state.particles.length; i++) {
+          const p = state.particles[i];
+          if (p.screenSpace) continue;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        for (let i = 0; i < state.particles.length; i++) {
+          const p = state.particles[i];
+          if (!p.screenSpace) continue;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      // ============================================================
+      // 8. Input Handling (Touch Pinch-Zoom, Drag Pan, Mouse, Keys)
+      // ============================================================
+      const activePointers = new Map();
+      let isDragging = false, didMove = false;
+      let dragStartX = 0, dragStartY = 0, panStartX = 0, panStartY = 0;
+      let pinchStartDist = 0, pinchStartZoom = 1, pinchMidX = 0, pinchMidY = 0, pinchStartPanX = 0, pinchStartPanY = 0;
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        const pt = getCanvasPoint(e);
+        activePointers.set(e.pointerId, pt);
+        if (activePointers.size === 1) {
+          isDragging = true; didMove = false;
+          dragStartX = pt.x; dragStartY = pt.y;
+          panStartX = state.panX; panStartY = state.panY;
+        } else if (activePointers.size === 2) {
+          didMove = true;
+          const pts = Array.from(activePointers.values());
+          pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          pinchStartZoom = state.zoom;
+          pinchMidX = (pts[0].x + pts[1].x) * 0.5;
+          pinchMidY = (pts[0].y + pts[1].y) * 0.5;
+          pinchStartPanX = state.panX;
+          pinchStartPanY = state.panY;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getCanvasPoint(e);
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, pt);
+          if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            if (pinchStartDist > 10) {
+              const newZoom = Math.max(0.85, Math.min(4.2, pinchStartZoom * (dist / pinchStartDist)));
+              const ratio = newZoom / pinchStartZoom;
+              state.zoom = newZoom;
+              state.panX = (pts[0].x + pts[1].x) * 0.5 - (pinchMidX - pinchStartPanX) * ratio;
+              state.panY = (pts[0].y + pts[1].y) * 0.5 - (pinchMidY - pinchStartPanY) * ratio;
+              clampPan(); updateHUD();
+            }
+            return;
+          }
+          if (isDragging && activePointers.size === 1) {
+            const dx = pt.x - dragStartX, dy = pt.y - dragStartY;
+            if (!didMove && Math.hypot(dx, dy) > 7) {
+              didMove = true;
+              canvas.classList.add('dragging');
+            }
+            if (didMove) {
+              state.panX = panStartX + dx;
+              state.panY = panStartY + dy;
+              clampPan(); updateHUD();
+            }
+            return;
+          }
+        }
+        if (e.pointerType === 'mouse') {
+          state.hoveredArrowId = findArrowAtScreen(pt.x, pt.y);
+          canvas.style.cursor = state.hoveredArrowId !== -1 ? 'pointer' : (state.zoom > 1.05 ? 'grab' : 'default');
+        }
+      });
+
+      function endPointer(e) {
+        const pt = getCanvasPoint(e);
+        const wasTap = activePointers.size === 1 && !didMove && isDragging;
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) {
+          isDragging = false;
+          canvas.classList.remove('dragging');
+        }
+        if (wasTap) {
+          const hitId = findArrowAtScreen(pt.x, pt.y);
+          if (hitId !== -1) tapArrow(hitId);
+        }
+      }
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+      canvas.addEventListener('pointerleave', () => { state.hoveredArrowId = -1; });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const pt = getCanvasPoint(e);
+        const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+        const newZoom = Math.max(0.85, Math.min(4.2, state.zoom * factor));
+        const ratio = newZoom / state.zoom;
+        state.panX = pt.x - (pt.x - state.panX) * ratio;
+        state.panY = pt.y - (pt.y - state.panY) * ratio;
+        state.zoom = newZoom;
+        clampPan(); updateHUD();
+      }, { passive: false });
+
+      // ============================================================
+      // 9. Controls & Boot
+      // ============================================================
+      function closeAllModals() {
+        modalSettings.classList.remove('open');
+        modalPalette.classList.remove('open');
+        modalResult.classList.remove('open');
+      }
+
+      [modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+      });
+
+      btnSettings.addEventListener('click', () => modalSettings.classList.add('open'));
+      pillCounter.addEventListener('click', () => modalSettings.classList.add('open'));
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      btnPalette.addEventListener('click', () => modalPalette.classList.add('open'));
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+      btnHint.addEventListener('click', useHint);
+
+      btnRuler.addEventListener('click', () => {
+        state.rulerMode = !state.rulerMode;
+        btnRuler.setAttribute('aria-pressed', String(state.rulerMode));
+        applyTheme();
+        showToast(state.rulerMode ? 'Sight lines ON' : 'Sight lines OFF');
+      });
+
+      btnRestart.addEventListener('click', () => {
+        startPuzzle(state.difficulty, state.seed);
+        showToast('Maze reset');
+      });
+
+      btnResetView.addEventListener('click', () => {
+        state.zoom = 1; state.panX = 0; state.panY = 0;
+        updateHUD();
+      });
+
+      function switchDifficulty(diffKey) {
+        startPuzzle(diffKey, Math.floor(Math.random() * 900000) + 1000);
+        showToast(`${DIFFICULTIES[diffKey].label} · ${state.totalArrows} arrows`);
+      }
+
+      diffChips.forEach((chip) => chip.addEventListener('click', () => switchDifficulty(chip.dataset.diff)));
+      document.querySelectorAll('.modal-diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { closeAllModals(); switchDifficulty(btn.dataset.diff); });
+      });
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeAllModals(); startPuzzle(state.difficulty, state.seed);
+      });
+      document.getElementById('btn-modal-new').addEventListener('click', () => {
+        closeAllModals(); startPuzzle(state.difficulty, Math.floor(Math.random() * 900000) + 1000);
+      });
+
+      document.getElementById('btn-result-primary').addEventListener('click', () => {
+        closeAllModals();
+        if (state.won) {
+          state.level++;
+          startPuzzle(state.difficulty, Math.floor(Math.random() * 900000) + 1000);
+        } else {
+          startPuzzle(state.difficulty, state.seed);
+        }
+      });
+      document.getElementById('btn-result-secondary').addEventListener('click', () => {
+        closeAllModals();
+        startPuzzle(state.difficulty, state.won ? state.seed : Math.floor(Math.random() * 900000) + 1000);
+      });
+
+      const toggleSound = document.getElementById('toggle-sound');
+      const toggleHover = document.getElementById('toggle-hover');
+      const toggleDots = document.getElementById('toggle-dots');
+      toggleSound.checked = state.sound;
+      toggleHover.checked = state.hoverTrace;
+      toggleDots.checked = state.showDots;
+      toggleSound.addEventListener('change', () => { state.sound = toggleSound.checked; savePrefs(); });
+      toggleHover.addEventListener('change', () => { state.hoverTrace = toggleHover.checked; savePrefs(); });
+      toggleDots.addEventListener('change', () => { state.showDots = toggleDots.checked; savePrefs(); });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllModals();
+        if (modalSettings.classList.contains('open') || modalPalette.classList.contains('open') || modalResult.classList.contains('open')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'h') useHint();
+        else if (k === 'g') btnRuler.click();
+        else if (k === 'r') startPuzzle(state.difficulty, state.seed);
+        else if (k === '0') { state.zoom = 1; state.panX = 0; state.panY = 0; updateHUD(); }
+        else if (k === '+' || k === '=') { state.zoom = Math.min(4.2, state.zoom * 1.18); clampPan(); updateHUD(); }
+        else if (k === '-') { state.zoom = Math.max(0.85, state.zoom / 1.18); clampPan(); updateHUD(); }
+      });
+
+      window.addEventListener('resize', computeLayout);
+
+      startPuzzle(state.difficulty, (state.level * 7919 + 4242) % 900000);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
