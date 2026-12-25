@@ -2633,6 +2633,9 @@
       const restored = loadProgress();
       applyTheme();
       startLevel(state.currentLevel, false, restored);
+
+      window.addEventListener('pagehide', () => { saveProgress(); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveProgress(); } });
     })();
   </script>
 </body>

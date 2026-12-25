@@ -1143,8 +1143,22 @@
         try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
         catch { return {}; }
       }
+      function getElapsedMs() {
+        return state.elapsedBaseMs + (state.startTime ? Math.max(0, performance.now() - state.startTime) : 0);
+      }
       function savePrefs() {
         try {
+          const active = (!state.won && !state.gameOver && state.arrows.length > 0) ? {
+            difficulty: state.difficulty,
+            seed: state.seed,
+            level: state.level,
+            clearedIds: state.arrows.filter((a) => !a.alive).map((a) => a.id),
+            hearts: state.hearts,
+            hintsLeft: state.hintsLeft,
+            elapsedMs: Math.round(getElapsedMs()),
+            score: state.score,
+            bestCombo: state.bestCombo,
+          } : null;
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             theme: state.themeKey,
             difficulty: state.difficulty,
@@ -1152,6 +1166,13 @@
             sound: state.sound,
             hoverTrace: state.hoverTrace,
             showDots: state.showDots,
+            solvedCount: state.solvedCount,
+            totalClearedArrows: state.totalClearedArrows,
+            bestScore: state.bestScore,
+            streak: state.streak,
+            bestStreak: state.bestStreak,
+            bestTimeByDiff: state.bestTimeByDiff,
+            active,
           }));
         } catch {}
       }
@@ -1166,12 +1187,20 @@
         showDots: !!prefs.showDots,
         rulerMode: false,
 
+        solvedCount: Number.isInteger(prefs.solvedCount) ? prefs.solvedCount : 0,
+        totalClearedArrows: Number.isInteger(prefs.totalClearedArrows) ? prefs.totalClearedArrows : 0,
+        bestScore: Number.isInteger(prefs.bestScore) ? prefs.bestScore : 0,
+        streak: Number.isInteger(prefs.streak) ? prefs.streak : 0,
+        bestStreak: Number.isInteger(prefs.bestStreak) ? prefs.bestStreak : 0,
+        bestTimeByDiff: (prefs.bestTimeByDiff && typeof prefs.bestTimeByDiff === 'object') ? prefs.bestTimeByDiff : {},
+
         W: 14, H: 16, seed: 1001,
         arrows: [], occ: null,
         remaining: 0, totalArrows: 0,
         hearts: 3, hintsLeft: 3,
         hintArrowId: -1, hoveredArrowId: -1,
-        combo: 0, bestCombo: 0, lastClearTime: 0, startTime: 0,
+        score: 0,
+        combo: 0, bestCombo: 0, lastClearTime: 0, startTime: 0, elapsedBaseMs: 0,
         gameOver: false, won: false,
         particles: [], impacts: [],
         zoom: 1, panX: 0, panY: 0,
@@ -1336,7 +1365,7 @@
         return { blocked: false, steps };
       }
 
-      function startPuzzle(diffKey, seed) {
+      function startPuzzle(diffKey, seed, savedActive = null) {
         const cfg = DIFFICULTIES[diffKey];
         state.difficulty = diffKey;
         state.seed = seed;
@@ -1350,9 +1379,11 @@
         state.hintsLeft = cfg.hints;
         state.hintArrowId = -1;
         state.hoveredArrowId = -1;
+        state.score = 0;
         state.combo = 0;
         state.bestCombo = 0;
         state.lastClearTime = 0;
+        state.elapsedBaseMs = 0;
         state.startTime = performance.now();
         state.gameOver = false;
         state.won = false;
@@ -1361,6 +1392,26 @@
         state.zoom = 1;
         state.panX = 0;
         state.panY = 0;
+
+        if (savedActive && savedActive.difficulty === diffKey && savedActive.seed === seed && Array.isArray(savedActive.clearedIds)) {
+          const clearedSet = new Set(savedActive.clearedIds);
+          let aliveCount = 0;
+          for (let i = 0; i < state.arrows.length; i++) {
+            if (clearedSet.has(state.arrows[i].id)) {
+              state.arrows[i].alive = false;
+            } else {
+              aliveCount++;
+            }
+          }
+          if (aliveCount > 0) {
+            state.remaining = aliveCount;
+            state.hearts = Math.max(1, Math.min(3, Number(savedActive.hearts) || 3));
+            state.hintsLeft = Math.max(0, Math.min(cfg.hints, Number(savedActive.hintsLeft ?? cfg.hints)));
+            state.elapsedBaseMs = Math.max(0, Number(savedActive.elapsedMs) || 0);
+            state.score = Math.max(0, Number(savedActive.score) || 0);
+            state.bestCombo = Math.max(0, Number(savedActive.bestCombo) || 0);
+          }
+        }
 
         buildOccupancy();
         updateHUD();
@@ -1378,7 +1429,7 @@
 
         const cfg = DIFFICULTIES[state.difficulty];
         document.getElementById('settings-subtitle').textContent =
-          `Level ${state.level} · ${cfg.label} (${state.W}×${state.H})`;
+          `Lv ${state.level} · ${cfg.label} (${state.W}×${state.H}) · Solved ${state.solvedCount}`;
 
         const zoomed = Math.abs(state.zoom - 1) > 0.04 || Math.hypot(state.panX, state.panY) > 10;
         btnResetView.classList.toggle('hidden', !zoomed);
@@ -1406,10 +1457,12 @@
           if (state.hintArrowId === arrow.id) state.hintArrowId = -1;
 
           state.remaining--;
+          state.totalClearedArrows++;
           const now = performance.now();
           state.combo = (now - state.lastClearTime < 1400) ? state.combo + 1 : 1;
           state.lastClearTime = now;
           if (state.combo > state.bestCombo) state.bestCombo = state.combo;
+          state.score += 10 + Math.min(state.combo - 1, 8) * 5;
 
           AudioFX.playEscape(state.combo - 1);
 
@@ -1435,9 +1488,20 @@
 
           if (state.remaining === 0) {
             state.won = true;
+            state.score += state.hearts * 50;
+            state.solvedCount++;
+            state.streak++;
+            if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+            if (state.score > state.bestScore) state.bestScore = state.score;
+            const totalMs = Math.round(getElapsedMs());
+            const prevBest = state.bestTimeByDiff[state.difficulty];
+            if (!prevBest || totalMs < prevBest) state.bestTimeByDiff[state.difficulty] = totalMs;
+            savePrefs();
             AudioFX.playWin();
             spawnConfetti();
             setTimeout(() => showResultModal(true), 520);
+          } else {
+            savePrefs();
           }
         } else {
           arrow.bumpTimer = 1.0;
@@ -1461,7 +1525,11 @@
 
           if (state.hearts <= 0) {
             state.gameOver = true;
+            state.streak = 0;
+            savePrefs();
             setTimeout(() => showResultModal(false), 450);
+          } else {
+            savePrefs();
           }
         }
       }
@@ -1493,6 +1561,7 @@
         AudioFX.playHint();
         focusArrowIfZoomed(free[0]);
         updateHUD();
+        savePrefs();
       }
 
       function focusArrowIfZoomed(arrow) {
@@ -1537,14 +1606,14 @@
         const statsEl = document.getElementById('result-stats');
         const btnPrimary = document.getElementById('btn-result-primary');
         const btnSecondary = document.getElementById('btn-result-secondary');
-        const elapsed = formatTime(performance.now() - state.startTime);
+        const elapsed = formatTime(getElapsedMs());
 
         if (isWin) {
           iconEl.style.backgroundColor = 'rgba(74, 222, 128, 0.16)';
           iconEl.style.color = '#4ADE80';
           iconEl.textContent = '✓';
           titleEl.textContent = `Level ${state.level} Cleared!`;
-          subEl.textContent = `${DIFFICULTIES[state.difficulty].label} ${state.W}×${state.H} maze untangled.`;
+          subEl.textContent = `${DIFFICULTIES[state.difficulty].label} ${state.W}×${state.H} · Best score ${state.bestScore.toLocaleString()}`;
           btnPrimary.textContent = 'Next Level';
           btnSecondary.textContent = 'Replay';
         } else {
@@ -1558,9 +1627,9 @@
         }
 
         statsEl.innerHTML = [
-          { label: 'Cleared', val: `${state.totalArrows - state.remaining}/${state.totalArrows}` },
+          { label: 'Score', val: state.score.toLocaleString() },
           { label: 'Time', val: elapsed },
-          { label: 'Hearts', val: `${state.hearts}/3` },
+          { label: 'Streak', val: String(state.streak) },
         ].map(item => `
           <div class="stat-box" style="background:${t.surfaceAlt}">
             <div class="stat-val">${item.val}</div>
@@ -2082,8 +2151,16 @@
       });
 
       window.addEventListener('resize', computeLayout);
+      window.addEventListener('pagehide', savePrefs);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') savePrefs();
+      });
 
-      startPuzzle(state.difficulty, (state.level * 7919 + 4242) % 900000);
+      if (prefs.active && DIFFICULTIES[prefs.active.difficulty] && Number.isInteger(prefs.active.seed)) {
+        startPuzzle(prefs.active.difficulty, prefs.active.seed, prefs.active);
+      } else {
+        startPuzzle(state.difficulty, (state.level * 7919 + 4242) % 900000);
+      }
       requestAnimationFrame(tick);
     })();
   </script>

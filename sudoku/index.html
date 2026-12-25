@@ -2005,6 +2005,9 @@
       // 10. Boot (Restore mid-game save or start current level)
       // ============================================================
       loadLevel(progress.currentLevel, progress.activeRun);
+
+      window.addEventListener('pagehide', () => { persistAll(); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { persistAll(); } });
     })();
   </script>
 </body>

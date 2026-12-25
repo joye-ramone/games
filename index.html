@@ -124,7 +124,7 @@
     .game-card {
       display: flex;
       flex-direction: column;
-      gap: 13px;
+      gap: 12px;
       padding: 17px;
       border-radius: 20px;
       background: #202438;
@@ -154,6 +154,11 @@
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
     }
 
+    .card-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
     .card-title {
       margin: 0;
       font-size: 18px;
@@ -165,6 +170,24 @@
       margin: 3px 0 0;
       font-size: 13px;
       color: #8E99BC;
+    }
+
+    .card-progress {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(90, 106, 240, 0.18);
+      color: #B7C5F8;
+      font-variant-numeric: tabular-nums;
+    }
+    .card-progress.has-save {
+      background: rgba(255, 198, 26, 0.16);
+      color: #FFD559;
     }
 
     .card-desc {
@@ -211,17 +234,63 @@
       flex-shrink: 0;
     }
 
-    .tip {
+    .footer-card {
       margin-top: 26px;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: rgba(43, 49, 74, 0.55);
-      border: 1px solid rgba(148, 163, 214, 0.12);
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: rgba(32, 36, 56, 0.9);
+      border: 1px solid rgba(148, 163, 214, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       font-size: 13px;
       line-height: 1.5;
       color: #9DA8C9;
     }
-    .tip strong { color: #E6ECFA; }
+    .footer-card strong { color: #E6ECFA; }
+
+    .backup-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .subtle-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 214, 0.22);
+      background: #2B314A;
+      color: #E6ECFA;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    .subtle-btn:hover { background: #353D5C; }
+    .subtle-btn:active { transform: scale(0.96); }
+
+    .toast {
+      position: fixed;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: #2B314A;
+      color: #E6ECFA;
+      border: 1px solid rgba(148, 163, 214, 0.25);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
@@ -251,11 +320,21 @@
 
     <main>
       <div id="games-grid" class="games-grid"></div>
-      <div class="tip">
-        <strong>Tip:</strong> Open any game and tap <strong>Install</strong> (or Chrome's <strong>⋮ → Add to Home screen / Install app</strong>) to create a standalone fullscreen shortcut with its own icon.
+
+      <div class="footer-card">
+        <div>
+          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in your browser's local storage for offline play.
+        </div>
+        <div class="backup-actions">
+          <button id="btn-export" class="subtle-btn">Export Backup</button>
+          <button id="btn-import" class="subtle-btn">Import Backup</button>
+          <input id="input-import" type="file" accept="application/json,.json" class="hidden" />
+        </div>
       </div>
     </main>
   </div>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     if ('serviceWorker' in navigator) {
@@ -264,6 +343,15 @@
           .then((reg) => reg.update())
           .catch(() => {});
       });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
     let deferredPrompt = null;
@@ -284,6 +372,99 @@
       deferredPrompt = null;
       btnInstall.classList.add('hidden');
     });
+
+    const SAVE_KEYS = [
+      'arrow_maze_save_v1',
+      'watersort_progress_v1',
+      'watersort_active_v1',
+      'flowconnect_progress_v1',
+      'flowconnect_active_v1',
+      'sudoku_progression_v1',
+      'queens_pwa_state_v1',
+      'nonogram_pwa_state_v1',
+      'g2048_pwa_state_v1',
+      'block_fit_pwa_state_v1',
+    ];
+
+    function readJSON(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function sumStars(obj) {
+      if (!obj || typeof obj !== 'object') return 0;
+      return Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0);
+    }
+
+    function getSavedBadge(gameId) {
+      if (gameId === 'arrow-maze') {
+        const d = readJSON('arrow_maze_save_v1');
+        if (!d) return null;
+        if (d.solvedCount > 0 || d.bestScore > 0) {
+          return `Lv ${d.level || 1} · Best ${(d.bestScore || 0).toLocaleString()}`;
+        }
+        if (d.active && d.active.clearedIds && d.active.clearedIds.length > 0) {
+          return `In Progress · Lv ${d.level || 1}`;
+        }
+        return null;
+      }
+      if (gameId === 'water-sort') {
+        const d = readJSON('watersort_progress_v1');
+        if (!d) return null;
+        const stars = sumStars(d.starsByLevel);
+        if (stars > 0 || (d.maxUnlocked || 1) > 1) return `Lv ${d.maxUnlocked || 1} · ★ ${stars}`;
+        return readJSON('watersort_active_v1') ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+      }
+      if (gameId === 'flow-connect') {
+        const d = readJSON('flowconnect_progress_v1');
+        if (!d) return null;
+        const stars = sumStars(d.starsByLevel);
+        if (stars > 0 || (d.maxUnlocked || 1) > 1) return `Lv ${d.maxUnlocked || 1} · ★ ${stars}`;
+        return readJSON('flowconnect_active_v1') ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+      }
+      if (gameId === 'sudoku') {
+        const d = readJSON('sudoku_progression_v1');
+        if (!d) return null;
+        const stars = sumStars(d.starsByLevel);
+        if (stars > 0 || (d.maxUnlocked || 1) > 1) return `Lv ${d.maxUnlocked || 1} · ★ ${stars}`;
+        return d.activeRun ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+      }
+      if (gameId === 'queens') {
+        const d = readJSON('queens_pwa_state_v1');
+        if (!d) return null;
+        const stars = sumStars(d.starsByLevel);
+        if (stars > 0 || (d.unlockedLevel || 1) > 1) return `Lv ${d.unlockedLevel || 1} · ★ ${stars}`;
+        return d.active ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+      }
+      if (gameId === 'nonogram') {
+        const d = readJSON('nonogram_pwa_state_v1');
+        if (!d) return null;
+        const stars = sumStars(d.starsByLevel);
+        if (stars > 0 || (d.unlockedLevel || 1) > 1) return `Lv ${d.unlockedLevel || 1} · ★ ${stars}`;
+        return d.active ? `In Progress · Lv ${d.currentLevel || 1}` : null;
+      }
+      if (gameId === '2048') {
+        const d = readJSON('g2048_pwa_state_v1');
+        if (!d || !d.stats) return null;
+        const best = Math.max(d.stats.bestScore4 || 0, d.stats.bestScore5 || 0);
+        const hi = d.stats.highestTile || 0;
+        if (best > 0 || hi > 0) return `Best ${best.toLocaleString()}${hi ? ` · Max ${hi}` : ''}`;
+        return null;
+      }
+      if (gameId === 'block-fit') {
+        const d = readJSON('block_fit_pwa_state_v1');
+        if (!d || !d.stats) return null;
+        if ((d.stats.bestScore || 0) > 0 || (d.stats.xp || 0) > 0) {
+          return `Best ${(d.stats.bestScore || 0).toLocaleString()} · ${d.stats.totalLines || 0} lines`;
+        }
+        return null;
+      }
+      return null;
+    }
 
     const FALLBACK_GAMES = [
       {
@@ -380,24 +561,28 @@
       document.getElementById('hub-subtitle').textContent =
         `${allGames.length} lightweight offline-ready web games`;
 
-      grid.innerHTML = filtered.map((g) => `
-        <a class="game-card" href="${g.path}">
-          <div class="card-top">
-            <img class="card-icon" src="${g.icon}" alt="${g.title}" />
-            <div>
-              <h2 class="card-title">${g.title}</h2>
-              <div class="card-sub">${g.subtitle || ''}</div>
+      grid.innerHTML = filtered.map((g) => {
+        const badge = getSavedBadge(g.id);
+        return `
+          <a class="game-card" href="${g.path}">
+            <div class="card-top">
+              <img class="card-icon" src="${g.icon}" alt="${g.title}" />
+              <div class="card-title-wrap">
+                <h2 class="card-title">${g.title}</h2>
+                <div class="card-sub">${g.subtitle || ''}</div>
+                ${badge ? `<div class="card-progress has-save">${badge}</div>` : ''}
+              </div>
             </div>
-          </div>
-          <p class="card-desc">${g.description || ''}</p>
-          <div class="card-footer">
-            <div class="tags">
-              ${(g.tags || []).slice(0, 2).map((t) => `<span class="tag">${t}</span>`).join('')}
+            <p class="card-desc">${g.description || ''}</p>
+            <div class="card-footer">
+              <div class="tags">
+                ${(g.tags || []).slice(0, 2).map((t) => `<span class="tag">${t}</span>`).join('')}
+              </div>
+              <span class="play-pill">${badge ? 'Continue →' : 'Play →'}</span>
             </div>
-            <span class="play-pill">Play →</span>
-          </div>
-        </a>
-      `).join('');
+          </a>
+        `;
+      }).join('');
     }
 
     document.querySelectorAll('.filter-pill').forEach((btn) => {
@@ -407,6 +592,58 @@
         renderGames();
       });
     });
+
+    // Export / Import Backup for all 8 games
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const data = {};
+      let count = 0;
+      SAVE_KEYS.forEach((k) => {
+        const v = localStorage.getItem(k);
+        if (v !== null) { data[k] = v; count++; }
+      });
+      if (count === 0) {
+        showToast('No saved progress to export yet');
+        return;
+      }
+      const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'games-progress-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${count} saved entries`);
+    });
+
+    const inputImport = document.getElementById('input-import');
+    document.getElementById('btn-import').addEventListener('click', () => inputImport.click());
+    inputImport.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          const data = parsed.data || parsed;
+          let restored = 0;
+          SAVE_KEYS.forEach((k) => {
+            if (typeof data[k] === 'string') {
+              localStorage.setItem(k, data[k]);
+              restored++;
+            }
+          });
+          renderGames();
+          showToast(restored > 0 ? `Restored ${restored} saved entries` : 'No matching game saves found');
+        } catch {
+          showToast('Invalid backup file');
+        }
+      };
+      reader.readAsText(file);
+      inputImport.value = '';
+    });
+
+    window.addEventListener('pageshow', renderGames);
+    window.addEventListener('focus', renderGames);
 
     fetch('./games.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : FALLBACK_GAMES))
