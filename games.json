@@ -16,7 +16,7 @@
     "category": "Spatial",
     "description": "Pour matching color layers between tubes until every bottle holds one solid color.",
     "path": "./water-sort/",
-    "icon": "./water-sort/icons/icon-192.png",
+    "icon": "./water-sort/icons/icon-192.png?v=2",
     "tags": ["Spatial", "Progression", "Offline PWA"]
   },
   {
