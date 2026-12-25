@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2048 — Milestone Merge</title>
+  <meta name="description" content="Smooth tactile 2048 puzzle with milestone progression, undo, 4×4 and 5×5 modes, and color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="2048" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* HUD */
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 12px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-scores {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-box {
+      position: relative;
+      min-width: 84px;
+      padding: 5px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      text-align: center;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .score-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      line-height: 1.1;
+    }
+    .score-val {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-delta {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translate(-50%, -4px);
+      font-size: 13px;
+      font-weight: 800;
+      color: #FFC61A;
+      pointer-events: none;
+      animation: floatScore 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+    @keyframes floatScore {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+      20% { opacity: 1; transform: translate(-50%, -4px) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -26px) scale(0.95); }
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .top-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    .milestone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .milestone-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mode-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #FFC61A 100%);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Board Stage */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      touch-action: none;
+    }
+
+    .board-frame {
+      --n: 4;
+      --gap: 10px;
+      --pad: 10px;
+      position: relative;
+      width: min(100%, 428px, 56vh);
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      border: 1.5px solid transparent;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
+      touch-action: none;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .board-frame.size-5 {
+      --n: 5;
+      --gap: 7px;
+      --pad: 8px;
+    }
+
+    .grid-cells {
+      position: absolute;
+      inset: var(--pad);
+      display: grid;
+      grid-template-columns: repeat(var(--n), 1fr);
+      grid-template-rows: repeat(var(--n), 1fr);
+      gap: var(--gap);
+    }
+
+    .grid-slot {
+      border-radius: 11px;
+      transition: background-color 0.25s ease;
+    }
+    .board-frame.size-5 .grid-slot {
+      border-radius: 9px;
+    }
+
+    .tile-layer {
+      position: absolute;
+      inset: var(--pad);
+      pointer-events: none;
+    }
+
+    .tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+      height: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+      transform: translate3d(
+        calc(var(--c) * 100% + var(--c) * var(--gap)),
+        calc(var(--r) * 100% + var(--r) * var(--gap)),
+        0
+      );
+      transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      z-index: 2;
+    }
+    .tile.tile-retiring {
+      z-index: 1;
+    }
+    .tile.tile-merged {
+      z-index: 3;
+    }
+
+    .tile-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.18);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .board-frame.size-5 .tile-inner {
+      border-radius: 9px;
+    }
+
+    .tile.tile-new .tile-inner {
+      animation: tileSpawn 170ms cubic-bezier(0.22, 1, 0.36, 1) 65ms both;
+    }
+    .tile.tile-merged .tile-inner {
+      animation: tilePop 190ms cubic-bezier(0.22, 1, 0.36, 1) 75ms both;
+    }
+
+    @keyframes tileSpawn {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.75); }
+      55% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    .tile-val-1d { font-size: clamp(26px, 8.2vw, 40px); }
+    .tile-val-2d { font-size: clamp(23px, 7.2vw, 35px); }
+    .tile-val-3d { font-size: clamp(19px, 5.8vw, 28px); }
+    .tile-val-4d { font-size: clamp(15px, 4.6vw, 23px); }
+    .tile-val-5d { font-size: clamp(13px, 3.8vw, 18px); }
+
+    .board-frame.size-5 .tile-val-1d { font-size: clamp(21px, 6.4vw, 32px); }
+    .board-frame.size-5 .tile-val-2d { font-size: clamp(19px, 5.6vw, 28px); }
+    .board-frame.size-5 .tile-val-3d { font-size: clamp(15px, 4.6vw, 23px); }
+    .board-frame.size-5 .tile-val-4d { font-size: clamp(12px, 3.6vw, 18px); }
+    .board-frame.size-5 .tile-val-5d { font-size: clamp(10px, 3.0vw, 15px); }
+
+    .tile-glow {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 0 18px rgba(255, 198, 26, 0.45),
+        0 6px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Controls Footer */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 4px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 6px;
+      min-width: 21px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .hint-caption {
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.58;
+      font-weight: 500;
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(108px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 35;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast-banner.celebrate {
+      background: linear-gradient(90deg, #5A6AF0 0%, #FFB82E 100%) !important;
+      color: #FFFFFF !important;
+      border: 0 !important;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .ms-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 4px;
+      border-radius: 13px;
+      border: 1.5px solid transparent;
+      text-align: center;
+      transition: transform 0.15s ease;
+    }
+    .ms-badge.locked {
+      opacity: 0.36;
+      filter: grayscale(0.75);
+    }
+    .ms-chip {
+      min-width: 48px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .ms-name {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+    }
+
+    .seg-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .seg-btn {
+      border: 0;
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: inherit;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    .seg-btn.active {
+      background: #5A6AF0;
+      color: #FFFFFF;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div class="hud-scores">
+          <div class="score-box" id="score-box">
+            <div class="score-lbl">Score</div>
+            <div class="score-val" id="hud-score">0</div>
+          </div>
+          <div class="score-box" id="best-box">
+            <div class="score-lbl">Best</div>
+            <div class="score-val" id="hud-best">0</div>
+          </div>
+        </div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-milestones" class="milestone-pill" title="View milestones and stats">
+          <span style="color:#FFC61A;">★</span>
+          <span id="hud-milestone-label">Goal: 128</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span id="hud-highest-tile" style="opacity:0.8;">Max: 2</span>
+          <span id="hud-mode-chip" class="mode-chip">4×4</span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Progress toward next milestone tile">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main 2048 Board -->
+    <main class="board-wrap" id="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install 2048 as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <div id="board-frame" class="board-frame" role="grid" aria-label="2048 Board">
+        <div id="grid-cells" class="grid-cells"></div>
+        <div id="tile-layer" class="tile-layer"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-undo" class="tool-btn" title="Undo Move (Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+          <span id="undo-badge" class="badge-pill" style="background:#5A6AF0; color:#fff;">5</span>
+        </button>
+
+        <button id="btn-new" class="tool-btn" title="New Game">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 4v4.7h4.7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>New</span>
+        </button>
+
+        <button id="btn-sound" class="tool-btn" aria-pressed="true" title="Toggle Sound FX">
+          <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5L6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5L6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M22 9l-6 6M16 9l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span id="sound-label">Sound</span>
+        </button>
+
+        <button id="btn-ranks" class="tool-btn" title="Milestones & Stats">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3l2.6 5.3 5.9.85-4.25 4.14 1 5.86L12 16.4l-5.25 2.75 1-5.86L3.5 9.15l5.9-.85L12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+          <span>Ranks</span>
+        </button>
+      </div>
+      <div class="hint-caption">Swipe, drag, or use Arrow / WASD keys to merge tiles</div>
+    </footer>
+  </div>
+
+  <!-- Milestones & Stats Modal -->
+  <div id="modal-milestones" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Milestones and Stats">
+    <div class="modal-card" id="milestones-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Milestones &amp; Stats</h2>
+          <p class="modal-sub" id="ms-rank-sub">Current Rank · Starter</p>
+        </div>
+        <button id="close-milestones" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="ms-stats-grid"></div>
+
+        <div>
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            Tile Milestones (128 → 8192)
+          </div>
+          <div id="milestone-grid" class="milestone-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">2048</h2>
+          <p class="modal-sub" id="settings-sub">Classic 4×4 · Milestone Merge</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div>
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:7px;">
+            Board Mode
+          </div>
+          <div id="mode-seg" class="seg-control">
+            <button id="btn-mode-4" class="seg-btn active" type="button">4×4 Classic</button>
+            <button id="btn-mode-5" class="seg-btn" type="button">5×5 Relaxed</button>
+          </div>
+        </div>
+
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Unlimited Undo</span>
+            <input id="toggle-unlimited-undo" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">New Game</button>
+          <button id="btn-modal-milestones" class="action-btn action-btn-primary">Milestones</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.88; border:1px solid rgba(148,163,214,0.22); color:inherit;">
+          ← All Games
+        </a>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Keys: Arrows / WASD move · Z undo · R new game
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="modal-gameover" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Game Over">
+    <div class="modal-card" id="gameover-card" style="text-align:center;">
+      <div style="font-size:34px; margin-bottom:6px; line-height:1;">❖</div>
+      <h2 class="modal-title" style="font-size:21px;">No Moves Left</h2>
+      <p id="go-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;">Great run! Ready for another climb?</p>
+      <div id="go-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-go-undo" class="action-btn">Undo Last</button>
+        <button id="btn-go-retry" class="action-btn action-btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('2048 installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes, Tile Palettes & Milestones
+      // ============================================================
+      const THEMES = {
+        midnight: {
+          name: 'Midnight',
+          light: false,
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          slot: '#282E46',
+          border: 'rgba(148, 163, 214, 0.16)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#6B7599',
+          pillBg: '#2A3047',
+          pillText: '#B7C5F2',
+          accent: '#5A6AF0',
+        },
+        daylight: {
+          name: 'Daylight',
+          light: true,
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          slot: '#D9DFEE',
+          border: 'rgba(30, 41, 66, 0.12)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          accent: '#3B56E0',
+        },
+        nordic: {
+          name: 'Nordic',
+          light: false,
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          slot: '#1E333F',
+          border: 'rgba(140, 210, 215, 0.16)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#5B848C',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+          accent: '#2AA6A0',
+        },
+        paper: {
+          name: 'Warm Paper',
+          light: true,
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          slot: '#DFD2BC',
+          border: 'rgba(65, 50, 35, 0.13)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          accent: '#C85E33',
+        },
+        emerald: {
+          name: 'Emerald',
+          light: false,
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          slot: '#1D3229',
+          border: 'rgba(120, 224, 175, 0.16)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#56806D',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+          accent: '#28A973',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          light: false,
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          slot: '#342834',
+          border: 'rgba(235, 175, 195, 0.16)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#816775',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+          accent: '#D95D89',
+        },
+      };
+
+      const TILE_PALETTE_DARK = {
+        2:    { bg: '#323B5C', fg: '#E6ECFA' },
+        4:    { bg: '#3E4B78', fg: '#F0F4FF' },
+        8:    { bg: '#4E65EB', fg: '#FFFFFF' },
+        16:   { bg: '#6F58EC', fg: '#FFFFFF' },
+        32:   { bg: '#9F52E0', fg: '#FFFFFF' },
+        64:   { bg: '#D94F86', fg: '#FFFFFF' },
+        128:  { bg: '#E85D5A', fg: '#FFFFFF' },
+        256:  { bg: '#F27D3B', fg: '#FFFFFF' },
+        512:  { bg: '#F59E2D', fg: '#1C1304' },
+        1024: { bg: '#F7BA22', fg: '#1C1304' },
+        2048: { bg: '#FFD22E', fg: '#1B1304', glow: true },
+        4096: { bg: '#2FD48B', fg: '#072216', glow: true },
+        8192: { bg: '#38BDF8', fg: '#061C29', glow: true },
+        max:  { bg: '#F8FAFC', fg: '#151724', glow: true },
+      };
+
+      const TILE_PALETTE_LIGHT = {
+        2:    { bg: '#EDEFF7', fg: '#252E47' },
+        4:    { bg: '#DCE3F8', fg: '#1D2847' },
+        8:    { bg: '#5B74F2', fg: '#FFFFFF' },
+        16:   { bg: '#7A5DF0', fg: '#FFFFFF' },
+        32:   { bg: '#A654E3', fg: '#FFFFFF' },
+        64:   { bg: '#DF4F84', fg: '#FFFFFF' },
+        128:  { bg: '#E85A4F', fg: '#FFFFFF' },
+        256:  { bg: '#F07C2E', fg: '#FFFFFF' },
+        512:  { bg: '#F29F24', fg: '#FFFFFF' },
+        1024: { bg: '#E8B10E', fg: '#231802' },
+        2048: { bg: '#FFC61A', fg: '#211602', glow: true },
+        4096: { bg: '#20B876', fg: '#FFFFFF', glow: true },
+        8192: { bg: '#1D9BE0', fg: '#FFFFFF', glow: true },
+        max:  { bg: '#1B2235', fg: '#FFD22E', glow: true },
+      };
+
+      const MILESTONES = [
+        { tile: 128,  name: 'Spark',  rank: 'I' },
+        { tile: 256,  name: 'Prism',  rank: 'II' },
+        { tile: 512,  name: 'Nova',   rank: 'III' },
+        { tile: 1024, name: 'Solar',  rank: 'IV' },
+        { tile: 2048, name: 'Crown',  rank: 'V' },
+        { tile: 4096, name: 'Astral', rank: 'VI' },
+        { tile: 8192, name: 'Legend', rank: 'VII' },
+      ];
+
+      function getTileStyle(val, isLight) {
+        const pal = isLight ? TILE_PALETTE_LIGHT : TILE_PALETTE_DARK;
+        return pal[val] || pal.max;
+      }
+
+      // ============================================================
+      // 2. Pure 2048 Engine Logic (Deterministic & Testable)
+      // ============================================================
+      function slideLineValues(line) {
+        const len = line.length;
+        const nonZero = [];
+        for (let i = 0; i < len; i++) {
+          if (line[i] !== 0) nonZero.push({ val: line[i], from: i });
+        }
+        const out = new Array(len).fill(0);
+        const moves = [];
+        let gained = 0;
+        let write = 0;
+        let idx = 0;
+        while (idx < nonZero.length) {
+          if (idx + 1 < nonZero.length && nonZero[idx].val === nonZero[idx + 1].val) {
+            const mergedVal = nonZero[idx].val * 2;
+            out[write] = mergedVal;
+            gained += mergedVal;
+            moves.push({
+              merged: true,
+              val: mergedVal,
+              to: write,
+              sources: [nonZero[idx].from, nonZero[idx + 1].from],
+            });
+            idx += 2;
+            write += 1;
+          } else {
+            out[write] = nonZero[idx].val;
+            moves.push({
+              merged: false,
+              val: nonZero[idx].val,
+              to: write,
+              sources: [nonZero[idx].from],
+            });
+            idx += 1;
+            write += 1;
+          }
+        }
+        let changed = false;
+        for (let i = 0; i < len; i++) {
+          if (out[i] !== line[i]) { changed = true; break; }
+        }
+        return { line: out, gained, changed, moves };
+      }
+
+      function canMoveGrid(grid) {
+        const n = grid.length;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const v = grid[r][c];
+            if (v === 0) return true;
+            if (c + 1 < n && grid[r][c + 1] === v) return true;
+            if (r + 1 < n && grid[r + 1][c] === v) return true;
+          }
+        }
+        return false;
+      }
+
+      // ============================================================
+      // 3. Web Audio Synthesizer
+      // ============================================================
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.settings.sound) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type, vol, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function sfxSlide() {
+        playTone(190, 0.055, 'triangle', 0.035);
+      }
+
+      function sfxMerge(maxMergedVal) {
+        const steps = Math.max(1, Math.min(13, Math.round(Math.log2(maxMergedVal)) - 1));
+        const base = 240 * Math.pow(1.09, steps);
+        playTone(base, 0.12, 'sine', 0.08);
+        playTone(base * 1.5, 0.14, 'triangle', 0.045, 0.03);
+      }
+
+      function sfxMilestone() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => playTone(f, 0.22, 'triangle', 0.09, i * 0.075));
+      }
+
+      function sfxGameOver() {
+        playTone(310, 0.18, 'sawtooth', 0.05, 0);
+        playTone(230, 0.28, 'sawtooth', 0.05, 0.14);
+      }
+
+      function sfxUndo() {
+        playTone(360, 0.07, 'sine', 0.05, 0);
+        playTone(280, 0.09, 'sine', 0.05, 0.05);
+      }
+
+      // ============================================================
+      // 4. Persistent State & Storage
+      // ============================================================
+      const STORAGE_KEY = 'g2048_pwa_state_v1';
+      const DEFAULT_UNDOS = 5;
+
+      function createEmptyBoardState(size) {
+        return {
+          size,
+          tiles: [],
+          score: 0,
+          undosLeft: DEFAULT_UNDOS,
+          history: [],
+          runMilestones: [],
+          gameOver: false,
+          nextId: 1,
+        };
+      }
+
+      const defaultState = {
+        theme: 'midnight',
+        mode: 4,
+        settings: {
+          sound: true,
+          unlimitedUndo: false,
+        },
+        stats: {
+          bestScore4: 0,
+          bestScore5: 0,
+          highestTile: 0,
+          gamesPlayed: 0,
+          totalMerges: 0,
+          unlockedMilestones: [],
+        },
+        boards: {
+          4: null,
+          5: null,
+        },
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          const parsed = JSON.parse(raw);
+          return {
+            theme: THEMES[parsed.theme] ? parsed.theme : 'midnight',
+            mode: parsed.mode === 5 ? 5 : 4,
+            settings: {
+              sound: parsed.settings?.sound !== false,
+              unlimitedUndo: Boolean(parsed.settings?.unlimitedUndo),
+            },
+            stats: {
+              bestScore4: Number(parsed.stats?.bestScore4) || 0,
+              bestScore5: Number(parsed.stats?.bestScore5) || 0,
+              highestTile: Number(parsed.stats?.highestTile) || 0,
+              gamesPlayed: Number(parsed.stats?.gamesPlayed) || 0,
+              totalMerges: Number(parsed.stats?.totalMerges) || 0,
+              unlockedMilestones: Array.isArray(parsed.stats?.unlockedMilestones) ? parsed.stats.unlockedMilestones : [],
+            },
+            boards: {
+              4: parsed.boards?.[4] || null,
+              5: parsed.boards?.[5] || null,
+            },
+          };
+        } catch {
+          return JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function getBoard() {
+        if (!state.boards[state.mode]) {
+          state.boards[state.mode] = initFreshBoard(state.mode);
+        }
+        return state.boards[state.mode];
+      }
+
+      function getBestKey() {
+        return state.mode === 5 ? 'bestScore5' : 'bestScore4';
+      }
+
+      // ============================================================
+      // 5. DOM References & Theme Application
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const metaTheme = document.getElementById('meta-theme-color');
+      const boardFrame = document.getElementById('board-frame');
+      const gridCellsEl = document.getElementById('grid-cells');
+      const tileLayerEl = document.getElementById('tile-layer');
+      const boardWrap = document.getElementById('board-wrap');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudBest = document.getElementById('hud-best');
+      const scoreBox = document.getElementById('score-box');
+      const bestBox = document.getElementById('best-box');
+      const hudMilestoneLabel = document.getElementById('hud-milestone-label');
+      const hudHighestTile = document.getElementById('hud-highest-tile');
+      const hudModeChip = document.getElementById('hud-mode-chip');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+
+      const btnUndo = document.getElementById('btn-undo');
+      const undoBadge = document.getElementById('undo-badge');
+      const btnNew = document.getElementById('btn-new');
+      const btnSound = document.getElementById('btn-sound');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const btnRanks = document.getElementById('btn-ranks');
+
+      const btnSettings = document.getElementById('btn-settings');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnMilestones = document.getElementById('btn-milestones');
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg, celebrate = false) {
+        toastEl.textContent = msg;
+        toastEl.classList.toggle('celebrate', celebrate);
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, celebrate ? 2600 : 1800);
+      }
+
+      function applyTheme() {
+        const t = THEMES[state.theme] || THEMES.midnight;
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        metaTheme.setAttribute('content', t.bg);
+
+        btnSettings.style.color = t.icon;
+        btnPalette.style.color = t.icon;
+
+        [scoreBox, bestBox].forEach((el) => {
+          el.style.backgroundColor = t.surface;
+          el.style.borderColor = t.border;
+        });
+
+        btnMilestones.style.backgroundColor = t.pillBg;
+        btnMilestones.style.color = t.pillText;
+        hudModeChip.style.backgroundColor = t.surfaceAlt;
+        hudModeChip.style.color = t.muted;
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+
+        boardFrame.style.backgroundColor = t.surface;
+        boardFrame.style.borderColor = t.border;
+        Array.from(gridCellsEl.children).forEach((slot) => {
+          slot.style.backgroundColor = t.slot;
+        });
+
+        document.querySelectorAll('.tool-btn').forEach((btn) => {
+          btn.style.backgroundColor = t.surface;
+          btn.style.borderColor = t.border;
+          btn.style.color = t.text;
+        });
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = `1px solid ${t.border}`;
+
+        document.querySelectorAll('.modal-card').forEach((card) => {
+          card.style.backgroundColor = t.surface;
+          card.style.color = t.text;
+          card.style.border = `1px solid ${t.border}`;
+        });
+        document.querySelectorAll('.setting-row').forEach((row) => {
+          row.style.backgroundColor = t.surfaceAlt;
+        });
+        const modeSeg = document.getElementById('mode-seg');
+        if (modeSeg) modeSeg.style.backgroundColor = t.surfaceAlt;
+
+        document.querySelectorAll('.action-btn:not(.action-btn-primary)').forEach((btn) => {
+          btn.style.backgroundColor = t.surfaceAlt;
+          btn.style.color = t.text;
+        });
+
+        // Refresh existing tile colors
+        restyleAllTiles();
+      }
+
+      // ============================================================
+      // 6. Board & Tile DOM Management (Persistent Tile IDs)
+      // ============================================================
+      const tileEls = new Map();
+      let retiringEls = [];
+      let retiringTimer = null;
+
+      function flushRetiringTiles() {
+        if (retiringTimer) {
+          clearTimeout(retiringTimer);
+          retiringTimer = null;
+        }
+        retiringEls.forEach((el) => el.remove());
+        retiringEls = [];
+      }
+
+      function buildBackgroundGrid(size) {
+        boardFrame.classList.toggle('size-5', size === 5);
+        gridCellsEl.innerHTML = '';
+        const t = THEMES[state.theme] || THEMES.midnight;
+        for (let i = 0; i < size * size; i++) {
+          const slot = document.createElement('div');
+          slot.className = 'grid-slot';
+          slot.style.backgroundColor = t.slot;
+          gridCellsEl.appendChild(slot);
+        }
+      }
+
+      function sizeClassForValue(val) {
+        const len = String(val).length;
+        if (len <= 1) return 'tile-val-1d';
+        if (len === 2) return 'tile-val-2d';
+        if (len === 3) return 'tile-val-3d';
+        if (len === 4) return 'tile-val-4d';
+        return 'tile-val-5d';
+      }
+
+      function styleTileInner(inner, val) {
+        const t = THEMES[state.theme] || THEMES.midnight;
+        const st = getTileStyle(val, t.light);
+        inner.textContent = String(val);
+        inner.style.backgroundColor = st.bg;
+        inner.style.color = st.fg;
+        inner.className = `tile-inner ${sizeClassForValue(val)}${st.glow ? ' tile-glow' : ''}`;
+      }
+
+      function restyleAllTiles() {
+        tileEls.forEach((el) => {
+          const val = Number(el.dataset.val);
+          const inner = el.firstElementChild;
+          if (inner) styleTileInner(inner, val);
+        });
+      }
+
+      function createTileElement(tile, animClass = '') {
+        const el = document.createElement('div');
+        el.className = `tile${animClass ? ' ' + animClass : ''}`;
+        el.dataset.id = String(tile.id);
+        el.dataset.val = String(tile.val);
+        el.style.setProperty('--r', String(tile.r));
+        el.style.setProperty('--c', String(tile.c));
+        const inner = document.createElement('div');
+        styleTileInner(inner, tile.val);
+        el.appendChild(inner);
+        tileLayerEl.appendChild(el);
+        return el;
+      }
+
+      function fullRenderBoard(board) {
+        flushRetiringTiles();
+        buildBackgroundGrid(board.size);
+        tileLayerEl.innerHTML = '';
+        tileEls.clear();
+        board.tiles.forEach((tile) => {
+          const el = createTileElement(tile, '');
+          tileEls.set(tile.id, el);
+        });
+        updateHUD();
+      }
+
+      // ============================================================
+      // 7. Game Flow: Spawn, Move, Undo, Milestones
+      // ============================================================
+      function spawnRandomTile(board) {
+        const occupied = new Set(board.tiles.map((t) => `${t.r},${t.c}`));
+        const empties = [];
+        for (let r = 0; r < board.size; r++) {
+          for (let c = 0; c < board.size; c++) {
+            if (!occupied.has(`${r},${c}`)) empties.push([r, c]);
+          }
+        }
+        if (!empties.length) return null;
+        const [r, c] = empties[Math.floor(Math.random() * empties.length)];
+        const val = Math.random() < 0.9 ? 2 : 4;
+        const tile = { id: board.nextId++, val, r, c };
+        board.tiles.push(tile);
+        return tile;
+      }
+
+      function initFreshBoard(size) {
+        const board = createEmptyBoardState(size);
+        spawnRandomTile(board);
+        spawnRandomTile(board);
+        state.stats.gamesPlayed += 1;
+        updateHighestStats(board);
+        return board;
+      }
+
+      function boardToMatrix(board) {
+        const m = Array.from({ length: board.size }, () => new Array(board.size).fill(0));
+        for (const tile of board.tiles) {
+          m[tile.r][tile.c] = tile.val;
+        }
+        return m;
+      }
+
+      function getBoardMaxTile(board) {
+        let mx = 0;
+        for (const tile of board.tiles) {
+          if (tile.val > mx) mx = tile.val;
+        }
+        return mx;
+      }
+
+      function updateHighestStats(board) {
+        const mx = getBoardMaxTile(board);
+        if (mx > state.stats.highestTile) {
+          state.stats.highestTile = mx;
+        }
+        const bestKey = getBestKey();
+        if (board.score > state.stats[bestKey]) {
+          state.stats[bestKey] = board.score;
+        }
+      }
+
+      function checkMilestones(board, newlyCreatedVals) {
+        let bestNewMs = null;
+        for (const val of newlyCreatedVals) {
+          const ms = MILESTONES.find((m) => m.tile === val);
+          if (!ms) continue;
+          const isFirstAllTime = !state.stats.unlockedMilestones.includes(ms.tile);
+          const isFirstThisRun = !board.runMilestones.includes(ms.tile);
+          if (isFirstAllTime) {
+            state.stats.unlockedMilestones.push(ms.tile);
+            state.stats.unlockedMilestones.sort((a, b) => a - b);
+          }
+          if (isFirstThisRun) {
+            board.runMilestones.push(ms.tile);
+            if (!bestNewMs || ms.tile > bestNewMs.tile) {
+              bestNewMs = { ms, isFirstAllTime };
+            }
+          }
+        }
+        if (bestNewMs) {
+          const { ms, isFirstAllTime } = bestNewMs;
+          sfxMilestone();
+          if (ms.tile === 2048) {
+            showToast(`★ 2048 ${ms.name} Unlocked! Endless play continues!`, true);
+          } else {
+            showToast(
+              isFirstAllTime
+                ? `★ New Rank Unlocked: ${ms.tile} ${ms.name}!`
+                : `★ Milestone Reached: ${ms.tile} ${ms.name}!`,
+              true
+            );
+          }
+        }
+      }
+
+      function popScoreDelta(gained) {
+        if (gained <= 0) return;
+        const delta = document.createElement('div');
+        delta.className = 'score-delta';
+        delta.textContent = `+${gained}`;
+        scoreBox.appendChild(delta);
+        setTimeout(() => delta.remove(), 680);
+      }
+
+      function executeMove(dir) {
+        const board = getBoard();
+        if (board.gameOver) return false;
+
+        // Flush any retiring tiles from a fast previous swipe
+        flushRetiringTiles();
+
+        const n = board.size;
+        const tileGrid = Array.from({ length: n }, () => new Array(n).fill(null));
+        for (const tile of board.tiles) {
+          tileGrid[tile.r][tile.c] = tile;
+        }
+
+        // Snapshot before move for Undo
+        const prevSnapshot = {
+          tiles: board.tiles.map((t) => ({ ...t })),
+          score: board.score,
+          nextId: board.nextId,
+          runMilestones: [...board.runMilestones],
+        };
+
+        let anyChanged = false;
+        let totalGained = 0;
+        let maxMergedVal = 0;
+        let mergeCount = 0;
+        const nextTiles = [];
+        const newlyMergedTiles = [];
+        const retiringMoves = []; // { tileId, toR, toC }
+        const slidingMoves = [];  // { tileId, toR, toC }
+
+        for (let lineIdx = 0; lineIdx < n; lineIdx++) {
+          // Extract coordinates along the slide direction (index 0 = destination edge)
+          const coords = [];
+          for (let step = 0; step < n; step++) {
+            if (dir === 'left')  coords.push([lineIdx, step]);
+            if (dir === 'right') coords.push([lineIdx, n - 1 - step]);
+            if (dir === 'up')    coords.push([step, lineIdx]);
+            if (dir === 'down')  coords.push([n - 1 - step, lineIdx]);
+          }
+          const lineVals = coords.map(([r, c]) => (tileGrid[r][c] ? tileGrid[r][c].val : 0));
+          const res = slideLineValues(lineVals);
+          if (res.changed) anyChanged = true;
+          totalGained += res.gained;
+
+          for (const mv of res.moves) {
+            const [toR, toC] = coords[mv.to];
+            if (mv.merged) {
+              mergeCount += 1;
+              if (mv.val > maxMergedVal) maxMergedVal = mv.val;
+              for (const srcStep of mv.sources) {
+                const [sr, sc] = coords[srcStep];
+                const srcTile = tileGrid[sr][sc];
+                retiringMoves.push({ id: srcTile.id, toR, toC });
+              }
+              const mergedTile = { id: board.nextId++, val: mv.val, r: toR, c: toC };
+              nextTiles.push(mergedTile);
+              newlyMergedTiles.push(mergedTile);
+            } else {
+              const [sr, sc] = coords[mv.sources[0]];
+              const srcTile = tileGrid[sr][sc];
+              const movedTile = { id: srcTile.id, val: srcTile.val, r: toR, c: toC };
+              nextTiles.push(movedTile);
+              slidingMoves.push({ id: srcTile.id, toR, toC });
+            }
+          }
+        }
+
+        if (!anyChanged) return false;
+
+        // Commit state
+        board.history.push(prevSnapshot);
+        if (board.history.length > 30) board.history.shift();
+        board.tiles = nextTiles;
+        board.score += totalGained;
+        state.stats.totalMerges += mergeCount;
+
+        // Animate surviving tiles to new coordinates
+        for (const sm of slidingMoves) {
+          const el = tileEls.get(sm.id);
+          if (el) {
+            el.classList.remove('tile-new', 'tile-merged');
+            el.style.setProperty('--r', String(sm.toR));
+            el.style.setProperty('--c', String(sm.toC));
+          }
+        }
+
+        // Slide merging source tiles into target cell, then retire them
+        for (const rm of retiringMoves) {
+          const el = tileEls.get(rm.id);
+          if (el) {
+            tileEls.delete(rm.id);
+            el.classList.remove('tile-new', 'tile-merged');
+            el.classList.add('tile-retiring');
+            el.style.setProperty('--r', String(rm.toR));
+            el.style.setProperty('--c', String(rm.toC));
+            retiringEls.push(el);
+          }
+        }
+
+        // Create merged result tiles with pop animation
+        for (const mt of newlyMergedTiles) {
+          const el = createTileElement(mt, 'tile-merged');
+          tileEls.set(mt.id, el);
+        }
+
+        // Spawn 1 new random tile
+        const spawned = spawnRandomTile(board);
+        if (spawned) {
+          const el = createTileElement(spawned, 'tile-new');
+          tileEls.set(spawned.id, el);
+        }
+
+        if (retiringEls.length) {
+          retiringTimer = setTimeout(() => {
+            flushRetiringTiles();
+          }, 150);
+        }
+
+        updateHighestStats(board);
+        if (totalGained > 0) {
+          popScoreDelta(totalGained);
+          sfxMerge(maxMergedVal);
+        } else {
+          sfxSlide();
+        }
+
+        if (newlyMergedTiles.length) {
+          checkMilestones(board, newlyMergedTiles.map((t) => t.val));
+        }
+
+        // Check Game Over
+        if (!canMoveGrid(boardToMatrix(board))) {
+          board.gameOver = true;
+          sfxGameOver();
+          setTimeout(() => openGameOverModal(), 340);
+        }
+
+        updateHUD();
+        saveState();
+        return true;
+      }
+
+      function undoMove() {
+        const board = getBoard();
+        if (!board.history.length) return;
+        if (!state.settings.unlimitedUndo && board.undosLeft <= 0) {
+          showToast('No undos left this game');
+          return;
+        }
+        const snap = board.history.pop();
+        if (!state.settings.unlimitedUndo) {
+          board.undosLeft = Math.max(0, board.undosLeft - 1);
+        }
+        board.tiles = snap.tiles;
+        board.score = snap.score;
+        board.nextId = snap.nextId;
+        board.runMilestones = snap.runMilestones || [];
+        board.gameOver = false;
+        sfxUndo();
+        fullRenderBoard(board);
+        saveState();
+      }
+
+      function startNewGame() {
+        state.boards[state.mode] = initFreshBoard(state.mode);
+        fullRenderBoard(getBoard());
+        saveState();
+        showToast(`New ${state.mode}×${state.mode} game`);
+      }
+
+      function switchMode(newSize) {
+        if (newSize !== 4 && newSize !== 5) return;
+        if (state.mode === newSize) return;
+        state.mode = newSize;
+        if (!state.boards[state.mode]) {
+          state.boards[state.mode] = initFreshBoard(state.mode);
+        }
+        updateModeButtons();
+        fullRenderBoard(getBoard());
+        saveState();
+        showToast(newSize === 5 ? '5×5 Relaxed Mode' : '4×4 Classic Mode');
+      }
+
+      // ============================================================
+      // 8. HUD & Modals Rendering
+      // ============================================================
+      function getMilestoneProgress(board) {
+        const mx = getBoardMaxTile(board);
+        let nextMs = MILESTONES[0];
+        let prevTile = 2;
+        let currentRank = null;
+        for (const m of MILESTONES) {
+          if (mx >= m.tile) {
+            currentRank = m;
+            prevTile = m.tile;
+          } else {
+            nextMs = m;
+            break;
+          }
+        }
+        if (mx >= MILESTONES[MILESTONES.length - 1].tile) {
+          return {
+            label: `${MILESTONES[MILESTONES.length - 1].name} · ${mx}`,
+            pct: 100,
+            currentRank: MILESTONES[MILESTONES.length - 1],
+          };
+        }
+        // Smooth log2 progress from prevTile -> nextMs.tile
+        const logPrev = Math.log2(Math.max(2, prevTile));
+        const logNext = Math.log2(nextMs.tile);
+        const logCur = Math.log2(Math.max(2, mx));
+        // Add small sub-step based on count of highest tiles on board
+        const mxCount = board.tiles.filter((t) => t.val === mx).length;
+        const subBoost = Math.min(0.45, Math.max(0, (mxCount - 1) * 0.25));
+        const pct = Math.max(4, Math.min(100, ((logCur + subBoost - logPrev) / Math.max(1, logNext - logPrev)) * 100));
+        return {
+          label: currentRank ? `${currentRank.name} → ${nextMs.tile}` : `Goal: ${nextMs.tile} ${nextMs.name}`,
+          pct,
+          currentRank,
+        };
+      }
+
+      function updateHUD() {
+        const board = getBoard();
+        const bestKey = getBestKey();
+        hudScore.textContent = board.score.toLocaleString();
+        hudBest.textContent = state.stats[bestKey].toLocaleString();
+        const mx = getBoardMaxTile(board);
+        hudHighestTile.textContent = `Max: ${mx}`;
+        hudModeChip.textContent = `${state.mode}×${state.mode}`;
+
+        const prog = getMilestoneProgress(board);
+        hudMilestoneLabel.textContent = prog.label;
+        progressFill.style.width = `${prog.pct.toFixed(1)}%`;
+
+        const canUndo = board.history.length > 0 && (state.settings.unlimitedUndo || board.undosLeft > 0);
+        btnUndo.disabled = !canUndo;
+        undoBadge.textContent = state.settings.unlimitedUndo ? '∞' : String(board.undosLeft);
+        undoBadge.style.backgroundColor = state.settings.unlimitedUndo ? '#28A973' : (board.undosLeft > 0 ? '#5A6AF0' : '#64748B');
+
+        iconSoundOn.classList.toggle('hidden', !state.settings.sound);
+        iconSoundOff.classList.toggle('hidden', state.settings.sound);
+        btnSound.setAttribute('aria-pressed', String(state.settings.sound));
+        document.getElementById('toggle-sound').checked = state.settings.sound;
+        document.getElementById('toggle-unlimited-undo').checked = state.settings.unlimitedUndo;
+        document.getElementById('settings-sub').textContent =
+          `${state.mode === 5 ? 'Relaxed 5×5' : 'Classic 4×4'} · Milestone Merge`;
+      }
+
+      function updateModeButtons() {
+        document.getElementById('btn-mode-4').classList.toggle('active', state.mode === 4);
+        document.getElementById('btn-mode-5').classList.toggle('active', state.mode === 5);
+      }
+
+      const modalMilestones = document.getElementById('modal-milestones');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalGameOver = document.getElementById('modal-gameover');
+      const allModals = [modalMilestones, modalSettings, modalPalette, modalGameOver];
+
+      function closeAllModals() {
+        allModals.forEach((m) => m.classList.remove('open'));
+      }
+      function isAnyModalOpen() {
+        return allModals.some((m) => m.classList.contains('open'));
+      }
+
+      function openMilestonesModal() {
+        const t = THEMES[state.theme] || THEMES.midnight;
+        const unlocked = state.stats.unlockedMilestones;
+        let topRank = 'Starter';
+        for (const m of MILESTONES) {
+          if (unlocked.includes(m.tile)) topRank = `${m.name} (${m.tile})`;
+        }
+        document.getElementById('ms-rank-sub').textContent = `Highest Rank · ${topRank}`;
+
+        const bestOverall = Math.max(state.stats.bestScore4, state.stats.bestScore5);
+        document.getElementById('ms-stats-grid').innerHTML = `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${bestOverall.toLocaleString()}</div>
+            <div class="stat-lbl">Best Score</div>
+          </div>
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${state.stats.highestTile || 0}</div>
+            <div class="stat-lbl">Highest Tile</div>
+          </div>
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${state.stats.gamesPlayed}</div>
+            <div class="stat-lbl">Games Played</div>
+          </div>
+        `;
+
+        const grid = document.getElementById('milestone-grid');
+        grid.innerHTML = '';
+        for (const m of MILESTONES) {
+          const has = unlocked.includes(m.tile);
+          const st = getTileStyle(m.tile, t.light);
+          const div = document.createElement('div');
+          div.className = `ms-badge${has ? '' : ' locked'}`;
+          div.style.backgroundColor = t.surfaceAlt;
+          div.style.borderColor = has ? st.bg : 'transparent';
+          div.innerHTML = `
+            <span class="ms-chip" style="background:${st.bg}; color:${st.fg};">${m.tile}</span>
+            <span class="ms-name">${m.name}</span>
+          `;
+          grid.appendChild(div);
+        }
+        modalMilestones.classList.add('open');
+      }
+
+      function openPaletteModal() {
+        const tCur = THEMES[state.theme] || THEMES.midnight;
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, th]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = tCur.surfaceAlt;
+          btn.style.color = tCur.text;
+          btn.style.border = key === state.theme ? `2px solid ${th.accent}` : `1px solid ${tCur.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${th.bg}; color:${th.text}; border:1px solid ${th.border};">2</span>
+            <span>${th.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.theme = key;
+            applyTheme();
+            saveState();
+            openPaletteModal();
+          });
+          grid.appendChild(btn);
+        });
+        modalPalette.classList.add('open');
+      }
+
+      function openGameOverModal() {
+        const board = getBoard();
+        const t = THEMES[state.theme] || THEMES.midnight;
+        const bestKey = getBestKey();
+        const mx = getBoardMaxTile(board);
+        document.getElementById('go-sub').textContent =
+          board.score >= state.stats[bestKey] && board.score > 0
+            ? 'New personal best! Want to undo or play again?'
+            : 'No adjacent merges or empty cells remaining.';
+        document.getElementById('go-stats').innerHTML = `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${board.score.toLocaleString()}</div>
+            <div class="stat-lbl">Score</div>
+          </div>
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${state.stats[bestKey].toLocaleString()}</div>
+            <div class="stat-lbl">Best</div>
+          </div>
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${mx}</div>
+            <div class="stat-lbl">Max Tile</div>
+          </div>
+        `;
+        const canUndo = board.history.length > 0 && (state.settings.unlimitedUndo || board.undosLeft > 0);
+        const btnGoUndo = document.getElementById('btn-go-undo');
+        btnGoUndo.disabled = !canUndo;
+        btnGoUndo.style.opacity = canUndo ? '1' : '0.4';
+        modalGameOver.classList.add('open');
+      }
+
+      // ============================================================
+      // 9. Input: Touch Swipe, Mouse Drag Swipe, Keyboard
+      // ============================================================
+      const SWIPE_THRESHOLD = 24;
+      let dragStart = null;
+      let swipeConsumed = false;
+
+      boardWrap.addEventListener('pointerdown', (e) => {
+        if (isAnyModalOpen()) return;
+        if (e.target.closest('button')) return;
+        dragStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        swipeConsumed = false;
+        try { boardWrap.setPointerCapture(e.pointerId); } catch {}
+      });
+
+      boardWrap.addEventListener('pointermove', (e) => {
+        if (!dragStart || swipeConsumed || e.pointerId !== dragStart.id) return;
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        const ax = Math.abs(dx);
+        const ay = Math.abs(dy);
+        if (Math.max(ax, ay) >= SWIPE_THRESHOLD) {
+          swipeConsumed = true;
+          if (ax > ay) {
+            executeMove(dx > 0 ? 'right' : 'left');
+          } else {
+            executeMove(dy > 0 ? 'down' : 'up');
+          }
+        }
+      });
+
+      function endDrag(e) {
+        if (!dragStart || e.pointerId !== dragStart.id) return;
+        dragStart = null;
+        swipeConsumed = false;
+      }
+      boardWrap.addEventListener('pointerup', endDrag);
+      boardWrap.addEventListener('pointercancel', endDrag);
+
+      // Prevent pull-to-refresh on touch devices
+      boardWrap.addEventListener('touchmove', (e) => {
+        if (!isAnyModalOpen()) e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (isAnyModalOpen()) closeAllModals();
+          return;
+        }
+        if (isAnyModalOpen()) return;
+
+        const key = e.key.toLowerCase();
+        if (e.key === 'ArrowLeft' || key === 'a') { e.preventDefault(); executeMove('left'); }
+        else if (e.key === 'ArrowRight' || key === 'd') { e.preventDefault(); executeMove('right'); }
+        else if (e.key === 'ArrowUp' || key === 'w') { e.preventDefault(); executeMove('up'); }
+        else if (e.key === 'ArrowDown' || key === 's') { e.preventDefault(); executeMove('down'); }
+        else if (key === 'z' && (!e.metaKey || e.ctrlKey || !e.shiftKey)) { e.preventDefault(); undoMove(); }
+        else if (key === 'r' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); startNewGame(); }
+      });
+
+      // ============================================================
+      // 10. Button Event Listeners
+      // ============================================================
+      btnUndo.addEventListener('click', undoMove);
+      btnNew.addEventListener('click', () => startNewGame());
+      btnSound.addEventListener('click', () => {
+        state.settings.sound = !state.settings.sound;
+        updateHUD();
+        saveState();
+        showToast(state.settings.sound ? 'Sound ON' : 'Sound OFF');
+      });
+      btnRanks.addEventListener('click', openMilestonesModal);
+      btnMilestones.addEventListener('click', openMilestonesModal);
+      btnSettings.addEventListener('click', () => {
+        updateModeButtons();
+        updateHUD();
+        modalSettings.classList.add('open');
+      });
+      btnPalette.addEventListener('click', openPaletteModal);
+
+      document.getElementById('close-milestones').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      allModals.forEach((m) => {
+        m.addEventListener('click', (e) => {
+          if (e.target === m && m !== modalGameOver) closeAllModals();
+        });
+      });
+
+      document.getElementById('btn-mode-4').addEventListener('click', () => switchMode(4));
+      document.getElementById('btn-mode-5').addEventListener('click', () => switchMode(5));
+
+      document.getElementById('toggle-sound').addEventListener('change', (e) => {
+        state.settings.sound = e.target.checked;
+        updateHUD();
+        saveState();
+      });
+      document.getElementById('toggle-unlimited-undo').addEventListener('change', (e) => {
+        state.settings.unlimitedUndo = e.target.checked;
+        updateHUD();
+        saveState();
+      });
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeAllModals();
+        startNewGame();
+      });
+      document.getElementById('btn-modal-milestones').addEventListener('click', () => {
+        closeAllModals();
+        openMilestonesModal();
+      });
+      document.getElementById('btn-go-undo').addEventListener('click', () => {
+        closeAllModals();
+        undoMove();
+      });
+      document.getElementById('btn-go-retry').addEventListener('click', () => {
+        closeAllModals();
+        startNewGame();
+      });
+
+      // Expose pure engine helpers for automated verification
+      window.__G2048_ENGINE__ = { slideLineValues, canMoveGrid };
+
+      // Boot
+      updateModeButtons();
+      fullRenderBoard(getBoard());
+      applyTheme();
+      saveState();
+    })();
+  </script>
+</body>
+</html>

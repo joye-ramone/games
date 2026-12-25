@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Flow Connect — Progressive Puzzle</title>
+  <meta name="description" content="Clean offline-ready Flow Connect (Numberlink) puzzle with 100%-fill levels, smooth touch pipe drawing, hints, star ratings, and color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flow Connect" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-header {
+      width: 100%;
+      max-width: 500px;
+      padding: 12px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .top-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+
+    .center-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .hud-chip-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.72;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .star-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #FFC61A 100%);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main Flow Canvas Area */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 500px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .canvas-frame {
+      width: min(100%, 446px, 59vh);
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
+      position: relative;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    #flow-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Bottom Controls */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 6px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .lvl-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: transform 0.12s ease;
+    }
+    .lvl-tile:active:not(:disabled) { transform: scale(0.93); }
+    .lvl-tile:disabled { opacity: 0.32; cursor: not-allowed; }
+    .lvl-stars { font-size: 10px; letter-spacing: 1px; line-height: 1; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .result-stars {
+      font-size: 32px;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+      line-height: 1;
+    }
+    .rank-bar-wrap {
+      padding: 12px;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div class="center-stats">
+          <div id="chip-flows" class="hud-chip" title="Connected color pairs">
+            <span class="hud-chip-lbl">Flows</span>
+            <span id="hud-flows">0/4</span>
+          </div>
+          <div id="chip-fill" class="hud-chip" title="Grid cells covered">
+            <span class="hud-chip-lbl">Fill</span>
+            <span id="hud-fill">0%</span>
+          </div>
+        </div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-levels" class="level-pill" title="View level progression">
+          <span id="hud-level-label">Lv 1 · Warm-Up · 5×5</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span class="star-pill" title="Total stars earned">
+            <span style="color:#FFC61A;">★</span>
+            <span id="hud-stars">0</span>
+          </span>
+          <span id="hud-timer">00:00</span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Board fill progress">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main Flow Canvas -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Flow Connect as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+      <div id="canvas-frame" class="canvas-frame">
+        <canvas id="flow-canvas" aria-label="Flow Connect Board"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-undo" class="tool-btn" title="Undo (Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="btn-clear" class="tool-btn" title="Clear Board (R)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 3v5h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Clear</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" title="Hint (H)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3a6.5 6.5 0 0 0-3.5 12v2a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5v-2A6.5 6.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 21h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Hint</span>
+          <span id="hint-badge" class="badge-pill" style="background:#DF362A; color:#fff;">3</span>
+        </button>
+
+        <button id="btn-map" class="tool-btn" title="Level Map (L)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="4" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="14" y="4" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="3" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="14" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>Levels</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Journey / Level Progression Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Progression">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Progression</h2>
+          <p class="modal-sub" id="journey-rank-sub">Warm-Up · Level 1</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="journey-stats"></div>
+
+        <div class="rank-bar-wrap" id="rank-bar-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:6px;">
+            <span id="rank-current-label">Warm-Up</span>
+            <span id="rank-next-label" style="opacity:0.7;">Next: Casual</span>
+          </div>
+          <div class="progress-track" id="rank-track">
+            <div class="progress-fill" id="rank-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            Select Level
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Flow Connect</h2>
+          <p class="modal-sub" id="settings-sub">Level 1 · Warm-Up · 5×5</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Colorblind Dot Labels</span>
+            <input id="toggle-labels" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">Clear Board</button>
+          <button id="btn-modal-journey" class="action-btn action-btn-primary">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">
+          ← All Games
+        </a>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Drag dots to connect pairs &amp; fill 100% of the grid · Z undo · H hint · R clear
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Complete">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Level Complete!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Flow Connect installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes, Flow Colors & Chapters
+      // ============================================================
+      const THEMES = {
+        midnight: {
+          name: 'Midnight',
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          boardBg: '#171B2B',
+          border: 'rgba(148, 163, 214, 0.16)',
+          gridLine: 'rgba(148, 163, 214, 0.16)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#6B7599',
+          pillBg: '#2A3047',
+          pillText: '#B7C5F2',
+          accent: '#7DA4FF',
+          dotRing: '#131726',
+          cellTintAlpha: 0.16,
+        },
+        daylight: {
+          name: 'Daylight',
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          boardBg: '#FFFFFF',
+          border: 'rgba(30, 41, 66, 0.12)',
+          gridLine: 'rgba(30, 41, 66, 0.14)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          accent: '#3B56E0',
+          dotRing: '#FFFFFF',
+          cellTintAlpha: 0.14,
+        },
+        nordic: {
+          name: 'Nordic',
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          boardBg: '#12222B',
+          border: 'rgba(140, 210, 215, 0.16)',
+          gridLine: 'rgba(140, 210, 215, 0.15)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#5B848C',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+          accent: '#56D6CE',
+          dotRing: '#0E1B22',
+          cellTintAlpha: 0.17,
+        },
+        paper: {
+          name: 'Warm Paper',
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          boardBg: '#FFFBF3',
+          border: 'rgba(65, 50, 35, 0.13)',
+          gridLine: 'rgba(65, 50, 35, 0.14)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          accent: '#C85E33',
+          dotRing: '#FFFBF3',
+          cellTintAlpha: 0.14,
+        },
+        emerald: {
+          name: 'Emerald',
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          boardBg: '#101E18',
+          border: 'rgba(120, 224, 175, 0.16)',
+          gridLine: 'rgba(120, 224, 175, 0.15)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#56806D',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+          accent: '#5AE39E',
+          dotRing: '#0C1712',
+          cellTintAlpha: 0.17,
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          boardBg: '#201820',
+          border: 'rgba(235, 175, 195, 0.16)',
+          gridLine: 'rgba(235, 175, 195, 0.15)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#816775',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+          accent: '#F07DA6',
+          dotRing: '#191319',
+          cellTintAlpha: 0.17,
+        },
+      };
+
+      const FLOW_COLORS = [
+        { hex: '#FF4D5E', hi: '#FF9EAA', rgb: '255,77,94',   label: '1', text: '#FFFFFF' },
+        { hex: '#3B82F6', hi: '#93C5FD', rgb: '59,130,246',  label: '2', text: '#FFFFFF' },
+        { hex: '#FACC15', hi: '#FEF08A', rgb: '250,204,21',  label: '3', text: '#1C1604' },
+        { hex: '#10B981', hi: '#6EE7B7', rgb: '16,185,129',  label: '4', text: '#FFFFFF' },
+        { hex: '#A855F7', hi: '#D8B4FE', rgb: '168,85,247',  label: '5', text: '#FFFFFF' },
+        { hex: '#06B6D4', hi: '#67E8F9', rgb: '6,182,212',   label: '6', text: '#042029' },
+        { hex: '#F97316', hi: '#FDBA74', rgb: '249,115,22',  label: '7', text: '#FFFFFF' },
+        { hex: '#EC4899', hi: '#F9A8D4', rgb: '236,72,153',  label: '8', text: '#FFFFFF' },
+        { hex: '#84CC16', hi: '#BEF264', rgb: '132,204,22',  label: '9', text: '#122204' },
+      ];
+
+      const CHAPTERS = [
+        { name: 'Warm-Up',     min: 1,  max: 5   },
+        { name: 'Casual',      min: 6,  max: 15  },
+        { name: 'Classic',     min: 16, max: 30  },
+        { name: 'Challenging', min: 31, max: 50  },
+        { name: 'Master',      min: 51, max: 999 },
+      ];
+
+      function getLevelSpec(level) {
+        let size = 5, pairs = 4;
+        if (level <= 5)       { size = 5; pairs = level <= 2 ? 4 : 5; }
+        else if (level <= 15) { size = 6; pairs = level <= 10 ? 5 : 6; }
+        else if (level <= 30) { size = 7; pairs = level <= 22 ? 6 : 7; }
+        else if (level <= 50) { size = 8; pairs = level <= 40 ? 7 : 8; }
+        else                  { size = 9; pairs = level <= 54 ? 8 : 9; }
+
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const ch = CHAPTERS[i];
+          if (level >= ch.min && level <= ch.max) {
+            return {
+              chapter: ch.name,
+              chapterIndex: i,
+              nextChapter: CHAPTERS[i + 1] ? CHAPTERS[i + 1].name : null,
+              chapterMin: ch.min,
+              chapterMax: ch.max,
+              size,
+              pairs,
+            };
+          }
+        }
+        return { chapter: 'Master', chapterIndex: 4, nextChapter: null, chapterMin: 51, chapterMax: 999, size: 9, pairs: 9 };
+      }
+
+      // ============================================================
+      // 2. Web Audio Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!progress.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          pickup:  () => tone(420, 0.055, 'sine', 0.05, 0, 520),
+          step: (len) => tone(320 + Math.min(len, 14) * 28, 0.04, 'sine', 0.032, 0),
+          back:    () => tone(310, 0.04, 'sine', 0.03, 0, 260),
+          cut:     () => tone(240, 0.06, 'triangle', 0.045, 0, 175),
+          connect: () => {
+            tone(523.25, 0.11, 'sine', 0.08, 0);
+            tone(783.99, 0.15, 'sine', 0.08, 0.05);
+          },
+          hint: () => {
+            tone(587.33, 0.12, 'sine', 0.08, 0);
+            tone(880, 0.16, 'sine', 0.08, 0.06);
+          },
+          warn: () => {
+            tone(392, 0.10, 'triangle', 0.075, 0);
+            tone(349.23, 0.14, 'triangle', 0.075, 0.08);
+          },
+          undo: () => tone(350, 0.07, 'sine', 0.05, 0, 250),
+          win: () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+            tone(f, 0.30, 'triangle', 0.095, i * 0.075)
+          ),
+        };
+      })();
+
+      // ============================================================
+      // 3. Deterministic 100%-Fill Flow Connect Generator
+      //    (Backbite Randomized Hamiltonian Path + Precomputed DP Split)
+      // ============================================================
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateHamiltonianPath(N, rng) {
+        const total = N * N;
+        const path = new Int16Array(total);
+        const pos = new Int16Array(total);
+        let idx = 0;
+        for (let r = 0; r < N; r++) {
+          if (r % 2 === 0) {
+            for (let c = 0; c < N; c++) { const v = r * N + c; path[idx] = v; pos[v] = idx; idx++; }
+          } else {
+            for (let c = N - 1; c >= 0; c--) { const v = r * N + c; path[idx] = v; pos[v] = idx; idx++; }
+          }
+        }
+        const steps = N * N * 7;
+        for (let s = 0; s < steps; s++) {
+          if (rng() < 0.5) {
+            const end = path[total - 1], prev = path[total - 2];
+            const er = (end / N) | 0, ec = end % N;
+            const cands = [];
+            if (er > 0 && end - N !== prev) cands.push(end - N);
+            if (er < N - 1 && end + N !== prev) cands.push(end + N);
+            if (ec > 0 && end - 1 !== prev) cands.push(end - 1);
+            if (ec < N - 1 && end + 1 !== prev) cands.push(end + 1);
+            if (cands.length === 0) continue;
+            const nb = cands[(rng() * cands.length) | 0];
+            const p = pos[nb];
+            for (let i = p + 1, j = total - 1; i < j; i++, j--) {
+              const a = path[i], b = path[j];
+              path[i] = b; path[j] = a; pos[b] = i; pos[a] = j;
+            }
+          } else {
+            const start = path[0], next = path[1];
+            const sr = (start / N) | 0, sc = start % N;
+            const cands = [];
+            if (sr > 0 && start - N !== next) cands.push(start - N);
+            if (sr < N - 1 && start + N !== next) cands.push(start + N);
+            if (sc > 0 && start - 1 !== next) cands.push(start - 1);
+            if (sc < N - 1 && start + 1 !== next) cands.push(start + 1);
+            if (cands.length === 0) continue;
+            const nb = cands[(rng() * cands.length) | 0];
+            const p = pos[nb];
+            for (let i = 0, j = p - 1; i < j; i++, j--) {
+              const a = path[i], b = path[j];
+              path[i] = b; path[j] = a; pos[b] = i; pos[a] = j;
+            }
+          }
+        }
+        return Array.from(path);
+      }
+
+      function dpOptimalSplit(path, N, K) {
+        const total = path.length;
+        const minLen = 3;
+        const maxLen = Math.min(total - (K - 1) * minLen, Math.ceil((total / K) * 2.1) + 2);
+        const avgLen = total / K;
+        const rows = new Int8Array(total);
+        const cols = new Int8Array(total);
+        for (let i = 0; i < total; i++) { rows[i] = (path[i] / N) | 0; cols[i] = path[i] % N; }
+
+        const bendPref = new Int16Array(total + 1);
+        for (let i = 1; i < total - 1; i++) {
+          const isBend = (rows[i] - rows[i - 1]) !== (rows[i + 1] - rows[i]) ||
+                         (cols[i] - cols[i - 1]) !== (cols[i + 1] - cols[i]);
+          bendPref[i + 1] = bendPref[i] + (isBend ? 1 : 0);
+        }
+        bendPref[total] = bendPref[total - 1];
+
+        const stride = maxLen + 1;
+        const NEG = -1e9;
+        const segScoreTbl = new Float32Array(total * stride).fill(NEG);
+        const chordTbl = new Uint16Array(total * stride);
+
+        for (let s = 0; s <= total - minLen; s++) {
+          const lim = Math.min(maxLen, total - s);
+          let ch = 0;
+          for (let len = 2; len <= lim; len++) {
+            const idxNew = s + len - 1;
+            const rn = rows[idxNew], cn = cols[idxNew];
+            for (let a = s; a <= idxNew - 2; a++) {
+              if (Math.abs(rows[a] - rn) + Math.abs(cols[a] - cn) === 1) ch++;
+            }
+            if (len >= minLen) {
+              const dist = Math.abs(rows[s] - rn) + Math.abs(cols[s] - cn);
+              if (dist >= 2) {
+                const bends = Math.max(0, bendPref[idxNew] - bendPref[s + 1]);
+                const off = s * stride + len;
+                chordTbl[off] = ch;
+                segScoreTbl[off] = -ch * 18 + Math.min(bends, 5) * 2.5 + Math.min(dist, 5) * 1.2 - Math.abs(len - avgLen) * 0.8;
+              }
+            }
+          }
+        }
+
+        const dp = Array.from({ length: K + 1 }, () => new Float64Array(total + 1).fill(NEG));
+        const parent = Array.from({ length: K + 1 }, () => new Int16Array(total + 1).fill(-1));
+        dp[0][0] = 0;
+
+        for (let k = 1; k <= K; k++) {
+          const minI = k * minLen;
+          const maxI = total - (K - k) * minLen;
+          for (let i = minI; i <= maxI; i++) {
+            const sMin = Math.max((k - 1) * minLen, i - maxLen);
+            const sMax = i - minLen;
+            let bestVal = NEG, bestS = -1;
+            for (let s = sMin; s <= sMax; s++) {
+              const prev = dp[k - 1][s];
+              if (prev <= NEG / 2) continue;
+              const sc = segScoreTbl[s * stride + (i - s)];
+              if (sc <= NEG / 2) continue;
+              const val = prev + sc;
+              if (val > bestVal) { bestVal = val; bestS = s; }
+            }
+            dp[k][i] = bestVal;
+            parent[k][i] = bestS;
+          }
+        }
+
+        if (dp[K][total] <= NEG / 2) return null;
+        const segs = new Array(K);
+        let cur = total, totalChords = 0, totalBends = 0;
+        for (let k = K; k >= 1; k--) {
+          const s = parent[k][cur];
+          segs[k - 1] = path.slice(s, cur);
+          totalChords += chordTbl[s * stride + (cur - s)];
+          totalBends += Math.max(0, bendPref[cur - 1] - bendPref[s + 1]);
+          cur = s;
+        }
+        return { segs, score: dp[K][total], totalChords, totalBends };
+      }
+
+      function generateLevel(level) {
+        const spec = getLevelSpec(level);
+        const N = spec.size;
+        const K = spec.pairs;
+        const rng = mulberry32((level * 1597334677 + 7919) >>> 0);
+
+        let best = null;
+        const maxFastTries = N >= 8 ? 2 : 3;
+        for (let tries = 0; tries < 20; tries++) {
+          const path = generateHamiltonianPath(N, rng);
+          const res = dpOptimalSplit(path, N, K);
+          if (!res) continue;
+          if (!best || res.score > best.score) best = res;
+          if (best.totalChords === 0 && best.totalBends >= K) break;
+          if (tries + 1 >= maxFastTries && best) break;
+        }
+
+        const solution = best.segs;
+        const endpoints = solution.map((seg) => [seg[0], seg[seg.length - 1]]);
+        return { size: N, pairs: K, solution, endpoints };
+      }
+
+      // ============================================================
+      // 4. Persistence & Game State
+      // ============================================================
+      const STORAGE_PROG = 'flowconnect_progress_v1';
+      const STORAGE_GAME = 'flowconnect_active_v1';
+
+      const defaultProgress = {
+        highestUnlocked: 1,
+        currentLevel: 1,
+        starsByLevel: {},
+        bestMovesByLevel: {},
+        theme: 'midnight',
+        sound: true,
+        labels: false,
+      };
+
+      let progress = { ...defaultProgress };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_PROG) || 'null');
+        if (saved && typeof saved === 'object') {
+          progress = {
+            ...defaultProgress,
+            ...saved,
+            starsByLevel: saved.starsByLevel || {},
+            bestMovesByLevel: saved.bestMovesByLevel || {},
+          };
+        }
+      } catch (_) {}
+
+      function saveProgress() {
+        try { localStorage.setItem(STORAGE_PROG, JSON.stringify(progress)); } catch (_) {}
+      }
+
+      let game = null;
+      let timerId = null;
+      let pulses = []; // { colorIdx, cell, startTime }
+      let warnEmptyUntil = 0;
+      let rafId = null;
+
+      // Active pointer drag state
+      let drag = null; // { pointerId, colorIdx, moved, startedOnDot, hadPriorPath, snapshot }
+
+      function saveActiveGame() {
+        if (!game) return;
+        try {
+          localStorage.setItem(STORAGE_GAME, JSON.stringify({
+            level: game.level,
+            size: game.size,
+            pairs: game.pairs,
+            solution: game.solution,
+            endpoints: game.endpoints,
+            paths: game.paths,
+            hintedColors: game.hintedColors,
+            history: game.history.slice(-60),
+            moves: game.moves,
+            lastMovedColor: game.lastMovedColor,
+            hintsLeft: game.hintsLeft,
+            hintsUsed: game.hintsUsed,
+            elapsedSec: game.elapsedSec,
+            finished: game.finished,
+          }));
+        } catch (_) {}
+      }
+
+      function loadActiveGame() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_GAME) || 'null');
+          if (!raw || !Array.isArray(raw.paths) || !Array.isArray(raw.endpoints) || typeof raw.level !== 'number') return null;
+          if (raw.finished) return null;
+          return raw;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      // ============================================================
+      // 5. DOM References & Theme Application
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const metaThemeColor = document.getElementById('meta-theme-color');
+      const canvasFrame = document.getElementById('canvas-frame');
+      const canvas = document.getElementById('flow-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const chipFlows = document.getElementById('chip-flows');
+      const chipFill = document.getElementById('chip-fill');
+      const hudFlows = document.getElementById('hud-flows');
+      const hudFill = document.getElementById('hud-fill');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudStars = document.getElementById('hud-stars');
+      const hudTimer = document.getElementById('hud-timer');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+      const toastEl = document.getElementById('toast');
+
+      const btnSettings = document.getElementById('btn-settings');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnLevels = document.getElementById('btn-levels');
+      const btnUndo = document.getElementById('btn-undo');
+      const btnClear = document.getElementById('btn-clear');
+      const btnHint = document.getElementById('btn-hint');
+      const btnMap = document.getElementById('btn-map');
+      const hintBadge = document.getElementById('hint-badge');
+
+      const modalLevels = document.getElementById('modal-levels');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+
+      const toggleSound = document.getElementById('toggle-sound');
+      const toggleLabels = document.getElementById('toggle-labels');
+
+      let toastTimeout = null;
+      function showToast(msg) {
+        const t = THEMES[progress.theme] || THEMES.midnight;
+        toastEl.textContent = msg;
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = `1px solid ${t.border}`;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      function totalStars() {
+        return Object.values(progress.starsByLevel).reduce((a, b) => a + (b || 0), 0);
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function applyTheme() {
+        const t = THEMES[progress.theme] || THEMES.midnight;
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        metaThemeColor.setAttribute('content', t.bg);
+
+        btnSettings.style.color = t.icon;
+        btnPalette.style.color = t.icon;
+
+        [chipFlows, chipFill].forEach((ch) => {
+          ch.style.backgroundColor = t.surface;
+          ch.style.color = t.text;
+          ch.style.border = `1px solid ${t.border}`;
+        });
+
+        btnLevels.style.backgroundColor = t.pillBg;
+        btnLevels.style.color = t.pillText;
+        hudTimer.style.color = t.muted;
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+
+        canvasFrame.style.backgroundColor = t.boardBg;
+        canvasFrame.style.borderColor = t.border;
+
+        [btnUndo, btnClear, btnHint, btnMap].forEach((b) => {
+          b.style.backgroundColor = t.surface;
+          b.style.color = t.text;
+          b.style.borderColor = t.border;
+        });
+
+        ['levels-card', 'settings-card', 'palette-card', 'result-card'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.style.backgroundColor = t.surface;
+          el.style.color = t.text;
+          el.style.border = `1px solid ${t.border}`;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((r) => {
+          r.style.backgroundColor = t.surfaceAlt;
+        });
+        document.querySelectorAll('.close-btn').forEach((b) => {
+          b.style.backgroundColor = t.surfaceAlt;
+          b.style.color = t.text;
+        });
+        const btnModalRestart = document.getElementById('btn-modal-restart');
+        btnModalRestart.style.backgroundColor = t.surfaceAlt;
+        btnModalRestart.style.color = t.text;
+        const btnResSec = document.getElementById('btn-result-secondary');
+        btnResSec.style.backgroundColor = t.surfaceAlt;
+        btnResSec.style.color = t.text;
+
+        const rankWrap = document.getElementById('rank-bar-wrap');
+        rankWrap.style.backgroundColor = t.surfaceAlt;
+        document.getElementById('rank-track').style.backgroundColor = t.bg;
+
+        drawBoard();
+      }
+
+      // ============================================================
+      // 6. Board Helpers & State Inspection
+      // ============================================================
+      function isColorConnected(colorIdx) {
+        const p = game.paths[colorIdx];
+        if (!p || p.length < 2) return false;
+        const [a, b] = game.endpoints[colorIdx];
+        const first = p[0], last = p[p.length - 1];
+        return (first === a && last === b) || (first === b && last === a);
+      }
+
+      function getEndpointOwner(cell) {
+        for (let c = 0; c < game.pairs; c++) {
+          const [a, b] = game.endpoints[c];
+          if (a === cell || b === cell) return c;
+        }
+        return -1;
+      }
+
+      function getPathOwner(cell) {
+        for (let c = 0; c < game.pairs; c++) {
+          const idx = game.paths[c].indexOf(cell);
+          if (idx !== -1) return { colorIdx: c, pos: idx };
+        }
+        return null;
+      }
+
+      function computeBoardStats() {
+        const totalCells = game.size * game.size;
+        const occupied = new Uint8Array(totalCells);
+        let connected = 0;
+        for (let c = 0; c < game.pairs; c++) {
+          const p = game.paths[c];
+          const [a, b] = game.endpoints[c];
+          occupied[a] = 1;
+          occupied[b] = 1;
+          if (p.length >= 2) {
+            for (let i = 0; i < p.length; i++) occupied[p[i]] = 1;
+          }
+          if (isColorConnected(c)) connected++;
+        }
+        let filled = 0;
+        for (let i = 0; i < totalCells; i++) if (occupied[i]) filled++;
+        // Count non-endpoint empty cells too (a cell with only an endpoint dot is occupied only once a path passes or counts as endpoint;
+        // Wait: in Flow Connect, a dot cell is always covered once its flow connects; while unconnected, counting pipe cells + connected endpoints gives accurate 0% -> 100% progress!)
+        const pipeCovered = new Uint8Array(totalCells);
+        for (let c = 0; c < game.pairs; c++) {
+          const p = game.paths[c];
+          if (p.length >= 2) {
+            for (let i = 0; i < p.length; i++) pipeCovered[p[i]] = 1;
+          }
+        }
+        let coveredCount = 0;
+        for (let i = 0; i < totalCells; i++) if (pipeCovered[i]) coveredCount++;
+        const pct = Math.round((coveredCount / totalCells) * 100);
+        return { connected, coveredCount, totalCells, pct, pipeCovered };
+      }
+
+      function clonePaths(paths) {
+        return paths.map((p) => p.slice());
+      }
+
+      function pathsEqual(a, b) {
+        if (a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) {
+          if (a[i].length !== b[i].length) return false;
+          for (let j = 0; j < a[i].length; j++) if (a[i][j] !== b[i][j]) return false;
+        }
+        return true;
+      }
+
+      function updateHUD() {
+        if (!game) return;
+        const spec = getLevelSpec(game.level);
+        const st = computeBoardStats();
+
+        hudFlows.textContent = `${st.connected}/${game.pairs}`;
+        hudFill.textContent = `${st.pct}%`;
+        hudLevelLabel.textContent = `Lv ${game.level} · ${spec.chapter} · ${game.size}×${game.size}`;
+        hudStars.textContent = String(totalStars());
+        hudTimer.textContent = formatTime(game.elapsedSec);
+        progressFill.style.width = `${st.pct}%`;
+
+        btnUndo.disabled = game.history.length === 0 || game.finished;
+        btnHint.disabled = game.hintsLeft <= 0 || game.finished;
+        hintBadge.textContent = String(game.hintsLeft);
+        hintBadge.style.backgroundColor = game.hintsLeft > 0 ? '#DF362A' : '#525B7A';
+
+        document.getElementById('settings-sub').textContent = `Level ${game.level} · ${spec.chapter} · ${game.size}×${game.size} (${game.pairs} pairs)`;
+      }
+
+      // ============================================================
+      // 7. High-DPI Canvas Rendering
+      // ============================================================
+      let canvasSizeCss = 360;
+
+      function resizeCanvas() {
+        const rect = canvasFrame.getBoundingClientRect();
+        const side = Math.max(200, Math.floor(Math.min(rect.width, rect.height)));
+        canvasSizeCss = side;
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.width = Math.round(side * dpr);
+        canvas.height = Math.round(side * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawBoard();
+      }
+
+      function triggerPulse(colorIdx, cell) {
+        pulses.push({ colorIdx, cell, startTime: performance.now() });
+        ensureAnimLoop();
+      }
+
+      function ensureAnimLoop() {
+        if (rafId) return;
+        function tick(now) {
+          pulses = pulses.filter((p) => now - p.startTime < 460);
+          drawBoard(now);
+          if (pulses.length > 0 || now < warnEmptyUntil) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            rafId = null;
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function drawBoard(now = performance.now()) {
+        if (!game) return;
+        const t = THEMES[progress.theme] || THEMES.midnight;
+        const N = game.size;
+        const S = canvasSizeCss;
+        const cell = S / N;
+
+        ctx.clearRect(0, 0, S, S);
+        ctx.fillStyle = t.boardBg;
+        ctx.fillRect(0, 0, S, S);
+
+        // 1. Subtle tinted cell backgrounds for occupied pipe cells
+        for (let c = 0; c < game.pairs; c++) {
+          const p = game.paths[c];
+          if (p.length < 2) continue;
+          const col = FLOW_COLORS[c % FLOW_COLORS.length];
+          ctx.fillStyle = `rgba(${col.rgb}, ${t.cellTintAlpha})`;
+          for (let i = 0; i < p.length; i++) {
+            const r = (p[i] / N) | 0;
+            const cc = p[i] % N;
+            ctx.fillRect(cc * cell, r * cell, cell, cell);
+          }
+        }
+
+        // 2. Empty-cell warning pulse if all flows connected while empty cells remain
+        if (now < warnEmptyUntil) {
+          const st = computeBoardStats();
+          const pulseAlpha = 0.20 + 0.18 * Math.sin(((warnEmptyUntil - now) / 140) * Math.PI);
+          ctx.fillStyle = `rgba(255, 198, 26, ${pulseAlpha.toFixed(3)})`;
+          ctx.strokeStyle = 'rgba(255, 198, 26, 0.85)';
+          ctx.lineWidth = 2;
+          for (let idx = 0; idx < N * N; idx++) {
+            if (!st.pipeCovered[idx]) {
+              const r = (idx / N) | 0, cc = idx % N;
+              const pad = 4;
+              ctx.fillRect(cc * cell + pad, r * cell + pad, cell - pad * 2, cell - pad * 2);
+              ctx.strokeRect(cc * cell + pad, r * cell + pad, cell - pad * 2, cell - pad * 2);
+            }
+          }
+        }
+
+        // 3. Crisp grid lines
+        ctx.strokeStyle = t.gridLine;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 1; i < N; i++) {
+          const pos = Math.round(i * cell) + 0.5;
+          ctx.moveTo(pos, 0); ctx.lineTo(pos, S);
+          ctx.moveTo(0, pos); ctx.lineTo(S, pos);
+        }
+        ctx.stroke();
+
+        // 4. Glowing smooth rounded pipes
+        const pipeW = Math.max(8, cell * 0.34);
+        const sheenW = Math.max(2.5, pipeW * 0.30);
+
+        for (let c = 0; c < game.pairs; c++) {
+          const p = game.paths[c];
+          if (p.length < 2) continue;
+          const col = FLOW_COLORS[c % FLOW_COLORS.length];
+          const isActive = drag && drag.colorIdx === c;
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // Soft outer glow
+          ctx.strokeStyle = `rgba(${col.rgb}, ${isActive ? 0.36 : 0.24})`;
+          ctx.lineWidth = pipeW * 1.48;
+          ctx.beginPath();
+          for (let i = 0; i < p.length; i++) {
+            const x = (p[i] % N + 0.5) * cell;
+            const y = (((p[i] / N) | 0) + 0.5) * cell;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Main solid pipe
+          ctx.strokeStyle = col.hex;
+          ctx.lineWidth = pipeW;
+          ctx.stroke();
+
+          // Inner glossy highlight core
+          ctx.strokeStyle = col.hi;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = sheenW;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // 5. Connection ring pulses
+        for (let i = 0; i < pulses.length; i++) {
+          const pl = pulses[i];
+          const prog = Math.min(1, (now - pl.startTime) / 440);
+          const col = FLOW_COLORS[pl.colorIdx % FLOW_COLORS.length];
+          const x = (pl.cell % N + 0.5) * cell;
+          const y = (((pl.cell / N) | 0) + 0.5) * cell;
+          const radius = cell * (0.30 + prog * 0.38);
+          ctx.save();
+          ctx.strokeStyle = `rgba(${col.rgb}, ${(1 - prog) * 0.85})`;
+          ctx.lineWidth = Math.max(2, cell * 0.08 * (1 - prog * 0.6));
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6. Endpoint Dots
+        const dotR = cell * 0.32;
+        for (let c = 0; c < game.pairs; c++) {
+          const col = FLOW_COLORS[c % FLOW_COLORS.length];
+          const connected = isColorConnected(c);
+          const isHinted = game.hintedColors && game.hintedColors.includes(c);
+          const isActive = drag && drag.colorIdx === c;
+          const eps = game.endpoints[c];
+
+          for (let ei = 0; ei < 2; ei++) {
+            const idx = eps[ei];
+            const x = (idx % N + 0.5) * cell;
+            const y = (((idx / N) | 0) + 0.5) * cell;
+
+            ctx.save();
+            // Outer halo if active or connected
+            if (isActive || connected) {
+              ctx.fillStyle = `rgba(${col.rgb}, ${isActive ? 0.35 : 0.24})`;
+              ctx.beginPath();
+              ctx.arc(x, y, dotR * (isActive ? 1.38 : 1.24), 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Crisp dark/light separator ring
+            ctx.fillStyle = t.dotRing;
+            ctx.beginPath();
+            ctx.arc(x, y, dotR * 1.09, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Main colored dot
+            ctx.fillStyle = col.hex;
+            ctx.beginPath();
+            ctx.arc(x, y, dotR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Specular highlight dot
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+            ctx.beginPath();
+            ctx.arc(x - dotR * 0.28, y - dotR * 0.30, dotR * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hinted subtle inner ring or Colorblind label
+            if (progress.labels) {
+              ctx.fillStyle = col.text;
+              ctx.font = `800 ${Math.max(10, Math.round(dotR * 1.05))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(col.label, x, y + 0.5);
+            } else if (isHinted) {
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+              ctx.lineWidth = Math.max(1.5, cell * 0.045);
+              ctx.beginPath();
+              ctx.arc(x, y, dotR * 0.52, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+      }
+
+      // ============================================================
+      // 8. Smooth Pointer/Touch Pipe Drawing Logic
+      // ============================================================
+      function cellFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return -1;
+        const N = game.size;
+        const col = Math.min(N - 1, Math.max(0, Math.floor((x / rect.width) * N)));
+        const row = Math.min(N - 1, Math.max(0, Math.floor((y / rect.height) * N)));
+        return row * N + col;
+      }
+
+      function tryStepInto(colorIdx, nextCell) {
+        const N = game.size;
+        const path = game.paths[colorIdx];
+        if (!path || path.length === 0) return false;
+        const curCell = path[path.length - 1];
+        if (curCell === nextCell) return false;
+
+        const r1 = (curCell / N) | 0, c1 = curCell % N;
+        const r2 = (nextCell / N) | 0, c2 = nextCell % N;
+        const dist = Math.abs(r1 - r2) + Math.abs(c1 - c2);
+        if (dist !== 1) return false;
+
+        // 1. Backtracking onto our own existing path -> trim!
+        const selfIdx = path.indexOf(nextCell);
+        if (selfIdx !== -1) {
+          path.length = selfIdx + 1;
+          AudioFX.back();
+          return true;
+        }
+
+        // 2. If already connected at the other endpoint, don't extend past it
+        const [epA, epB] = game.endpoints[colorIdx];
+        if (path.length >= 2 && (curCell === epA || curCell === epB)) {
+          return false;
+        }
+
+        // 3. Cannot enter a DIFFERENT color's endpoint dot
+        const epOwner = getEndpointOwner(nextCell);
+        if (epOwner !== -1 && epOwner !== colorIdx) return false;
+
+        // 4. If entering another color's pipe, cleanly cut that other pipe before nextCell
+        const other = getPathOwner(nextCell);
+        if (other && other.colorIdx !== colorIdx) {
+          const otherPath = game.paths[other.colorIdx];
+          if (other.pos <= 1) {
+            game.paths[other.colorIdx] = [];
+          } else {
+            otherPath.length = other.pos;
+          }
+          // Remove from hinted list if cut
+          const hi = game.hintedColors.indexOf(other.colorIdx);
+          if (hi !== -1) game.hintedColors.splice(hi, 1);
+          AudioFX.cut();
+        }
+
+        // 5. Advance pipe!
+        path.push(nextCell);
+        if (epOwner === colorIdx) {
+          AudioFX.connect();
+          triggerPulse(colorIdx, epA);
+          triggerPulse(colorIdx, epB);
+        } else {
+          AudioFX.step(path.length);
+        }
+        return true;
+      }
+
+      function advanceTowardsCell(colorIdx, targetCell) {
+        const N = game.size;
+        let safety = 0;
+        let changed = false;
+        while (safety++ < N * 2) {
+          const path = game.paths[colorIdx];
+          if (!path || path.length === 0) break;
+          const cur = path[path.length - 1];
+          if (cur === targetCell) break;
+
+          const cr = (cur / N) | 0, cc = cur % N;
+          const tr = (targetCell / N) | 0, tc = targetCell % N;
+          const dr = tr - cr, dc = tc - cc;
+          const dist = Math.abs(dr) + Math.abs(dc);
+
+          if (dist === 1) {
+            if (tryStepInto(colorIdx, targetCell)) changed = true;
+            break;
+          }
+
+          // Smooth corner/fast-swipe stepping: pick the valid orthogonal intermediate step!
+          const candidates = [];
+          if (Math.abs(dr) >= Math.abs(dc)) {
+            if (dr !== 0) candidates.push((cr + Math.sign(dr)) * N + cc);
+            if (dc !== 0) candidates.push(cr * N + (cc + Math.sign(dc)));
+          } else {
+            if (dc !== 0) candidates.push(cr * N + (cc + Math.sign(dc)));
+            if (dr !== 0) candidates.push((cr + Math.sign(dr)) * N + cc);
+          }
+
+          let stepped = false;
+          for (let i = 0; i < candidates.length; i++) {
+            const cand = candidates[i];
+            const epOwner = getEndpointOwner(cand);
+            if (epOwner !== -1 && epOwner !== colorIdx) continue;
+            if (tryStepInto(colorIdx, cand)) {
+              stepped = true;
+              changed = true;
+              break;
+            }
+          }
+          if (!stepped) break;
+        }
+        return changed;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!game || game.finished || anyModalOpen()) return;
+        const cell = cellFromEvent(e);
+        if (cell === -1) return;
+
+        const epOwner = getEndpointOwner(cell);
+        const pathOwner = getPathOwner(cell);
+
+        let colorIdx = -1;
+        let startedOnDot = false;
+        let hadPriorPath = false;
+        const snapshot = clonePaths(game.paths);
+
+        if (epOwner !== -1) {
+          colorIdx = epOwner;
+          startedOnDot = true;
+          hadPriorPath = game.paths[colorIdx].length > 1;
+          game.paths[colorIdx] = [cell];
+          const hi = game.hintedColors.indexOf(colorIdx);
+          if (hi !== -1) game.hintedColors.splice(hi, 1);
+        } else if (pathOwner) {
+          colorIdx = pathOwner.colorIdx;
+          game.paths[colorIdx].length = pathOwner.pos + 1;
+          const hi = game.hintedColors.indexOf(colorIdx);
+          if (hi !== -1) game.hintedColors.splice(hi, 1);
+        } else {
+          return;
+        }
+
+        canvas.setPointerCapture(e.pointerId);
+        drag = {
+          pointerId: e.pointerId,
+          colorIdx,
+          moved: false,
+          startedOnDot,
+          hadPriorPath,
+          snapshot,
+        };
+        AudioFX.pickup();
+        drawBoard();
+        updateHUD();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        const cell = cellFromEvent(e);
+        if (cell === -1) return;
+
+        if (advanceTowardsCell(drag.colorIdx, cell)) {
+          drag.moved = true;
+          drawBoard();
+          updateHUD();
+        }
+      });
+
+      function finishDrag(e) {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        const d = drag;
+        drag = null;
+
+        // Tapping a dot without dragging clears its pipe cleanly
+        if (d.startedOnDot && !d.moved) {
+          game.paths[d.colorIdx] = [];
+        } else if (game.paths[d.colorIdx].length <= 1) {
+          game.paths[d.colorIdx] = [];
+        }
+
+        const changed = !pathsEqual(d.snapshot, game.paths);
+        if (changed) {
+          game.history.push(d.snapshot);
+          if (game.lastMovedColor !== d.colorIdx) {
+            game.moves++;
+            game.lastMovedColor = d.colorIdx;
+          }
+          saveActiveGame();
+          checkBoardCompletion();
+        }
+
+        drawBoard();
+        updateHUD();
+      }
+
+      canvas.addEventListener('pointerup', finishDrag);
+      canvas.addEventListener('pointercancel', finishDrag);
+
+      // ============================================================
+      // 9. Completion Check, Hint, Undo, Clear & Level Lifecycle
+      // ============================================================
+      function checkBoardCompletion() {
+        if (!game || game.finished) return;
+        const st = computeBoardStats();
+        if (st.connected === game.pairs) {
+          if (st.coveredCount === st.totalCells) {
+            onLevelComplete();
+          } else {
+            AudioFX.warn();
+            warnEmptyUntil = performance.now() + 1900;
+            ensureAnimLoop();
+            const left = st.totalCells - st.coveredCount;
+            showToast(`All flows connected — fill ${left} empty ${left === 1 ? 'cell' : 'cells'}!`);
+          }
+        }
+      }
+
+      function undoMove() {
+        if (!game || game.finished || game.history.length === 0) return;
+        game.paths = game.history.pop();
+        game.lastMovedColor = -1;
+        AudioFX.undo();
+        drawBoard();
+        updateHUD();
+        saveActiveGame();
+      }
+
+      function clearBoard() {
+        if (!game) return;
+        const hasAny = game.paths.some((p) => p.length > 0);
+        if (hasAny) game.history.push(clonePaths(game.paths));
+        game.paths = Array.from({ length: game.pairs }, () => []);
+        game.hintedColors = [];
+        game.lastMovedColor = -1;
+        AudioFX.undo();
+        drawBoard();
+        updateHUD();
+        saveActiveGame();
+      }
+
+      function isPathMatchingSolution(colorIdx) {
+        const cur = game.paths[colorIdx];
+        const sol = game.solution[colorIdx];
+        if (!cur || cur.length !== sol.length) return false;
+        let fwd = true, rev = true;
+        for (let i = 0; i < sol.length; i++) {
+          if (cur[i] !== sol[i]) fwd = false;
+          if (cur[i] !== sol[sol.length - 1 - i]) rev = false;
+        }
+        return fwd || rev;
+      }
+
+      function useHint() {
+        if (!game || game.finished || game.hintsLeft <= 0) return;
+        // Prefer an unconnected color; if all connected (with empty cells left), pick one not matching solution!
+        let target = -1;
+        for (let c = 0; c < game.pairs; c++) {
+          if (!isColorConnected(c)) { target = c; break; }
+        }
+        if (target === -1) {
+          for (let c = 0; c < game.pairs; c++) {
+            if (!isPathMatchingSolution(c)) { target = c; break; }
+          }
+        }
+        if (target === -1) return;
+
+        game.history.push(clonePaths(game.paths));
+        const sol = game.solution[target].slice();
+        const solSet = new Set(sol);
+
+        // Clear any other user path that collides with this solved path
+        for (let c = 0; c < game.pairs; c++) {
+          if (c === target) continue;
+          const p = game.paths[c];
+          if (p.some((cell) => solSet.has(cell))) {
+            game.paths[c] = [];
+            const hi = game.hintedColors.indexOf(c);
+            if (hi !== -1) game.hintedColors.splice(hi, 1);
+          }
+        }
+
+        game.paths[target] = sol;
+        if (!game.hintedColors.includes(target)) game.hintedColors.push(target);
+        game.hintsLeft--;
+        game.hintsUsed++;
+        game.lastMovedColor = -1;
+
+        AudioFX.hint();
+        triggerPulse(target, sol[0]);
+        triggerPulse(target, sol[sol.length - 1]);
+        drawBoard();
+        updateHUD();
+        saveActiveGame();
+        checkBoardCompletion();
+      }
+
+      function calcStars() {
+        if (!game) return 1;
+        const opt = game.pairs;
+        if (game.hintsUsed === 0 && game.moves <= opt + 2) return 3;
+        if (game.hintsUsed <= 1 && game.moves <= opt * 2 + 4) return 2;
+        return 1;
+      }
+
+      function onLevelComplete() {
+        game.finished = true;
+        stopTimer();
+        AudioFX.win();
+
+        const stars = calcStars();
+        const lvl = game.level;
+        const prevStars = progress.starsByLevel[lvl] || 0;
+        if (stars > prevStars) progress.starsByLevel[lvl] = stars;
+
+        const prevBest = progress.bestMovesByLevel[lvl];
+        if (!prevBest || game.moves < prevBest) progress.bestMovesByLevel[lvl] = game.moves;
+
+        if (lvl >= progress.highestUnlocked) {
+          progress.highestUnlocked = lvl + 1;
+        }
+        progress.currentLevel = lvl + 1;
+        saveProgress();
+        saveActiveGame();
+        updateHUD();
+
+        setTimeout(() => showResultModal(stars), 420);
+      }
+
+      function startLevel(level) {
+        stopTimer();
+        drag = null;
+        pulses = [];
+        warnEmptyUntil = 0;
+        const gen = generateLevel(level);
+        game = {
+          level,
+          size: gen.size,
+          pairs: gen.pairs,
+          solution: gen.solution,
+          endpoints: gen.endpoints,
+          paths: Array.from({ length: gen.pairs }, () => []),
+          hintedColors: [],
+          history: [],
+          moves: 0,
+          lastMovedColor: -1,
+          hintsLeft: 3,
+          hintsUsed: 0,
+          elapsedSec: 0,
+          finished: false,
+        };
+        progress.currentLevel = level;
+        saveProgress();
+        saveActiveGame();
+        resizeCanvas();
+        updateHUD();
+        startTimer();
+      }
+
+      function startTimer() {
+        stopTimer();
+        timerId = setInterval(() => {
+          if (!game || game.finished) return;
+          if (document.hidden || anyModalOpen()) return;
+          game.elapsedSec++;
+          hudTimer.textContent = formatTime(game.elapsedSec);
+          if (game.elapsedSec % 10 === 0) saveActiveGame();
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+      }
+
+      // ============================================================
+      // 10. Modals (Level Map, Settings, Themes, Result)
+      // ============================================================
+      function anyModalOpen() {
+        return [modalLevels, modalSettings, modalPalette, modalResult].some((m) => m.classList.contains('open'));
+      }
+
+      function closeAllModals() {
+        [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => m.classList.remove('open'));
+      }
+
+      function openLevelsModal() {
+        closeAllModals();
+        const t = THEMES[progress.theme] || THEMES.midnight;
+        const spec = getLevelSpec(progress.highestUnlocked);
+
+        document.getElementById('journey-rank-sub').textContent = `${spec.chapter} · Unlocked up to Level ${progress.highestUnlocked}`;
+        document.getElementById('rank-current-label').textContent = `${spec.chapter} (${spec.size}×${spec.size})`;
+        document.getElementById('rank-next-label').textContent = spec.nextChapter
+          ? `Next: ${spec.nextChapter} (Lv ${spec.chapterMax + 1})`
+          : 'Top Chapter Reached!';
+
+        const span = Math.max(1, spec.chapterMax - spec.chapterMin + 1);
+        const rankPct = spec.nextChapter
+          ? Math.min(100, Math.round(((progress.highestUnlocked - spec.chapterMin) / span) * 100))
+          : 100;
+        document.getElementById('rank-fill').style.width = `${rankPct}%`;
+
+        const completedCount = Object.keys(progress.starsByLevel).length;
+        document.getElementById('journey-stats').innerHTML = [
+          { val: `${completedCount}`, lbl: 'Cleared' },
+          { val: `★ ${totalStars()}`, lbl: 'Stars' },
+          { val: `Lv ${progress.highestUnlocked}`, lbl: 'Highest' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+
+        const totalShown = Math.max(60, Math.ceil((progress.highestUnlocked + 10) / 5) * 5);
+        const gridEl = document.getElementById('levels-grid');
+        gridEl.innerHTML = '';
+
+        for (let l = 1; l <= totalShown; l++) {
+          const unlocked = l <= progress.highestUnlocked;
+          const stars = progress.starsByLevel[l] || 0;
+          const isCurrent = game && game.level === l;
+
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'lvl-tile';
+          tile.disabled = !unlocked;
+          tile.style.backgroundColor = isCurrent ? '#5A6AF0' : t.surfaceAlt;
+          tile.style.color = isCurrent ? '#FFFFFF' : t.text;
+          tile.style.borderColor = isCurrent ? '#8A98FF' : t.border;
+
+          const starStr = stars > 0
+            ? `<span style="color:#FFC61A;">${'★'.repeat(stars)}</span><span style="opacity:0.25;">${'★'.repeat(3 - stars)}</span>`
+            : `<span style="opacity:0.22;">★★★</span>`;
+
+          tile.innerHTML = `<span>${l}</span><span class="lvl-stars">${unlocked ? starStr : '🔒'}</span>`;
+          if (unlocked) {
+            tile.addEventListener('click', () => {
+              closeAllModals();
+              startLevel(l);
+            });
+          }
+          gridEl.appendChild(tile);
+        }
+
+        modalLevels.classList.add('open');
+      }
+
+      function openSettingsModal() {
+        closeAllModals();
+        toggleSound.checked = !!progress.sound;
+        toggleLabels.checked = !!progress.labels;
+        modalSettings.classList.add('open');
+      }
+
+      function openPaletteModal() {
+        closeAllModals();
+        const curT = THEMES[progress.theme] || THEMES.midnight;
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, th]) => {
+          const active = progress.theme === key;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = curT.surfaceAlt;
+          btn.style.color = curT.text;
+          btn.style.border = active ? '2px solid #5A6AF0' : `1px solid ${curT.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${th.bg}; color:${th.accent}; border:1px solid ${th.border};">●</span>
+            <span>${th.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            progress.theme = key;
+            saveProgress();
+            applyTheme();
+            openPaletteModal();
+          });
+          grid.appendChild(btn);
+        });
+        modalPalette.classList.add('open');
+      }
+
+      function showResultModal(stars) {
+        const t = THEMES[progress.theme] || THEMES.midnight;
+        const spec = getLevelSpec(game.level);
+        document.getElementById('result-stars').innerHTML =
+          `<span style="color:#FFC61A;">${'★'.repeat(stars)}</span><span style="opacity:0.22;">${'★'.repeat(3 - stars)}</span>`;
+
+        document.getElementById('result-title').textContent = `Level ${game.level} Cleared!`;
+        document.getElementById('result-sub').textContent =
+          stars === 3 ? `${spec.chapter} · Perfect 100% flow!`
+          : stars === 2 ? `${spec.chapter} · Smooth connection!`
+          : `${spec.chapter} · Grid completed!`;
+
+        document.getElementById('result-stats').innerHTML = [
+          { val: `${game.moves}`, lbl: 'Moves' },
+          { val: `${game.pairs}`, lbl: 'Par' },
+          { val: formatTime(game.elapsedSec), lbl: 'Time' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+
+        modalResult.classList.add('open');
+      }
+
+      // ============================================================
+      // 11. Event Listeners & Bootstrap
+      // ============================================================
+      btnSettings.addEventListener('click', openSettingsModal);
+      btnPalette.addEventListener('click', openPaletteModal);
+      btnLevels.addEventListener('click', openLevelsModal);
+      btnMap.addEventListener('click', openLevelsModal);
+      btnUndo.addEventListener('click', undoMove);
+      btnClear.addEventListener('click', clearBoard);
+      btnHint.addEventListener('click', useHint);
+
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeAllModals();
+        clearBoard();
+      });
+      document.getElementById('btn-modal-journey').addEventListener('click', openLevelsModal);
+
+      document.getElementById('btn-result-secondary').addEventListener('click', () => {
+        closeAllModals();
+        startLevel(game.level);
+      });
+      document.getElementById('btn-result-primary').addEventListener('click', () => {
+        closeAllModals();
+        startLevel(game.level + 1);
+      });
+
+      [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => {
+          if (e.target === m) closeAllModals();
+        });
+      });
+
+      toggleSound.addEventListener('change', () => {
+        progress.sound = toggleSound.checked;
+        saveProgress();
+      });
+      toggleLabels.addEventListener('change', () => {
+        progress.labels = toggleLabels.checked;
+        saveProgress();
+        drawBoard();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (anyModalOpen()) closeAllModals();
+          return;
+        }
+        if (anyModalOpen()) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z') undoMove();
+        else if (k === 'r') clearBoard();
+        else if (k === 'h') useHint();
+        else if (k === 'l') openLevelsModal();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Boot
+      applyTheme();
+      const restored = loadActiveGame();
+      if (restored) {
+        game = restored;
+        resizeCanvas();
+        updateHUD();
+        startTimer();
+      } else {
+        startLevel(progress.currentLevel || 1);
+      }
+    })();
+  </script>
+</body>
+</html>

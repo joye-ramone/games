@@ -3,18 +3,80 @@
     "id": "arrow-maze",
     "title": "Arrow Maze",
     "subtitle": "Tap Away Puzzle",
+    "category": "Spatial",
     "description": "Untangle dense interlocking arrow mazes by tapping unblocked paths to clear the board.",
     "path": "./arrow-maze/",
     "icon": "./arrow-maze/icons/icon-192.png",
-    "tags": ["Puzzle", "Offline PWA", "Up to 90 Arrows"]
+    "tags": ["Spatial", "Up to 90 Arrows", "Offline PWA"]
+  },
+  {
+    "id": "water-sort",
+    "title": "Water Sort",
+    "subtitle": "Color Tube Puzzle",
+    "category": "Spatial",
+    "description": "Pour matching color layers between tubes until every bottle holds one solid color.",
+    "path": "./water-sort/",
+    "icon": "./water-sort/icons/icon-192.png",
+    "tags": ["Spatial", "Progression", "Offline PWA"]
+  },
+  {
+    "id": "flow-connect",
+    "title": "Flow Connect",
+    "subtitle": "Pipe Path Puzzle",
+    "category": "Spatial",
+    "description": "Connect matching colored dots without crossing pipes while filling 100% of the grid.",
+    "path": "./flow-connect/",
+    "icon": "./flow-connect/icons/icon-192.png",
+    "tags": ["Spatial", "5×5 to 9×9", "Offline PWA"]
   },
   {
     "id": "sudoku",
     "title": "Sudoku",
     "subtitle": "Progressive Levels",
+    "category": "Logic",
     "description": "Classic 9×9 Sudoku with 5 rank chapters, star ratings, pencil notes, hints, and auto-save.",
     "path": "./sudoku/",
     "icon": "./sudoku/icons/icon-192.png",
     "tags": ["Logic", "Progression", "Offline PWA"]
+  },
+  {
+    "id": "queens",
+    "title": "Queens",
+    "subtitle": "Star Battle Logic",
+    "category": "Logic",
+    "description": "Place one crown per row, column, and colored region with no two crowns touching.",
+    "path": "./queens/",
+    "icon": "./queens/icons/icon-192.png",
+    "tags": ["Logic", "Unique Solution", "Offline PWA"]
+  },
+  {
+    "id": "nonogram",
+    "title": "Nonogram",
+    "subtitle": "Picross Grid Logic",
+    "category": "Logic",
+    "description": "Use row and column run-length clues to uncover patterns with pure line logic.",
+    "path": "./nonogram/",
+    "icon": "./nonogram/icons/icon-192.png",
+    "tags": ["Logic", "5×5 to 10×10", "Offline PWA"]
+  },
+  {
+    "id": "2048",
+    "title": "2048",
+    "subtitle": "Tile Merge Milestones",
+    "category": "Arcade",
+    "description": "Swipe to slide and merge matching numbers toward 2048 and beyond with undo and 4×4 / 5×5 modes.",
+    "path": "./2048/",
+    "icon": "./2048/icons/icon-192.png",
+    "tags": ["Arcade", "Milestones", "Offline PWA"]
+  },
+  {
+    "id": "block-fit",
+    "title": "Block Fit",
+    "subtitle": "8×8 Line Clearer",
+    "category": "Arcade",
+    "description": "Drag polyomino blocks onto an 8×8 board to clear full rows and columns for combo streaks.",
+    "path": "./block-fit/",
+    "icon": "./block-fit/icons/icon-192.png",
+    "tags": ["Arcade", "Combos & Ranks", "Offline PWA"]
   }
 ]

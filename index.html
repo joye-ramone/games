@@ -25,9 +25,9 @@
     }
 
     .page {
-      max-width: 820px;
+      max-width: 900px;
       margin: 0 auto;
-      padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(40px + env(safe-area-inset-bottom, 0px));
+      padding: calc(24px + env(safe-area-inset-top, 0px)) 18px calc(40px + env(safe-area-inset-bottom, 0px));
     }
 
     .header {
@@ -36,8 +36,8 @@
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 28px;
-      padding-bottom: 18px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
       border-bottom: 1px solid rgba(148, 163, 214, 0.14);
     }
 
@@ -86,17 +86,46 @@
     .install-btn:active { transform: scale(0.96); }
     .hidden { display: none !important; }
 
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 18px;
+      scrollbar-width: none;
+    }
+    .filter-strip::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 214, 0.16);
+      background: #202438;
+      color: #9DA8C9;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .filter-pill.active {
+      background: #5A6AF0;
+      border-color: #5A6AF0;
+      color: #FFFFFF;
+    }
+
     .games-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 15px;
     }
 
     .game-card {
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      padding: 18px;
+      gap: 13px;
+      padding: 17px;
       border-radius: 20px;
       background: #202438;
       border: 1px solid rgba(148, 163, 214, 0.15);
@@ -118,9 +147,9 @@
     }
 
     .card-icon {
-      width: 60px;
-      height: 60px;
-      border-radius: 15px;
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
       flex-shrink: 0;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
     }
@@ -140,8 +169,8 @@
 
     .card-desc {
       margin: 0;
-      font-size: 14px;
-      line-height: 1.5;
+      font-size: 13.5px;
+      line-height: 1.48;
       color: #C3CCE6;
     }
 
@@ -157,13 +186,13 @@
     .tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
 
     .tag {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 4px 9px;
+      padding: 4px 8px;
       border-radius: 999px;
       background: #2B314A;
       color: #A8B7E8;
@@ -173,7 +202,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 7px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
       background: #FFC61A;
       color: #151724;
@@ -183,7 +212,7 @@
     }
 
     .tip {
-      margin-top: 28px;
+      margin-top: 26px;
       padding: 14px 16px;
       border-radius: 14px;
       background: rgba(43, 49, 74, 0.55);
@@ -202,7 +231,7 @@
         <img src="./icons/icon-192.png" alt="Games icon" />
         <div>
           <h1>Games</h1>
-          <p>Lightweight offline-ready web games</p>
+          <p id="hub-subtitle">8 lightweight offline-ready web games</p>
         </div>
       </div>
       <button id="btn-install" class="install-btn hidden">
@@ -213,10 +242,17 @@
       </button>
     </header>
 
+    <nav class="filter-strip" id="filter-strip" aria-label="Game categories">
+      <button class="filter-pill active" data-cat="All">All</button>
+      <button class="filter-pill" data-cat="Spatial">Spatial</button>
+      <button class="filter-pill" data-cat="Logic">Logic</button>
+      <button class="filter-pill" data-cat="Arcade">Arcade</button>
+    </nav>
+
     <main>
       <div id="games-grid" class="games-grid"></div>
       <div class="tip">
-        <strong>Tip:</strong> Open any game and tap <strong>Install App</strong> (or Chrome's <strong>⋮ → Add to Home screen / Install app</strong>) to create a standalone fullscreen shortcut with its own icon.
+        <strong>Tip:</strong> Open any game and tap <strong>Install</strong> (or Chrome's <strong>⋮ → Add to Home screen / Install app</strong>) to create a standalone fullscreen shortcut with its own icon.
       </div>
     </main>
   </div>
@@ -254,25 +290,97 @@
         id: 'arrow-maze',
         title: 'Arrow Maze',
         subtitle: 'Tap Away Puzzle',
+        category: 'Spatial',
         description: 'Untangle dense interlocking arrow mazes by tapping unblocked paths to clear the board.',
         path: './arrow-maze/',
         icon: './arrow-maze/icons/icon-192.png',
-        tags: ['Puzzle', 'Offline PWA', 'Up to 90 Arrows'],
+        tags: ['Spatial', 'Up to 90 Arrows', 'Offline PWA'],
+      },
+      {
+        id: 'water-sort',
+        title: 'Water Sort',
+        subtitle: 'Color Tube Puzzle',
+        category: 'Spatial',
+        description: 'Pour matching color layers between tubes until every bottle holds one solid color.',
+        path: './water-sort/',
+        icon: './water-sort/icons/icon-192.png',
+        tags: ['Spatial', 'Progression', 'Offline PWA'],
+      },
+      {
+        id: 'flow-connect',
+        title: 'Flow Connect',
+        subtitle: 'Pipe Path Puzzle',
+        category: 'Spatial',
+        description: 'Connect matching colored dots without crossing pipes while filling 100% of the grid.',
+        path: './flow-connect/',
+        icon: './flow-connect/icons/icon-192.png',
+        tags: ['Spatial', '5×5 to 9×9', 'Offline PWA'],
       },
       {
         id: 'sudoku',
         title: 'Sudoku',
         subtitle: 'Progressive Levels',
+        category: 'Logic',
         description: 'Classic 9×9 Sudoku with 5 rank chapters, star ratings, pencil notes, hints, and auto-save.',
         path: './sudoku/',
         icon: './sudoku/icons/icon-192.png',
         tags: ['Logic', 'Progression', 'Offline PWA'],
       },
+      {
+        id: 'queens',
+        title: 'Queens',
+        subtitle: 'Star Battle Logic',
+        category: 'Logic',
+        description: 'Place one crown per row, column, and colored region with no two crowns touching.',
+        path: './queens/',
+        icon: './queens/icons/icon-192.png',
+        tags: ['Logic', 'Unique Solution', 'Offline PWA'],
+      },
+      {
+        id: 'nonogram',
+        title: 'Nonogram',
+        subtitle: 'Picross Grid Logic',
+        category: 'Logic',
+        description: 'Use row and column run-length clues to uncover patterns with pure line logic.',
+        path: './nonogram/',
+        icon: './nonogram/icons/icon-192.png',
+        tags: ['Logic', '5×5 to 10×10', 'Offline PWA'],
+      },
+      {
+        id: '2048',
+        title: '2048',
+        subtitle: 'Tile Merge Milestones',
+        category: 'Arcade',
+        description: 'Swipe to slide and merge matching numbers toward 2048 and beyond with undo and 4×4 / 5×5 modes.',
+        path: './2048/',
+        icon: './2048/icons/icon-192.png',
+        tags: ['Arcade', 'Milestones', 'Offline PWA'],
+      },
+      {
+        id: 'block-fit',
+        title: 'Block Fit',
+        subtitle: '8×8 Line Clearer',
+        category: 'Arcade',
+        description: 'Drag polyomino blocks onto an 8×8 board to clear full rows and columns for combo streaks.',
+        path: './block-fit/',
+        icon: './block-fit/icons/icon-192.png',
+        tags: ['Arcade', 'Combos & Ranks', 'Offline PWA'],
+      },
     ];
 
-    function renderGames(games) {
+    let allGames = FALLBACK_GAMES;
+    let activeCategory = 'All';
+
+    function renderGames() {
       const grid = document.getElementById('games-grid');
-      grid.innerHTML = games.map((g) => `
+      const filtered = activeCategory === 'All'
+        ? allGames
+        : allGames.filter((g) => g.category === activeCategory);
+
+      document.getElementById('hub-subtitle').textContent =
+        `${allGames.length} lightweight offline-ready web games`;
+
+      grid.innerHTML = filtered.map((g) => `
         <a class="game-card" href="${g.path}">
           <div class="card-top">
             <img class="card-icon" src="${g.icon}" alt="${g.title}" />
@@ -284,7 +392,7 @@
           <p class="card-desc">${g.description || ''}</p>
           <div class="card-footer">
             <div class="tags">
-              ${(g.tags || []).map((t) => `<span class="tag">${t}</span>`).join('')}
+              ${(g.tags || []).slice(0, 2).map((t) => `<span class="tag">${t}</span>`).join('')}
             </div>
             <span class="play-pill">Play →</span>
           </div>
@@ -292,10 +400,21 @@
       `).join('');
     }
 
+    document.querySelectorAll('.filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.cat;
+        document.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
+        renderGames();
+      });
+    });
+
     fetch('./games.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : FALLBACK_GAMES))
-      .then(renderGames)
-      .catch(() => renderGames(FALLBACK_GAMES));
+      .then((list) => {
+        if (Array.isArray(list) && list.length > 0) allGames = list;
+        renderGames();
+      })
+      .catch(() => renderGames());
   </script>
 </body>
 </html>

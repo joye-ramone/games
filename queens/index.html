@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Queens — Logic Crown Puzzle</title>
+  <meta name="description" content="Offline-ready Queens logic puzzle with guaranteed unique solutions, level progression, auto-X marking, hints, and color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Queens" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 12px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .top-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+
+    .queens-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+    .queens-counter.conflict {
+      background: rgba(255, 90, 82, 0.22) !important;
+      color: #FF6B64 !important;
+      animation: conflictPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes conflictPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .star-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #FFC61A 100%);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main Queens Board */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .board-frame {
+      width: min(100%, 432px, 58vh);
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #101320;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
+      display: grid;
+      touch-action: none;
+      position: relative;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .q-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      cursor: pointer;
+      outline: none;
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    .q-cell:focus-visible::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 4px;
+      border: 2px solid #FFC61A;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .q-cell .cell-mark {
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .q-cell .crown-svg {
+      width: 66%;
+      height: 66%;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.36));
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .q-cell.pop .crown-svg {
+      animation: crownPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes crownPop {
+      0% { transform: scale(0.45) rotate(-8deg); }
+      65% { transform: scale(1.16) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .q-cell .x-svg {
+      width: 34%;
+      height: 34%;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .q-cell.auto-x .x-svg {
+      opacity: 0.56;
+    }
+    .q-cell.manual-x .x-svg {
+      opacity: 0.92;
+    }
+
+    .q-cell.conflict::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 74, 68, 0.42);
+      box-shadow: inset 0 0 0 2.5px #FF4A44;
+      pointer-events: none;
+      animation: cellConflictPulse 0.85s ease-in-out infinite;
+      z-index: 2;
+    }
+    .q-cell.conflict .cell-mark {
+      position: relative;
+      z-index: 3;
+    }
+    @keyframes cellConflictPulse {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
+    }
+
+    .q-cell.hint-flash::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 198, 26, 0.36);
+      box-shadow: inset 0 0 0 2.5px #FFC61A;
+      pointer-events: none;
+      animation: hintFlash 0.9s ease forwards;
+      z-index: 2;
+    }
+    @keyframes hintFlash {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .q-cell.win-wave .crown-svg {
+      animation: winBounce 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes winBounce {
+      0% { transform: scale(1) translateY(0); }
+      45% { transform: scale(1.24) translateY(-4px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    .rules-hint {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.72;
+      text-align: center;
+      line-height: 1.35;
+      max-width: 410px;
+      padding: 0 6px;
+    }
+
+    /* Controls Footer */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 4px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 6px;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .lvl-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: transform 0.12s ease;
+    }
+    .lvl-tile:active:not(:disabled) { transform: scale(0.93); }
+    .lvl-tile:disabled { opacity: 0.32; cursor: not-allowed; }
+    .lvl-stars { font-size: 10px; letter-spacing: 1px; line-height: 1; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .result-stars {
+      font-size: 32px;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+      line-height: 1;
+    }
+    .rank-bar-wrap {
+      padding: 12px;
+      border-radius: 14px;
+    }
+
+    @media (max-height: 660px) {
+      .hud-header { padding: 8px 14px 2px; gap: 6px; }
+      .board-wrap { padding: 4px 12px; gap: 6px; }
+      .rules-hint { font-size: 11px; }
+      .controls-area { padding: 2px 14px 10px; }
+      .tool-btn { padding: 8px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+        </button>
+
+        <div id="queens-counter" class="queens-counter" aria-live="polite" title="Queens placed">
+          <svg width="18" height="16" viewBox="0 0 24 20" fill="none">
+            <path d="M2.5 16.5L1 5l6 4.5L12 2l5 7.5L23 5l-1.5 11.5h-19Z" fill="#FFC61A" stroke="#D48E0A" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <span id="hud-queens-text">0 / 5</span>
+        </div>
+
+        <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+            <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+            <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+            <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-levels" class="level-pill" title="View level progression">
+          <span id="hud-level-label">Lv 1 · Warm-Up</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span class="star-pill" title="Current streak">
+            <span style="color:#FF8B3D;">🔥</span>
+            <span id="hud-streak">0</span>
+          </span>
+          <span class="star-pill" title="Total stars earned">
+            <span style="color:#FFC61A;">★</span>
+            <span id="hud-stars">0</span>
+          </span>
+          <span id="hud-timer">00:00</span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Queens progress">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main Queens Grid -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Queens as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+      <div id="queens-board" class="board-frame" role="grid" aria-label="Queens Board"></div>
+      <div id="rules-hint" class="rules-hint">
+        1 Queen per row, column &amp; region · Queens cannot touch, even diagonally · Drag to paint ×
+      </div>
+    </main>
+
+    <!-- Controls Footer -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-undo" class="tool-btn" title="Undo (Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="btn-clear" class="tool-btn" title="Clear board (C)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Clear</span>
+        </button>
+
+        <button id="btn-autox" class="tool-btn" aria-pressed="true" title="Toggle Auto-× (A)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span>Auto-×</span>
+          <span id="autox-badge" class="badge-pill">ON</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" title="Hint (H)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3a6.5 6.5 0 0 0-3.5 12v2a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5v-2A6.5 6.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 21h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Hint</span>
+          <span id="hint-badge" class="badge-pill" style="background:#DF362A; color:#fff;">3</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Progression / Level Map Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Map">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Level Map</h2>
+          <p class="modal-sub" id="journey-rank-sub">Warm-Up · 5×5 · Level 1</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="journey-stats"></div>
+
+        <div class="rank-bar-wrap" id="rank-bar-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:6px;">
+            <span id="rank-current-label">Warm-Up (5×5)</span>
+            <span id="rank-next-label" style="opacity:0.7;">Next: Casual (6×6)</span>
+          </div>
+          <div class="progress-track" id="rank-track">
+            <div class="progress-fill" id="rank-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            Select Level
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Queens</h2>
+          <p class="modal-sub" id="settings-sub">Level 1 · Warm-Up (5×5)</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Auto-× Around Queens</span>
+            <input id="toggle-autox" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn">Restart Level</button>
+          <button id="btn-modal-journey" class="action-btn action-btn-primary">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden">
+          Install App to Home Screen
+        </button>
+
+        <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">
+          ← All Games
+        </a>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Tap: Empty → × → ♛ · Drag: paint × · Keys: Z undo · A auto-× · H hint
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Complete">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Level Complete!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Queens installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes & Progression Chapters
+      // ============================================================
+      const REGION_PALETTES = {
+        dark: [
+          '#55478A', // Lavender indigo
+          '#8E5056', // Dusty coral
+          '#2D6F6C', // Deep sage teal
+          '#856B34', // Warm ochre
+          '#375E8C', // Steel sky
+          '#4F7343', // Moss olive
+          '#7D4B77', // Plum mauve
+          '#8C5B3C', // Terracotta
+          '#4C5E7E', // Slate periwinkle
+        ],
+        light: [
+          '#CFC0F7', // Lilac
+          '#F7C5AA', // Apricot
+          '#A7E2D7', // Mint
+          '#F5E199', // Butter
+          '#B4D6FA', // Sky blue
+          '#C4E6A8', // Pistachio
+          '#F2BCD6', // Blossom pink
+          '#E7CEAF', // Warm sand
+          '#C6D0F2', // Periwinkle
+        ],
+      };
+
+      const THEMES = {
+        midnight: {
+          name: 'Midnight',
+          isLight: false,
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          border: 'rgba(148, 163, 214, 0.16)',
+          regionBorder: '#0E101B',
+          innerLine: 'rgba(255, 255, 255, 0.14)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#6B7599',
+          pillBg: '#2A3047',
+          pillText: '#B7C5F2',
+          accent: '#5A6AF0',
+          xColor: 'rgba(255, 255, 255, 0.78)',
+        },
+        daylight: {
+          name: 'Daylight',
+          isLight: true,
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          border: 'rgba(30, 41, 66, 0.12)',
+          regionBorder: '#1E2538',
+          innerLine: 'rgba(20, 28, 48, 0.18)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          accent: '#3B56E0',
+          xColor: 'rgba(24, 32, 54, 0.65)',
+        },
+        nordic: {
+          name: 'Nordic',
+          isLight: false,
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          border: 'rgba(140, 210, 215, 0.16)',
+          regionBorder: '#091217',
+          innerLine: 'rgba(255, 255, 255, 0.14)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#5B848C',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+          accent: '#2AA6A0',
+          xColor: 'rgba(235, 252, 250, 0.78)',
+        },
+        paper: {
+          name: 'Warm Paper',
+          isLight: true,
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          border: 'rgba(65, 50, 35, 0.13)',
+          regionBorder: '#2D231A',
+          innerLine: 'rgba(45, 35, 26, 0.18)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          accent: '#C85E33',
+          xColor: 'rgba(43, 34, 25, 0.66)',
+        },
+        emerald: {
+          name: 'Emerald',
+          isLight: false,
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          border: 'rgba(120, 224, 175, 0.16)',
+          regionBorder: '#08100C',
+          innerLine: 'rgba(255, 255, 255, 0.14)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#56806D',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+          accent: '#28A973',
+          xColor: 'rgba(232, 255, 244, 0.78)',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          isLight: false,
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          border: 'rgba(235, 175, 195, 0.16)',
+          regionBorder: '#120C12',
+          innerLine: 'rgba(255, 255, 255, 0.14)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#816775',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+          accent: '#D95D89',
+          xColor: 'rgba(255, 238, 245, 0.78)',
+        },
+      };
+
+      const CHAPTERS = [
+        { name: 'Warm-Up',     min: 1,  max: 5,   size: 5, par3: 35,  par2: 75  },
+        { name: 'Casual',      min: 6,  max: 15,  size: 6, par3: 55,  par2: 115 },
+        { name: 'Classic',     min: 16, max: 30,  size: 7, par3: 85,  par2: 175 },
+        { name: 'Challenging', min: 31, max: 50,  size: 8, par3: 130, par2: 260 },
+        { name: 'Master',      min: 51, max: 999, size: 9, par3: 190, par2: 380 },
+      ];
+
+      function getLevelSpec(level) {
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const ch = CHAPTERS[i];
+          if (level >= ch.min && level <= ch.max) {
+            return {
+              chapter: ch.name,
+              chapterIndex: i,
+              nextChapter: CHAPTERS[i + 1] ? CHAPTERS[i + 1].name : null,
+              nextSize: CHAPTERS[i + 1] ? CHAPTERS[i + 1].size : null,
+              chapterMin: ch.min,
+              chapterMax: ch.max,
+              size: ch.size,
+              par3: ch.par3,
+              par2: ch.par2,
+            };
+          }
+        }
+        return { chapter: 'Master', chapterIndex: 4, nextChapter: null, nextSize: null, chapterMin: 51, chapterMax: 999, size: 9, par3: 190, par2: 380 };
+      }
+
+      // ============================================================
+      // 2. Deterministic Unique-Solution Queens Generator
+      // ============================================================
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function shuffleInPlace(arr, rng) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function generateQueenPlacement(N, rng) {
+        const cols = new Int8Array(N);
+        cols.fill(-1);
+        const order = Array.from({ length: N }, (_, i) => i);
+
+        function dfs(r, colMask) {
+          if (r === N) return true;
+          const choices = shuffleInPlace(order.slice(), rng);
+          for (let i = 0; i < N; i++) {
+            const c = choices[i];
+            if (colMask & (1 << c)) continue;
+            if (r > 0 && Math.abs(c - cols[r - 1]) <= 1) continue;
+            cols[r] = c;
+            if (dfs(r + 1, colMask | (1 << c))) return true;
+          }
+          cols[r] = -1;
+          return false;
+        }
+        dfs(0, 0);
+        return Array.from(cols);
+      }
+
+      function growRegions(N, queenCols, rng, allowSingletons) {
+        const grid = Array.from({ length: N }, () => new Int8Array(N).fill(-1));
+        const sizes = new Int16Array(N);
+        const weights = new Float64Array(N);
+        const frontiers = Array.from({ length: N }, () => []);
+
+        // Varied compact-to-organic weight spread creates natural entry points & fast uniqueness
+        const perm = shuffleInPlace(Array.from({ length: N }, (_, i) => i), rng);
+        for (let i = 0; i < N; i++) {
+          const id = perm[i];
+          if (i < 2) weights[id] = 0.08 + rng() * 0.14;
+          else if (i < Math.ceil(N * 0.55)) weights[id] = 0.30 + rng() * 0.40;
+          else weights[id] = 1.2 + rng() * 2.2;
+        }
+
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        function addNeighbors(id, r, c) {
+          for (let d = 0; d < 4; d++) {
+            const nr = r + dirs[d][0];
+            const nc = c + dirs[d][1];
+            if (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] === -1) {
+              frontiers[id].push((nr << 4) | nc);
+            }
+          }
+        }
+
+        for (let r = 0; r < N; r++) {
+          const c = queenCols[r];
+          grid[r][c] = r;
+          sizes[r] = 1;
+        }
+        for (let r = 0; r < N; r++) {
+          addNeighbors(r, r, queenCols[r]);
+        }
+
+        let remaining = N * N - N;
+        while (remaining > 0) {
+          let totalW = 0;
+          const active = [];
+          for (let id = 0; id < N; id++) {
+            const f = frontiers[id];
+            let write = 0;
+            for (let k = 0; k < f.length; k++) {
+              const code = f[k];
+              if (grid[code >> 4][code & 15] === -1) f[write++] = code;
+            }
+            f.length = write;
+            if (write > 0) {
+              let w = weights[id];
+              if (!allowSingletons && sizes[id] === 1) w *= 4.0;
+              active.push([id, w]);
+              totalW += w;
+            }
+          }
+          if (active.length === 0) break;
+
+          let pick = rng() * totalW;
+          let chosenId = active[active.length - 1][0];
+          for (let i = 0; i < active.length; i++) {
+            pick -= active[i][1];
+            if (pick <= 0) {
+              chosenId = active[i][0];
+              break;
+            }
+          }
+
+          const f = frontiers[chosenId];
+          let idx = Math.floor(rng() * f.length);
+          if (f.length > 1 && rng() < 0.55) {
+            let bestScore = -1;
+            for (let k = 0; k < Math.min(f.length, 6); k++) {
+              const sampleIdx = Math.floor(rng() * f.length);
+              const code = f[sampleIdx];
+              const rr = code >> 4, cc = code & 15;
+              let adj = 0;
+              if (rr > 0 && grid[rr - 1][cc] === chosenId) adj++;
+              if (rr + 1 < N && grid[rr + 1][cc] === chosenId) adj++;
+              if (cc > 0 && grid[rr][cc - 1] === chosenId) adj++;
+              if (cc + 1 < N && grid[rr][cc + 1] === chosenId) adj++;
+              if (adj > bestScore) { bestScore = adj; idx = sampleIdx; }
+            }
+          }
+
+          const chosenCode = f[idx];
+          f[idx] = f[f.length - 1];
+          f.pop();
+
+          const cr = chosenCode >> 4;
+          const cc = chosenCode & 15;
+          if (grid[cr][cc] !== -1) continue;
+
+          grid[cr][cc] = chosenId;
+          sizes[chosenId]++;
+          remaining--;
+          addNeighbors(chosenId, cr, cc);
+        }
+
+        const colorMap = shuffleInPlace(Array.from({ length: N }, (_, i) => i), rng);
+        const out = Array.from({ length: N }, (_, r) =>
+          Array.from({ length: N }, (_, c) => colorMap[grid[r][c]])
+        );
+        return { regionGrid: out, sizes };
+      }
+
+      function buildRegionCellLists(N, regionGrid) {
+        const lists = Array.from({ length: N }, () => []);
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            lists[regionGrid[r][c]].push((r << 4) | c);
+          }
+        }
+        return lists;
+      }
+
+      function countQueenSolutions(N, regionGrid, limit = 2) {
+        const regCells = buildRegionCellLists(N, regionGrid);
+        const placedCol = new Int8Array(N).fill(-10);
+        let count = 0;
+
+        function dfs(depth, rowMask, colMask, regMask) {
+          if (depth === N) {
+            count++;
+            return;
+          }
+          let bestReg = -1;
+          let bestCount = 999;
+          for (let reg = 0; reg < N; reg++) {
+            if (regMask & (1 << reg)) continue;
+            const cells = regCells[reg];
+            let avail = 0;
+            for (let i = 0; i < cells.length; i++) {
+              const code = cells[i];
+              const r = code >> 4;
+              const c = code & 15;
+              if ((rowMask & (1 << r)) || (colMask & (1 << c))) continue;
+              if (r > 0 && Math.abs(placedCol[r - 1] - c) <= 1) continue;
+              if (r + 1 < N && Math.abs(placedCol[r + 1] - c) <= 1) continue;
+              avail++;
+            }
+            if (avail === 0) return;
+            if (avail < bestCount) {
+              bestCount = avail;
+              bestReg = reg;
+              if (avail === 1) break;
+            }
+          }
+
+          const cells = regCells[bestReg];
+          const nextRegMask = regMask | (1 << bestReg);
+          for (let i = 0; i < cells.length; i++) {
+            const code = cells[i];
+            const r = code >> 4;
+            const c = code & 15;
+            if ((rowMask & (1 << r)) || (colMask & (1 << c))) continue;
+            if (r > 0 && Math.abs(placedCol[r - 1] - c) <= 1) continue;
+            if (r + 1 < N && Math.abs(placedCol[r + 1] - c) <= 1) continue;
+            placedCol[r] = c;
+            dfs(depth + 1, rowMask | (1 << r), colMask | (1 << c), nextRegMask);
+            placedCol[r] = -10;
+            if (count >= limit) return;
+          }
+        }
+
+        dfs(0, 0, 0, 0);
+        return count;
+      }
+
+      function findAlternateQueenSolution(N, regionGrid, targetCols) {
+        const regCells = buildRegionCellLists(N, regionGrid);
+        const placedCol = new Int8Array(N).fill(-10);
+        let found = null;
+
+        function dfs(depth, rowMask, colMask, regMask, differs) {
+          if (depth === N) {
+            if (differs) found = Array.from(placedCol);
+            return;
+          }
+          let bestReg = -1;
+          let bestCount = 999;
+          for (let reg = 0; reg < N; reg++) {
+            if (regMask & (1 << reg)) continue;
+            const cells = regCells[reg];
+            let avail = 0;
+            for (let i = 0; i < cells.length; i++) {
+              const code = cells[i];
+              const r = code >> 4;
+              const c = code & 15;
+              if ((rowMask & (1 << r)) || (colMask & (1 << c))) continue;
+              if (r > 0 && Math.abs(placedCol[r - 1] - c) <= 1) continue;
+              if (r + 1 < N && Math.abs(placedCol[r + 1] - c) <= 1) continue;
+              avail++;
+            }
+            if (avail === 0) return;
+            if (avail < bestCount) {
+              bestCount = avail;
+              bestReg = reg;
+              if (avail === 1) break;
+            }
+          }
+
+          const cells = regCells[bestReg];
+          const nextRegMask = regMask | (1 << bestReg);
+          for (let i = 0; i < cells.length; i++) {
+            const code = cells[i];
+            const r = code >> 4;
+            const c = code & 15;
+            if ((rowMask & (1 << r)) || (colMask & (1 << c))) continue;
+            if (r > 0 && Math.abs(placedCol[r - 1] - c) <= 1) continue;
+            if (r + 1 < N && Math.abs(placedCol[r + 1] - c) <= 1) continue;
+            placedCol[r] = c;
+            dfs(depth + 1, rowMask | (1 << r), colMask | (1 << c), nextRegMask, differs || c !== targetCols[r]);
+            placedCol[r] = -10;
+            if (found) return;
+          }
+        }
+
+        dfs(0, 0, 0, 0, false);
+        return found;
+      }
+
+      function isRegionConnectedWithout(N, grid, regId, skipR, skipC) {
+        let total = 0;
+        let startR = -1, startC = -1;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (r === skipR && c === skipC) continue;
+            if (grid[r][c] === regId) {
+              total++;
+              if (startR === -1) { startR = r; startC = c; }
+            }
+          }
+        }
+        if (total === 0) return false;
+        const vis = new Uint8Array(N * N);
+        const qR = [startR];
+        const qC = [startC];
+        vis[startR * N + startC] = 1;
+        let seen = 1;
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (qR.length) {
+          const r = qR.pop();
+          const c = qC.pop();
+          for (let d = 0; d < 4; d++) {
+            const nr = r + dirs[d][0];
+            const nc = c + dirs[d][1];
+            if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+            if (nr === skipR && nc === skipC) continue;
+            const idx = nr * N + nc;
+            if (!vis[idx] && grid[nr][nc] === regId) {
+              vis[idx] = 1;
+              seen++;
+              qR.push(nr);
+              qC.push(nc);
+            }
+          }
+        }
+        return seen === total;
+      }
+
+      function generateQueensPuzzle(level) {
+        const spec = getLevelSpec(level);
+        const N = spec.size;
+        const rng = mulberry32((level * 2654435761 + 0x517CC1B7) >>> 0);
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        for (let restart = 0; restart < 40; restart++) {
+          const queenCols = generateQueenPlacement(N, rng);
+          const { regionGrid } = growRegions(N, queenCols, rng, restart > 4 || N <= 5);
+
+          // Map each region ID to its solution queen coordinates for compact-transfer scoring
+          const regQueenR = new Int8Array(N);
+          const regQueenC = new Int8Array(N);
+          const regSizes = new Int16Array(N);
+          for (let r = 0; r < N; r++) {
+            const qc = queenCols[r];
+            const rid = regionGrid[r][qc];
+            regQueenR[rid] = r;
+            regQueenC[rid] = qc;
+            for (let c = 0; c < N; c++) regSizes[regionGrid[r][c]]++;
+          }
+
+          const flippedCell = new Uint8Array(N * N);
+
+          for (let step = 0; step < 26; step++) {
+            const alt = findAlternateQueenSolution(N, regionGrid, queenCols);
+            if (!alt) {
+              return {
+                level,
+                N,
+                spec,
+                solutionCols: queenCols,
+                regionGrid,
+              };
+            }
+
+            const diffRows = [];
+            for (let r = 0; r < N; r++) {
+              if (alt[r] !== queenCols[r]) diffRows.push(r);
+            }
+            shuffleInPlace(diffRows, rng);
+
+            let bestMove = null;
+            let bestScore = -999;
+
+            for (let i = 0; i < diffRows.length; i++) {
+              const r = diffRows[i];
+              const c = alt[r];
+              const cellIdx = r * N + c;
+              const oldReg = regionGrid[r][c];
+              if (regSizes[oldReg] <= 1) continue;
+
+              const neighborRegs = [];
+              for (let d = 0; d < 4; d++) {
+                const nr = r + dirs[d][0];
+                const nc = c + dirs[d][1];
+                if (nr >= 0 && nr < N && nc >= 0 && nc < N) {
+                  const nReg = regionGrid[nr][nc];
+                  if (nReg !== oldReg && !neighborRegs.includes(nReg)) {
+                    neighborRegs.push(nReg);
+                  }
+                }
+              }
+              if (neighborRegs.length === 0) continue;
+              if (!isRegionConnectedWithout(N, regionGrid, oldReg, r, c)) continue;
+
+              for (let j = 0; j < neighborRegs.length; j++) {
+                const nReg = neighborRegs[j];
+                // Prefer: unflipped cells, keeping oldReg >= 2, and giving cell to a region whose queen already attacks (r, c)
+                let score = 0;
+                if (!flippedCell[cellIdx]) score += 40;
+                if (regSizes[oldReg] >= 3) score += 12;
+                else if (regSizes[oldReg] === 2) score += 4;
+                if (regQueenR[nReg] === r || regQueenC[nReg] === c) score += 18;
+                else if (Math.abs(regQueenR[nReg] - r) <= 1 && Math.abs(regQueenC[nReg] - c) <= 1) score += 15;
+                // Slightly prefer giving to larger regions so small regions stay tight!
+                score += Math.min(10, regSizes[nReg]);
+                score += rng() * 3;
+                if (score > bestScore) {
+                  bestScore = score;
+                  bestMove = { r, c, oldReg, newReg: nReg, cellIdx };
+                }
+              }
+            }
+
+            if (!bestMove) break;
+            regionGrid[bestMove.r][bestMove.c] = bestMove.newReg;
+            regSizes[bestMove.oldReg]--;
+            regSizes[bestMove.newReg]++;
+            flippedCell[bestMove.cellIdx] = 1;
+          }
+        }
+
+        // Guaranteed unique fallback (should never be hit)
+        const queenCols = generateQueenPlacement(N, rng);
+        const fallbackGrid = Array.from({ length: N }, (_, r) =>
+          Array.from({ length: N }, () => r)
+        );
+        return {
+          level,
+          N,
+          spec,
+          solutionCols: queenCols,
+          regionGrid: fallbackGrid,
+        };
+      }
+
+      // ============================================================
+      // 3. Synthesized Web Audio FX
+      // ============================================================
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.sound) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      const SFX = {
+        markX: () => playTone(380, 0.045, 'triangle', 0.045),
+        clearCell: () => playTone(290, 0.05, 'sine', 0.04),
+        queen: () => {
+          playTone(523.25, 0.08, 'triangle', 0.075, 0);
+          playTone(659.25, 0.11, 'sine', 0.075, 0.045);
+        },
+        conflict: () => {
+          playTone(210, 0.14, 'sawtooth', 0.055, 0);
+          playTone(170, 0.18, 'sawtooth', 0.05, 0.08);
+        },
+        hint: () => {
+          playTone(660, 0.09, 'sine', 0.07, 0);
+          playTone(880, 0.14, 'triangle', 0.07, 0.06);
+        },
+        win: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+            playTone(f, 0.24, 'triangle', 0.085, i * 0.085)
+          );
+        },
+      };
+
+      // ============================================================
+      // 4. Persistent State & Save/Load
+      // ============================================================
+      const STORAGE_KEY = 'queens_pwa_state_v1';
+      const MAX_HINTS = 3;
+
+      const state = {
+        theme: 'midnight',
+        sound: true,
+        autoCross: true,
+        currentLevel: 1,
+        unlockedLevel: 1,
+        starsByLevel: {},
+        bestTimes: {},
+        streak: 0,
+        bestStreak: 0,
+        solvedCount: 0,
+
+        // Active puzzle runtime
+        puzzle: null,
+        // Cell values: 0 = empty, 1 = manual X, 2 = Queen, 3 = auto X
+        board: [],
+        undoStack: [],
+        hintsLeft: MAX_HINTS,
+        hintsUsed: 0,
+        elapsedSec: 0,
+        won: false,
+        conflicts: new Set(),
+      };
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (data.theme && THEMES[data.theme]) state.theme = data.theme;
+          if (typeof data.sound === 'boolean') state.sound = data.sound;
+          if (typeof data.autoCross === 'boolean') state.autoCross = data.autoCross;
+          if (Number.isInteger(data.currentLevel) && data.currentLevel >= 1) state.currentLevel = data.currentLevel;
+          if (Number.isInteger(data.unlockedLevel) && data.unlockedLevel >= 1) state.unlockedLevel = data.unlockedLevel;
+          if (data.starsByLevel && typeof data.starsByLevel === 'object') state.starsByLevel = data.starsByLevel;
+          if (data.bestTimes && typeof data.bestTimes === 'object') state.bestTimes = data.bestTimes;
+          if (Number.isInteger(data.streak)) state.streak = data.streak;
+          if (Number.isInteger(data.bestStreak)) state.bestStreak = data.bestStreak;
+          if (Number.isInteger(data.solvedCount)) state.solvedCount = data.solvedCount;
+          return data.active || null;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveProgress() {
+        try {
+          const payload = {
+            theme: state.theme,
+            sound: state.sound,
+            autoCross: state.autoCross,
+            currentLevel: state.currentLevel,
+            unlockedLevel: state.unlockedLevel,
+            starsByLevel: state.starsByLevel,
+            bestTimes: state.bestTimes,
+            streak: state.streak,
+            bestStreak: state.bestStreak,
+            solvedCount: state.solvedCount,
+            active: state.puzzle && !state.won ? {
+              level: state.puzzle.level,
+              board: state.board,
+              elapsedSec: state.elapsedSec,
+              hintsLeft: state.hintsLeft,
+              hintsUsed: state.hintsUsed,
+            } : null,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch {}
+      }
+
+      function totalStars() {
+        return Object.values(state.starsByLevel).reduce((sum, s) => sum + (Number(s) || 0), 0);
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      // ============================================================
+      // 5. DOM References & Toast / Modals
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const boardEl = document.getElementById('queens-board');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudStars = document.getElementById('hud-stars');
+      const hudStreak = document.getElementById('hud-streak');
+      const hudTimer = document.getElementById('hud-timer');
+      const hudQueensText = document.getElementById('hud-queens-text');
+      const queensCounterEl = document.getElementById('queens-counter');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+      const toastEl = document.getElementById('toast');
+
+      const btnSettings = document.getElementById('btn-settings');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnLevels = document.getElementById('btn-levels');
+      const btnUndo = document.getElementById('btn-undo');
+      const btnClear = document.getElementById('btn-clear');
+      const btnAutoX = document.getElementById('btn-autox');
+      const autoXBadge = document.getElementById('autox-badge');
+      const btnHint = document.getElementById('btn-hint');
+      const hintBadge = document.getElementById('hint-badge');
+
+      const modalLevels = document.getElementById('modal-levels');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+
+      const toggleSound = document.getElementById('toggle-sound');
+      const toggleAutoX = document.getElementById('toggle-autox');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+      }
+
+      function openModal(modal) {
+        closeAllModals();
+        modal.classList.add('open');
+      }
+
+      function closeAllModals() {
+        modalLevels.classList.remove('open');
+        modalSettings.classList.remove('open');
+        modalPalette.classList.remove('open');
+        modalResult.classList.remove('open');
+      }
+
+      [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => {
+          if (e.target === m) closeAllModals();
+        });
+      });
+
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      // ============================================================
+      // 6. Game Logic: Conflicts, Auto-X, Undo, Hint, Win
+      // ============================================================
+      function cloneBoard(b) {
+        return b.map((row) => row.slice());
+      }
+
+      function pushUndo() {
+        state.undoStack.push(cloneBoard(state.board));
+        if (state.undoStack.length > 80) state.undoStack.shift();
+        updateToolsUI();
+      }
+
+      function isAttackedByQueen(r, c, queens, regionGrid) {
+        const reg = regionGrid[r][c];
+        for (let i = 0; i < queens.length; i++) {
+          const [qr, qc] = queens[i];
+          if (qr === r && qc === c) continue;
+          if (qr === r || qc === c || regionGrid[qr][qc] === reg) return true;
+          if (Math.abs(qr - r) <= 1 && Math.abs(qc - c) <= 1) return true;
+        }
+        return false;
+      }
+
+      function recomputeAutoCross() {
+        const N = state.puzzle.N;
+        const reg = state.puzzle.regionGrid;
+        const queens = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (state.board[r][c] === 2) queens.push([r, c]);
+          }
+        }
+        // Clear old auto-X (3) that are no longer attacked, and add new auto-X if enabled
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const v = state.board[r][c];
+            if (v === 3) {
+              if (!state.autoCross || !isAttackedByQueen(r, c, queens, reg)) {
+                state.board[r][c] = 0;
+              }
+            } else if (v === 0 && state.autoCross) {
+              if (isAttackedByQueen(r, c, queens, reg)) {
+                state.board[r][c] = 3;
+              }
+            }
+          }
+        }
+      }
+
+      function evaluateBoard() {
+        const N = state.puzzle.N;
+        const reg = state.puzzle.regionGrid;
+        const queens = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (state.board[r][c] === 2) queens.push([r, c]);
+          }
+        }
+
+        const conflicts = new Set();
+        for (let i = 0; i < queens.length; i++) {
+          for (let j = i + 1; j < queens.length; j++) {
+            const [r1, c1] = queens[i];
+            const [r2, c2] = queens[j];
+            const sameRow = r1 === r2;
+            const sameCol = c1 === c2;
+            const sameReg = reg[r1][c1] === reg[r2][c2];
+            const touches = Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1;
+            if (sameRow || sameCol || sameReg || touches) {
+              conflicts.add(r1 * N + c1);
+              conflicts.add(r2 * N + c2);
+            }
+          }
+        }
+        state.conflicts = conflicts;
+        return { queenCount: queens.length, conflictCount: conflicts.size };
+      }
+
+      function checkWin(queenCount, conflictCount) {
+        if (state.won) return;
+        const N = state.puzzle.N;
+        if (queenCount === N && conflictCount === 0) {
+          state.won = true;
+          SFX.win();
+
+          // Compute stars (3★ fast & 0 hints; 2★ decent or 1 hint; 1★ otherwise)
+          const spec = state.puzzle.spec;
+          let stars = 1;
+          if (state.hintsUsed === 0 && state.elapsedSec <= spec.par3) stars = 3;
+          else if (state.hintsUsed <= 1 && state.elapsedSec <= spec.par2) stars = 2;
+          else if (state.hintsUsed === 0) stars = 2;
+
+          const lv = state.puzzle.level;
+          const prevStars = state.starsByLevel[lv] || 0;
+          if (stars > prevStars) state.starsByLevel[lv] = stars;
+          if (!state.bestTimes[lv] || state.elapsedSec < state.bestTimes[lv]) {
+            state.bestTimes[lv] = state.elapsedSec;
+          }
+          if (lv >= state.unlockedLevel) state.unlockedLevel = lv + 1;
+          state.solvedCount++;
+          state.streak++;
+          if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+          saveProgress();
+          updateHUD();
+
+          // Victory wave on queen cells
+          const cells = boardEl.children;
+          let delay = 0;
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (state.board[r][c] === 2) {
+                const el = cells[r * N + c];
+                setTimeout(() => el.classList.add('win-wave'), delay);
+                delay += 55;
+              }
+            }
+          }
+
+          setTimeout(() => showResultModal(stars), Math.min(700, delay + 260));
+        }
+      }
+
+      function cycleCell(r, c) {
+        if (state.won) return;
+        pushUndo();
+        const cur = state.board[r][c];
+        let placedQueen = false;
+        if (cur === 0) {
+          state.board[r][c] = 1; // manual X
+          SFX.markX();
+        } else if (cur === 1 || cur === 3) {
+          state.board[r][c] = 2; // Queen
+          placedQueen = true;
+        } else {
+          state.board[r][c] = 0; // Empty
+          SFX.clearCell();
+        }
+        recomputeAutoCross();
+        const { queenCount, conflictCount } = evaluateBoard();
+        if (placedQueen) {
+          if (state.conflicts.has(r * state.puzzle.N + c)) SFX.conflict();
+          else SFX.queen();
+        }
+        renderBoardCells(placedQueen ? r * state.puzzle.N + c : -1);
+        updateHUD();
+        updateToolsUI();
+        saveProgress();
+        checkWin(queenCount, conflictCount);
+      }
+
+      function toggleDirectX(r, c) {
+        if (state.won) return;
+        const cur = state.board[r][c];
+        if (cur === 2) return;
+        pushUndo();
+        if (cur === 1) {
+          state.board[r][c] = 0;
+          SFX.clearCell();
+        } else {
+          state.board[r][c] = 1;
+          SFX.markX();
+        }
+        recomputeAutoCross();
+        evaluateBoard();
+        renderBoardCells(-1);
+        updateHUD();
+        updateToolsUI();
+        saveProgress();
+      }
+
+      function doUndo() {
+        if (state.won || state.undoStack.length === 0) return;
+        state.board = state.undoStack.pop();
+        evaluateBoard();
+        renderBoardCells(-1);
+        updateHUD();
+        updateToolsUI();
+        SFX.clearCell();
+        saveProgress();
+      }
+
+      function doClear() {
+        if (state.won) return;
+        const N = state.puzzle.N;
+        let hasAny = false;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (state.board[r][c] !== 0) { hasAny = true; break; }
+          }
+        }
+        if (!hasAny) return;
+        pushUndo();
+        state.board = Array.from({ length: N }, () => new Array(N).fill(0));
+        evaluateBoard();
+        renderBoardCells(-1);
+        updateHUD();
+        updateToolsUI();
+        SFX.clearCell();
+        showToast('Board cleared');
+        saveProgress();
+      }
+
+      function doHint() {
+        if (state.won) return;
+        if (state.hintsLeft <= 0) {
+          showToast('No hints left on this level');
+          return;
+        }
+        const N = state.puzzle.N;
+        const sol = state.puzzle.solutionCols;
+
+        // 1. Check for any misplaced Queen first
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (state.board[r][c] === 2 && sol[r] !== c) {
+              pushUndo();
+              state.board[r][c] = 1; // replace wrong Queen with X
+              state.hintsLeft--;
+              state.hintsUsed++;
+              recomputeAutoCross();
+              evaluateBoard();
+              renderBoardCells(-1);
+              flashCell(r, c);
+              SFX.hint();
+              showToast(`Removed misplaced Queen at R${r + 1}, C${c + 1}`);
+              updateHUD();
+              updateToolsUI();
+              saveProgress();
+              return;
+            }
+          }
+        }
+
+        // 2. Otherwise place one missing correct Queen (prefer smallest region not yet crowned)
+        const candidates = [];
+        for (let r = 0; r < N; r++) {
+          const c = sol[r];
+          if (state.board[r][c] !== 2) {
+            candidates.push([r, c]);
+          }
+        }
+        if (candidates.length === 0) return;
+
+        // Pick a candidate from the smallest remaining region for natural teaching feel
+        const regCounts = new Int16Array(N);
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            regCounts[state.puzzle.regionGrid[r][c]]++;
+          }
+        }
+        candidates.sort((a, b) =>
+          regCounts[state.puzzle.regionGrid[a[0]][a[1]]] - regCounts[state.puzzle.regionGrid[b[0]][b[1]]]
+        );
+
+        const [hr, hc] = candidates[0];
+        pushUndo();
+        state.board[hr][hc] = 2;
+        state.hintsLeft--;
+        state.hintsUsed++;
+        recomputeAutoCross();
+        const { queenCount, conflictCount } = evaluateBoard();
+        renderBoardCells(hr * N + hc);
+        flashCell(hr, hc);
+        SFX.hint();
+        showToast(`Hint placed at R${hr + 1}, C${hc + 1}`);
+        updateHUD();
+        updateToolsUI();
+        saveProgress();
+        checkWin(queenCount, conflictCount);
+      }
+
+      function flashCell(r, c) {
+        const el = boardEl.children[r * state.puzzle.N + c];
+        if (!el) return;
+        el.classList.remove('hint-flash');
+        void el.offsetWidth;
+        el.classList.add('hint-flash');
+      }
+
+      // ============================================================
+      // 7. Pointer Drag-to-Paint × + Tap Cycle
+      // ============================================================
+      let dragState = null;
+
+      function getCellFromPoint(x, y) {
+        const rect = boardEl.getBoundingClientRect();
+        if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) return null;
+        const N = state.puzzle.N;
+        const c = Math.min(N - 1, Math.max(0, Math.floor(((x - rect.left) / rect.width) * N)));
+        const r = Math.min(N - 1, Math.max(0, Math.floor(((y - rect.top) / rect.height) * N)));
+        return { r, c };
+      }
+
+      function applyDragPaint(r, c, paintVal) {
+        const cur = state.board[r][c];
+        // Never overwrite Queens during drag painting
+        if (cur === 2) return false;
+        if (paintVal === 1 && cur === 0) {
+          state.board[r][c] = 1;
+          return true;
+        }
+        if (paintVal === 0 && cur === 1) {
+          state.board[r][c] = 0;
+          return true;
+        }
+        return false;
+      }
+
+      boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      boardEl.addEventListener('pointerdown', (e) => {
+        if (state.won) return;
+        const cell = getCellFromPoint(e.clientX, e.clientY);
+        if (!cell) return;
+
+        // Right click toggles X immediately
+        if (e.button === 2) {
+          toggleDirectX(cell.r, cell.c);
+          return;
+        }
+
+        boardEl.setPointerCapture(e.pointerId);
+        const startVal = state.board[cell.r][cell.c];
+        dragState = {
+          pointerId: e.pointerId,
+          startR: cell.r,
+          startC: cell.c,
+          movedToOther: false,
+          pushedUndo: false,
+          // If starting on empty -> drag paints X; if starting on manual X -> drag erases X
+          paintVal: startVal === 1 ? 0 : 1,
+          canDragPaint: startVal === 0 || startVal === 1,
+          lastKey: `${cell.r},${cell.c}`,
+        };
+      });
+
+      boardEl.addEventListener('pointermove', (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId || state.won) return;
+        if (!dragState.canDragPaint) return;
+        const cell = getCellFromPoint(e.clientX, e.clientY);
+        if (!cell) return;
+        const key = `${cell.r},${cell.c}`;
+        if (key === dragState.lastKey) return;
+        dragState.lastKey = key;
+
+        if (!dragState.movedToOther) {
+          dragState.movedToOther = true;
+          if (!dragState.pushedUndo) {
+            pushUndo();
+            dragState.pushedUndo = true;
+          }
+          applyDragPaint(dragState.startR, dragState.startC, dragState.paintVal);
+        }
+
+        const changed = applyDragPaint(cell.r, cell.c, dragState.paintVal);
+        if (changed) {
+          SFX.markX();
+        }
+        recomputeAutoCross();
+        evaluateBoard();
+        renderBoardCells(-1);
+        updateHUD();
+        updateToolsUI();
+      });
+
+      function endDrag(e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const ds = dragState;
+        dragState = null;
+        if (!ds.movedToOther) {
+          cycleCell(ds.startR, ds.startC);
+        } else {
+          saveProgress();
+        }
+      }
+
+      boardEl.addEventListener('pointerup', endDrag);
+      boardEl.addEventListener('pointercancel', endDrag);
+
+      // ============================================================
+      // 8. Rendering & Theme Application
+      // ============================================================
+      const CROWN_SVG = `<svg class="crown-svg" viewBox="0 0 28 24" fill="none">
+        <path d="M3.2 19L1.5 6.2l6.8 5.2L14 2.8l5.7 8.6 6.8-5.2L24.8 19H3.2Z" fill="#FFC61A" stroke="#181204" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="3.2" y="19" width="21.6" height="3.2" rx="1.4" fill="#FFD84D" stroke="#181204" stroke-width="1.4"/>
+        <circle cx="14" cy="2.6" r="1.8" fill="#FFE680" stroke="#181204" stroke-width="1.2"/>
+      </svg>`;
+
+      function makeXSvg(color) {
+        return `<svg class="x-svg" viewBox="0 0 18 18" fill="none">
+          <path d="M4 4l10 10M14 4L4 14" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      function buildBoardDOM() {
+        const N = state.puzzle.N;
+        const reg = state.puzzle.regionGrid;
+        const t = THEMES[state.theme];
+        const palette = t.isLight ? REGION_PALETTES.light : REGION_PALETTES.dark;
+
+        boardEl.innerHTML = '';
+        boardEl.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+        boardEl.style.gridTemplateRows = `repeat(${N}, 1fr)`;
+        boardEl.style.borderColor = t.regionBorder;
+
+        const frag = document.createDocumentFragment();
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'q-cell';
+            btn.dataset.r = r;
+            btn.dataset.c = c;
+            btn.setAttribute('aria-label', `Row ${r + 1} Column ${c + 1}`);
+            btn.style.backgroundColor = palette[reg[r][c] % palette.length];
+
+            // Distinct bold borders between regions, subtle hairline within same region
+            const topDiff = r > 0 && reg[r - 1][c] !== reg[r][c];
+            const leftDiff = c > 0 && reg[r][c - 1] !== reg[r][c];
+            const rightDiff = c < N - 1 && reg[r][c + 1] !== reg[r][c];
+            const bottomDiff = r < N - 1 && reg[r + 1][c] !== reg[r][c];
+
+            btn.style.borderTop = r === 0 ? 'none' : (topDiff ? `2.5px solid ${t.regionBorder}` : `1px solid ${t.innerLine}`);
+            btn.style.borderLeft = c === 0 ? 'none' : (leftDiff ? `2.5px solid ${t.regionBorder}` : `1px solid ${t.innerLine}`);
+            btn.style.borderRight = c === N - 1 ? 'none' : (rightDiff ? `1.5px solid ${t.regionBorder}` : 'none');
+            btn.style.borderBottom = r === N - 1 ? 'none' : (bottomDiff ? `1.5px solid ${t.regionBorder}` : 'none');
+
+            const mark = document.createElement('span');
+            mark.className = 'cell-mark';
+            btn.appendChild(mark);
+            frag.appendChild(btn);
+          }
+        }
+        boardEl.appendChild(frag);
+        renderBoardCells(-1);
+      }
+
+      function renderBoardCells(popIndex) {
+        const N = state.puzzle.N;
+        const t = THEMES[state.theme];
+        const xSvg = makeXSvg(t.xColor);
+        const cells = boardEl.children;
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const idx = r * N + c;
+            const el = cells[idx];
+            if (!el) continue;
+            const val = state.board[r][c];
+            const mark = el.firstChild;
+
+            el.classList.toggle('conflict', state.conflicts.has(idx));
+            el.classList.toggle('manual-x', val === 1);
+            el.classList.toggle('auto-x', val === 3);
+
+            const prevKind = el.dataset.kind || '0';
+            const nextKind = String(val);
+            if (prevKind !== nextKind || el.dataset.theme !== state.theme) {
+              el.dataset.kind = nextKind;
+              el.dataset.theme = state.theme;
+              if (val === 2) mark.innerHTML = CROWN_SVG;
+              else if (val === 1 || val === 3) mark.innerHTML = xSvg;
+              else mark.innerHTML = '';
+            }
+
+            if (idx === popIndex) {
+              el.classList.remove('pop');
+              void el.offsetWidth;
+              el.classList.add('pop');
+            }
+          }
+        }
+      }
+
+      function updateHUD() {
+        const N = state.puzzle.N;
+        const spec = state.puzzle.spec;
+        let queens = 0;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (state.board[r][c] === 2) queens++;
+          }
+        }
+
+        hudLevelLabel.textContent = `Lv ${state.puzzle.level} · ${spec.chapter} (${N}×${N})`;
+        hudStars.textContent = totalStars();
+        hudStreak.textContent = state.streak;
+        hudTimer.textContent = formatTime(state.elapsedSec);
+
+        const conflictCount = state.conflicts.size;
+        if (conflictCount > 0) {
+          hudQueensText.textContent = `${queens} / ${N} · Conflict!`;
+          queensCounterEl.classList.add('conflict');
+        } else {
+          hudQueensText.textContent = `${queens} / ${N}`;
+          queensCounterEl.classList.remove('conflict');
+        }
+
+        const pct = Math.min(100, Math.round((Math.min(queens, N) / N) * 100));
+        progressFill.style.width = `${pct}%`;
+
+        document.getElementById('settings-sub').textContent = `Level ${state.puzzle.level} · ${spec.chapter} (${N}×${N})`;
+      }
+
+      function updateToolsUI() {
+        const t = THEMES[state.theme];
+        btnUndo.disabled = state.undoStack.length === 0 || state.won;
+        btnHint.disabled = state.hintsLeft <= 0 || state.won;
+        hintBadge.textContent = state.hintsLeft;
+        hintBadge.style.background = state.hintsLeft > 0 ? '#DF362A' : t.surfaceAlt;
+        hintBadge.style.color = state.hintsLeft > 0 ? '#FFFFFF' : t.muted;
+
+        btnAutoX.setAttribute('aria-pressed', String(state.autoCross));
+        autoXBadge.textContent = state.autoCross ? 'ON' : 'OFF';
+        autoXBadge.style.background = state.autoCross ? t.accent : t.surfaceAlt;
+        autoXBadge.style.color = state.autoCross ? '#FFFFFF' : t.muted;
+
+        toggleAutoX.checked = state.autoCross;
+        toggleSound.checked = state.sound;
+      }
+
+      function applyTheme() {
+        const t = THEMES[state.theme];
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        document.getElementById('meta-theme-color').setAttribute('content', t.bg);
+
+        btnSettings.style.color = t.icon;
+        btnPalette.style.color = t.icon;
+        queensCounterEl.style.backgroundColor = t.pillBg;
+        queensCounterEl.style.color = t.pillText;
+
+        btnLevels.style.backgroundColor = t.pillBg;
+        btnLevels.style.color = t.pillText;
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+
+        document.querySelectorAll('.tool-btn').forEach((el) => {
+          el.style.backgroundColor = t.surface;
+          el.style.color = t.text;
+          el.style.borderColor = t.border;
+        });
+
+        document.querySelectorAll('.modal-card').forEach((card) => {
+          card.style.backgroundColor = t.surface;
+          card.style.color = t.text;
+          card.style.border = `1px solid ${t.border}`;
+        });
+        document.querySelectorAll('.setting-row').forEach((row) => {
+          row.style.backgroundColor = t.surfaceAlt;
+        });
+        document.querySelectorAll('.action-btn:not(.action-btn-primary)').forEach((btn) => {
+          btn.style.backgroundColor = t.surfaceAlt;
+          btn.style.color = t.text;
+        });
+        document.querySelectorAll('.close-btn').forEach((btn) => {
+          btn.style.backgroundColor = t.surfaceAlt;
+          btn.style.color = t.text;
+        });
+
+        if (state.puzzle) {
+          buildBoardDOM();
+          updateToolsUI();
+        }
+        renderThemePicker();
+      }
+
+      function renderThemePicker() {
+        const t = THEMES[state.theme];
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, th]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          const active = key === state.theme;
+          btn.style.backgroundColor = t.surfaceAlt;
+          btn.style.color = t.text;
+          btn.style.border = active ? `2px solid ${t.accent}` : `1.5px solid ${t.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${th.bg}; color:#FFC61A; border:1px solid ${th.border};">♛</span>
+            <span>${th.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.theme = key;
+            applyTheme();
+            saveProgress();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderLevelsModal() {
+        const t = THEMES[state.theme];
+        const spec = getLevelSpec(state.currentLevel);
+        document.getElementById('journey-rank-sub').textContent = `${spec.chapter} · ${spec.size}×${spec.size} · Level ${state.currentLevel}`;
+
+        const statsEl = document.getElementById('journey-stats');
+        statsEl.innerHTML = [
+          { val: `★ ${totalStars()}`, lbl: 'Stars' },
+          { val: `🔥 ${state.streak}`, lbl: 'Streak' },
+          { val: `${state.solvedCount}`, lbl: 'Solved' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+
+        const rankWrap = document.getElementById('rank-bar-wrap');
+        rankWrap.style.backgroundColor = t.surfaceAlt;
+        document.getElementById('rank-track').style.backgroundColor = t.bg;
+        document.getElementById('rank-current-label').textContent = `${spec.chapter} (${spec.size}×${spec.size})`;
+        document.getElementById('rank-next-label').textContent = spec.nextChapter
+          ? `Next: ${spec.nextChapter} (${spec.nextSize}×${spec.nextSize})`
+          : 'Max Rank Reached';
+
+        const chSpan = Math.max(1, Math.min(spec.chapterMax, 60) - spec.chapterMin + 1);
+        const chDone = Math.max(0, Math.min(chSpan, state.unlockedLevel - spec.chapterMin));
+        document.getElementById('rank-fill').style.width = `${Math.round((chDone / chSpan) * 100)}%`;
+
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        const showCount = Math.max(25, Math.ceil((state.unlockedLevel + 5) / 5) * 5);
+
+        for (let lv = 1; lv <= showCount; lv++) {
+          const unlocked = lv <= state.unlockedLevel;
+          const stars = state.starsByLevel[lv] || 0;
+          const isCur = lv === state.currentLevel;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lvl-tile';
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = isCur ? t.accent : t.surfaceAlt;
+          btn.style.color = isCur ? '#FFFFFF' : t.text;
+          btn.style.borderColor = isCur ? '#FFC61A' : t.border;
+          const starStr = unlocked
+            ? `<span class="lvl-stars" style="color:#FFC61A;">${'★'.repeat(stars)}<span style="opacity:0.28;">${'★'.repeat(3 - stars)}</span></span>`
+            : `<span class="lvl-stars" style="opacity:0.5;">🔒</span>`;
+          btn.innerHTML = `<span>${lv}</span>${starStr}`;
+          if (unlocked) {
+            btn.addEventListener('click', () => {
+              closeAllModals();
+              startLevel(lv, true);
+            });
+          }
+          grid.appendChild(btn);
+        }
+      }
+
+      function showResultModal(stars) {
+        const t = THEMES[state.theme];
+        const lv = state.puzzle.level;
+        const spec = state.puzzle.spec;
+        document.getElementById('result-stars').innerHTML =
+          `<span style="color:#FFC61A;">${'★'.repeat(stars)}</span><span style="opacity:0.25;">${'★'.repeat(3 - stars)}</span>`;
+        document.getElementById('result-title').textContent = `Level ${lv} Cleared!`;
+        document.getElementById('result-sub').textContent = `${spec.chapter} · ${spec.size}×${spec.size} Board`;
+
+        document.getElementById('result-stats').innerHTML = [
+          { val: formatTime(state.elapsedSec), lbl: 'Time' },
+          { val: `${state.hintsUsed}`, lbl: 'Hints' },
+          { val: `🔥 ${state.streak}`, lbl: 'Streak' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+
+        openModal(modalResult);
+      }
+
+      // ============================================================
+      // 9. Level Initialization & Timer
+      // ============================================================
+      function startLevel(level, forceFresh = false, restored = null) {
+        state.currentLevel = level;
+        state.puzzle = generateQueensPuzzle(level);
+        const N = state.puzzle.N;
+
+        if (!forceFresh && restored && restored.level === level && Array.isArray(restored.board) && restored.board.length === N) {
+          state.board = restored.board.map((row) => row.slice(0, N));
+          state.elapsedSec = restored.elapsedSec || 0;
+          state.hintsLeft = typeof restored.hintsLeft === 'number' ? restored.hintsLeft : MAX_HINTS;
+          state.hintsUsed = restored.hintsUsed || 0;
+        } else {
+          state.board = Array.from({ length: N }, () => new Array(N).fill(0));
+          state.elapsedSec = 0;
+          state.hintsLeft = MAX_HINTS;
+          state.hintsUsed = 0;
+        }
+
+        state.undoStack = [];
+        state.won = false;
+        evaluateBoard();
+        buildBoardDOM();
+        updateHUD();
+        updateToolsUI();
+        saveProgress();
+      }
+
+      setInterval(() => {
+        if (!state.puzzle || state.won) return;
+        if (document.hidden) return;
+        const modalOpen = [modalLevels, modalSettings, modalPalette, modalResult].some((m) => m.classList.contains('open'));
+        if (modalOpen) return;
+        state.elapsedSec++;
+        hudTimer.textContent = formatTime(state.elapsedSec);
+        if (state.elapsedSec % 5 === 0) saveProgress();
+      }, 1000);
+
+      // ============================================================
+      // 10. Event Bindings
+      // ============================================================
+      btnSettings.addEventListener('click', () => {
+        updateToolsUI();
+        openModal(modalSettings);
+      });
+      btnPalette.addEventListener('click', () => {
+        renderThemePicker();
+        openModal(modalPalette);
+      });
+      btnLevels.addEventListener('click', () => {
+        renderLevelsModal();
+        openModal(modalLevels);
+      });
+
+      btnUndo.addEventListener('click', doUndo);
+      btnClear.addEventListener('click', doClear);
+      btnHint.addEventListener('click', doHint);
+
+      function setAutoCross(enabled) {
+        state.autoCross = enabled;
+        recomputeAutoCross();
+        renderBoardCells(-1);
+        updateToolsUI();
+        saveProgress();
+        showToast(enabled ? 'Auto-× enabled' : 'Auto-× disabled');
+      }
+
+      btnAutoX.addEventListener('click', () => setAutoCross(!state.autoCross));
+      toggleAutoX.addEventListener('change', () => setAutoCross(toggleAutoX.checked));
+      toggleSound.addEventListener('change', () => {
+        state.sound = toggleSound.checked;
+        saveProgress();
+      });
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeAllModals();
+        startLevel(state.currentLevel, true);
+        showToast('Level restarted');
+      });
+      document.getElementById('btn-modal-journey').addEventListener('click', () => {
+        renderLevelsModal();
+        openModal(modalLevels);
+      });
+      document.getElementById('btn-result-secondary').addEventListener('click', () => {
+        closeAllModals();
+        startLevel(state.currentLevel, true);
+      });
+      document.getElementById('btn-result-primary').addEventListener('click', () => {
+        closeAllModals();
+        startLevel(state.currentLevel + 1, true);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAllModals(); return; }
+        const modalOpen = [modalLevels, modalSettings, modalPalette, modalResult].some((m) => m.classList.contains('open'));
+        if (modalOpen) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); doUndo(); }
+        else if ((e.metaKey || e.ctrlKey) && k === 'z') { e.preventDefault(); doUndo(); }
+        else if (k === 'h') { e.preventDefault(); doHint(); }
+        else if (k === 'a') { e.preventDefault(); setAutoCross(!state.autoCross); }
+        else if (k === 'c') { e.preventDefault(); doClear(); }
+      });
+
+      // Expose generator/solver hooks for automated test harnesses if needed
+      window.__QUEENS_ENGINE__ = { generateQueensPuzzle, countQueenSolutions, getLevelSpec };
+
+      // Boot
+      const restored = loadProgress();
+      applyTheme();
+      startLevel(state.currentLevel, false, restored);
+    })();
+  </script>
+</body>
+</html>
