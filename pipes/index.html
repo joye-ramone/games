@@ -563,6 +563,18 @@
             <span>Show Subtle Tile Grid</span>
             <input id="toggle-grid" type="checkbox" checked />
           </label>
+          <label class="setting-row">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span>Colorize Pipes</span>
+              <span style="display:inline-flex;gap:3px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#FFC61A;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#C084FC;"></span>
+              </span>
+            </span>
+            <input id="toggle-colorize" type="checkbox" />
+          </label>
         </div>
 
         <div class="grid-2">
@@ -598,6 +610,18 @@
         </button>
       </div>
       <div id="theme-grid" class="grid-2"></div>
+      <label class="setting-row" style="margin-top:12px;">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span>Colorize Pipes</span>
+          <span style="display:inline-flex;gap:3px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#FFC61A;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#C084FC;"></span>
+          </span>
+        </span>
+        <input id="toggle-colorize-palette" type="checkbox" />
+      </label>
     </div>
   </div>
 
@@ -934,7 +958,7 @@
 
         const pct = totalArms > 0 ? Math.round((matchedArms / totalArms) * 100) : 100;
         const solved = totalArms > 0 && matchedArms === totalArms;
-        return { totalArms, matchedArms, pct, solved, tileMatchedMask, closedLoopColor, closedLoopCount };
+        return { totalArms, matchedArms, pct, solved, tileMatchedMask, closedLoopColor, closedLoopCount, compId };
       }
 
       function generatePipesLevel(level) {
@@ -1059,6 +1083,7 @@
         theme: THEMES[savedTheme] ? savedTheme : 'midnight',
         sound: rawSave.sound !== undefined ? rawSave.sound : true,
         showGrid: rawSave.showGrid !== undefined ? rawSave.showGrid : true,
+        colorize: !!rawSave.colorize,
         currentLevel: Number.isInteger(rawSave.currentLevel) && rawSave.currentLevel >= 1 ? rawSave.currentLevel : 1,
         unlockedLevel: Number.isInteger(rawSave.unlockedLevel) && rawSave.unlockedLevel >= 1 ? rawSave.unlockedLevel : 1,
         starsByLevel: (rawSave.starsByLevel && typeof rawSave.starsByLevel === 'object') ? rawSave.starsByLevel : {},
@@ -1105,6 +1130,7 @@
             theme: progress.theme,
             sound: progress.sound,
             showGrid: progress.showGrid,
+            colorize: progress.colorize,
             currentLevel: progress.currentLevel,
             unlockedLevel: progress.unlockedLevel,
             starsByLevel: progress.starsByLevel,
@@ -1386,19 +1412,26 @@
                   ctx.fill();
                 }
               } else {
+                const compPal = (progress.theme === 'daylight' || progress.theme === 'paper')
+                  ? ['#3B56E0', '#0284C7', '#059669', '#D97706', '#DB2777', '#7C3AED']
+                  : ['#7DA4FF', '#38BDF8', '#4ADE80', '#FFC61A', '#FF7A70', '#C084FC'];
+                const compTint = compPal[Math.max(0, ev.compId[idx]) % compPal.length];
                 // Disconnected / partially linked pipe
                 tracePipeGeometry(ctx, mask, h + 0.4);
                 ctx.strokeStyle = t.casing;
                 ctx.lineWidth = outerW;
                 ctx.stroke();
 
+                ctx.save();
+                if (progress.colorize) ctx.globalAlpha = hasAnyMatch ? 0.9 : 0.62;
                 tracePipeGeometry(ctx, mask, h + 0.4);
-                ctx.strokeStyle = hasAnyMatch ? t.linked : t.unlit;
+                ctx.strokeStyle = progress.colorize ? compTint : (hasAnyMatch ? t.linked : t.unlit);
                 ctx.lineWidth = bodyW;
                 ctx.stroke();
+                ctx.restore();
 
                 tracePipeGeometry(ctx, mask, h + 0.4);
-                ctx.strokeStyle = hasAnyMatch ? 'rgba(255,255,255,0.20)' : t.unlitCore;
+                ctx.strokeStyle = (hasAnyMatch || progress.colorize) ? 'rgba(255,255,255,0.22)' : t.unlitCore;
                 ctx.lineWidth = coreW;
                 ctx.stroke();
 
@@ -1876,10 +1909,24 @@
 
       const toggleSound = document.getElementById('toggle-sound');
       const toggleGrid = document.getElementById('toggle-grid');
+      const toggleColorize = document.getElementById('toggle-colorize');
+      const toggleColorizePalette = document.getElementById('toggle-colorize-palette');
       toggleSound.checked = progress.sound;
       toggleGrid.checked = progress.showGrid;
+      toggleColorize.checked = progress.colorize;
+      toggleColorizePalette.checked = progress.colorize;
       toggleSound.addEventListener('change', () => { progress.sound = toggleSound.checked; persistAll(); });
       toggleGrid.addEventListener('change', () => { progress.showGrid = toggleGrid.checked; drawBoard(); persistAll(); });
+      function setColorize(val) {
+        progress.colorize = !!val;
+        toggleColorize.checked = progress.colorize;
+        toggleColorizePalette.checked = progress.colorize;
+        drawBoard();
+        persistAll();
+        showToast(progress.colorize ? 'Colorized pipes ON' : 'Classic pipes ON');
+      }
+      toggleColorize.addEventListener('change', () => setColorize(toggleColorize.checked));
+      toggleColorizePalette.addEventListener('change', () => setColorize(toggleColorizePalette.checked));
 
       window.addEventListener('resize', resizeCanvas);
       window.addEventListener('keydown', (e) => {

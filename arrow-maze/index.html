@@ -611,6 +611,18 @@
             <span>Subtle Grid Dots</span>
             <input id="toggle-dots" type="checkbox" />
           </label>
+          <label class="setting-row">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span>Colorize Arrows</span>
+              <span style="display:inline-flex;gap:3px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:#FF7A70;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#FFC61A;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+              </span>
+            </span>
+            <input id="toggle-colorize" type="checkbox" />
+          </label>
         </div>
 
         <div class="grid-2">
@@ -646,6 +658,18 @@
         </button>
       </div>
       <div id="theme-grid" class="grid-2"></div>
+      <label class="setting-row" style="margin-top:12px;">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span>Colorize Arrows</span>
+          <span style="display:inline-flex;gap:3px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#FF7A70;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#FFC61A;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+          </span>
+        </span>
+        <input id="toggle-colorize-palette" type="checkbox" />
+      </label>
     </div>
   </div>
 
@@ -1140,6 +1164,42 @@
       // ============================================================
       // 4. State & Persistence
       // ============================================================
+      const COLORIZE_DARK = ['#7DA4FF', '#4ADE80', '#FFC61A', '#FF7A70', '#38BDF8', '#C084FC', '#FB923C', '#2DD4BF'];
+      const COLORIZE_LIGHT = ['#3B56E0', '#15803D', '#B45309', '#DC2626', '#0369A1', '#7E22CE', '#C2410C', '#0F766E'];
+
+      function getArrowBaseColor(arrow, t) {
+        if (!state.colorize) return t.arrow;
+        const isLight = state.themeKey === 'daylight' || state.themeKey === 'paper';
+        const pal = isLight ? COLORIZE_LIGHT : COLORIZE_DARK;
+        return pal[(arrow.colorIdx || 0) % pal.length];
+      }
+
+      function assignArrowColors(W, H, arrows) {
+        const occ = new Int32Array(W * H).fill(-1);
+        for (let i = 0; i < arrows.length; i++) {
+          for (const p of arrows[i].cells) occ[p.y * W + p.x] = i;
+        }
+        const counts = new Int32Array(COLORIZE_DARK.length);
+        for (let i = 0; i < arrows.length; i++) {
+          const used = new Uint8Array(COLORIZE_DARK.length);
+          for (const p of arrows[i].cells) {
+            for (const d of DIRS) {
+              const nx = p.x + d.dx, ny = p.y + d.dy;
+              if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+              const nb = occ[ny * W + nx];
+              if (nb !== -1 && nb < i) used[arrows[nb].colorIdx] = 1;
+            }
+          }
+          let best = 0, bestScore = 1e9;
+          for (let c = 0; c < COLORIZE_DARK.length; c++) {
+            const sc = (used[c] ? 1000 : 0) + counts[c];
+            if (sc < bestScore) { bestScore = sc; best = c; }
+          }
+          arrows[i].colorIdx = best;
+          counts[best]++;
+        }
+      }
+
       const STORAGE_KEY = 'arrow_maze_save_v1';
       function loadPrefs() {
         try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
@@ -1168,6 +1228,7 @@
             sound: state.sound,
             hoverTrace: state.hoverTrace,
             showDots: state.showDots,
+            colorize: state.colorize,
             solvedCount: state.solvedCount,
             totalClearedArrows: state.totalClearedArrows,
             bestScore: state.bestScore,
@@ -1187,6 +1248,7 @@
         sound: prefs.sound !== undefined ? prefs.sound : true,
         hoverTrace: prefs.hoverTrace !== undefined ? prefs.hoverTrace : true,
         showDots: !!prefs.showDots,
+        colorize: !!prefs.colorize,
         rulerMode: false,
 
         solvedCount: Number.isInteger(prefs.solvedCount) ? prefs.solvedCount : 0,
@@ -1372,6 +1434,7 @@
         state.difficulty = diffKey;
         state.seed = seed;
         const maze = generateArrowMaze(cfg.w, cfg.h, seed);
+        assignArrowColors(maze.W, maze.H, maze.arrows);
         state.W = maze.W;
         state.H = maze.H;
         state.arrows = maze.arrows;
@@ -1479,7 +1542,7 @@
               vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
               life: 1,
               size: Math.max(2, state.baseCell * 0.11),
-              color: THEMES[state.themeKey].arrow,
+              color: getArrowBaseColor(arrow, THEMES[state.themeKey]),
             });
           }
 
@@ -1902,14 +1965,15 @@
           if (a.escaping || a.bumpTimer > 0 || a.id === state.hintArrowId || (state.hoverTrace && a.id === state.hoveredArrowId)) {
             topLayer.push(a);
           } else {
-            drawArrow(a, t.arrow, 1.0, 0, 1.0, null);
+            drawArrow(a, getArrowBaseColor(a, t), 1.0, 0, 1.0, null);
           }
         }
 
         for (let i = 0; i < topLayer.length; i++) {
           const a = topLayer[i];
+          const baseCol = getArrowBaseColor(a, t);
           if (a.escaping) {
-            drawArrow(a, t.arrowHover, 1.06, a.escapeDist, a.escapeOpacity, null);
+            drawArrow(a, state.colorize ? baseCol : t.arrowHover, 1.06, a.escapeDist, a.escapeOpacity, state.colorize ? baseCol : null);
           } else if (a.bumpTimer > 0) {
             const p = 1 - a.bumpTimer;
             const lunge = p < 0.35
@@ -1919,7 +1983,7 @@
           } else if (a.id === state.hintArrowId) {
             drawArrow(a, t.arrowHint, 1.12 + pulse * 0.1, 0, 1.0, t.arrowHint);
           } else {
-            drawArrow(a, t.arrowHover, 1.14, 0, 1.0, t.arrowHover);
+            drawArrow(a, state.colorize ? baseCol : t.arrowHover, 1.14, 0, 1.0, state.colorize ? baseCol : t.arrowHover);
           }
         }
 
@@ -2133,12 +2197,25 @@
       const toggleSound = document.getElementById('toggle-sound');
       const toggleHover = document.getElementById('toggle-hover');
       const toggleDots = document.getElementById('toggle-dots');
+      const toggleColorize = document.getElementById('toggle-colorize');
+      const toggleColorizePalette = document.getElementById('toggle-colorize-palette');
       toggleSound.checked = state.sound;
       toggleHover.checked = state.hoverTrace;
       toggleDots.checked = state.showDots;
+      toggleColorize.checked = state.colorize;
+      toggleColorizePalette.checked = state.colorize;
       toggleSound.addEventListener('change', () => { state.sound = toggleSound.checked; savePrefs(); });
       toggleHover.addEventListener('change', () => { state.hoverTrace = toggleHover.checked; savePrefs(); });
       toggleDots.addEventListener('change', () => { state.showDots = toggleDots.checked; savePrefs(); });
+      function setColorize(val) {
+        state.colorize = !!val;
+        toggleColorize.checked = state.colorize;
+        toggleColorizePalette.checked = state.colorize;
+        savePrefs();
+        showToast(state.colorize ? 'Colorized arrows ON' : 'Classic monochrome ON');
+      }
+      toggleColorize.addEventListener('change', () => setColorize(toggleColorize.checked));
+      toggleColorizePalette.addEventListener('change', () => setColorize(toggleColorizePalette.checked));
 
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeAllModals();

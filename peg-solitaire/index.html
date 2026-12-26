@@ -557,6 +557,18 @@
             <span>Highlight Movable Pegs</span>
             <input id="toggle-movable" type="checkbox" checked />
           </label>
+          <label class="setting-row">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span>Colorize Marbles</span>
+              <span style="display:inline-flex;gap:3px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#FF7A70;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#C084FC;"></span>
+              </span>
+            </span>
+            <input id="toggle-colorize" type="checkbox" />
+          </label>
         </div>
 
         <div class="grid-2">
@@ -592,6 +604,18 @@
         </button>
       </div>
       <div id="theme-grid" class="grid-2"></div>
+      <label class="setting-row" style="margin-top:12px;">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span>Colorize Marbles</span>
+          <span style="display:inline-flex;gap:3px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#FF7A70;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#C084FC;"></span>
+          </span>
+        </span>
+        <input id="toggle-colorize-palette" type="checkbox" />
+      </label>
     </div>
   </div>
 
@@ -818,11 +842,21 @@
         theme: 'midnight',
         sound: true,
         showMovable: true,
+        colorize: false,
         currentLevel: 0, // 0..7
         records: {},     // { [boardId]: { bestPegs, stars } }
         totalJumps: 0,
         activeBoard: null,
       };
+
+      const MARBLE_PALETTE = [
+        { spec: '#B8ECFF', top: '#38BDF8', base: '#0369A1' }, // Cyan
+        { spec: '#B8F8D8', top: '#4ADE80', base: '#15803D' }, // Emerald
+        { spec: '#FFD0CC', top: '#FF7A70', base: '#B91C1C' }, // Coral
+        { spec: '#E9D5FF', top: '#C084FC', base: '#6B21A8' }, // Violet
+        { spec: '#FED7AA', top: '#FB923C', base: '#C2410C' }, // Tangerine
+        { spec: '#C7D2FE', top: '#818CF8', base: '#3730A3' }, // Indigo
+      ];
 
       function loadState() {
         try {
@@ -831,6 +865,7 @@
             if (THEMES[raw.theme]) state.theme = raw.theme;
             if (typeof raw.sound === 'boolean') state.sound = raw.sound;
             if (typeof raw.showMovable === 'boolean') state.showMovable = raw.showMovable;
+            if (typeof raw.colorize === 'boolean') state.colorize = raw.colorize;
             if (Number.isInteger(raw.currentLevel) && raw.currentLevel >= 0 && raw.currentLevel < BOARDS.length) {
               state.currentLevel = raw.currentLevel;
             }
@@ -1175,7 +1210,7 @@
         return { x: ox + (c + 0.5) * cellPx, y: oy + (r + 0.5) * cellPx };
       }
 
-      function drawMarble(x, y, rad, isSelected, theme, lift = 0) {
+      function drawMarble(x, y, rad, isSelected, theme, lift = 0, colorIdx = -1) {
         // Soft drop shadow
         ctx.save();
         ctx.beginPath();
@@ -1199,6 +1234,11 @@
           grad.addColorStop(0, '#FFF0A8');
           grad.addColorStop(0.35, '#FFC61A');
           grad.addColorStop(1, '#B87B00');
+        } else if (state.colorize && colorIdx >= 0) {
+          const mp = MARBLE_PALETTE[colorIdx % MARBLE_PALETTE.length];
+          grad.addColorStop(0, mp.spec);
+          grad.addColorStop(0.34, mp.top);
+          grad.addColorStop(1, mp.base);
         } else {
           grad.addColorStop(0, theme.pegSpec);
           grad.addColorStop(0.32, theme.pegTop);
@@ -1301,7 +1341,8 @@
                 ctx.stroke();
                 ctx.globalAlpha = 1;
               }
-              drawMarble(x, y, pegR * scale, isSel, t, isSel ? 4.5 : 0);
+              const cRing = Math.round(Math.hypot(r - (rows - 1) / 2, c - (cols - 1) / 2));
+              drawMarble(x, y, pegR * scale, isSel, t, isSel ? 4.5 : 0, cRing);
             }
           }
         }
@@ -1672,8 +1713,19 @@
 
       const toggleSound = document.getElementById('toggle-sound');
       const toggleMovable = document.getElementById('toggle-movable');
+      const toggleColorize = document.getElementById('toggle-colorize');
+      const toggleColorizePalette = document.getElementById('toggle-colorize-palette');
       toggleSound.addEventListener('change', () => { state.sound = toggleSound.checked; saveState(); });
       toggleMovable.addEventListener('change', () => { state.showMovable = toggleMovable.checked; saveState(); });
+      function setColorize(val) {
+        state.colorize = !!val;
+        toggleColorize.checked = state.colorize;
+        toggleColorizePalette.checked = state.colorize;
+        saveState();
+        showToast(state.colorize ? 'Colorized marbles ON' : 'Classic marbles ON');
+      }
+      toggleColorize.addEventListener('change', () => setColorize(toggleColorize.checked));
+      toggleColorizePalette.addEventListener('change', () => setColorize(toggleColorizePalette.checked));
 
       // Keyboard shortcuts (Z undo, H hint, R restart)
       window.addEventListener('keydown', (e) => {
@@ -1703,6 +1755,8 @@
       loadState();
       toggleSound.checked = state.sound;
       toggleMovable.checked = state.showMovable;
+      toggleColorize.checked = state.colorize;
+      toggleColorizePalette.checked = state.colorize;
 
       if (state.activeBoard && state.activeBoard.levelIdx >= 0 && state.activeBoard.levelIdx < BOARDS.length) {
         const def = BOARDS[state.activeBoard.levelIdx];

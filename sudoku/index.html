@@ -695,6 +695,18 @@
             <span>Auto-Clear Peer Notes</span>
             <input id="toggle-autonotes" type="checkbox" checked />
           </label>
+          <label class="setting-row">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span>Colorize Digits</span>
+              <span style="display:inline-flex;gap:3px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:#FF7A70;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#FFC61A;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+              </span>
+            </span>
+            <input id="toggle-colorize" type="checkbox" />
+          </label>
         </div>
 
         <div class="grid-2">
@@ -730,6 +742,18 @@
         </button>
       </div>
       <div id="theme-grid" class="grid-2"></div>
+      <label class="setting-row" style="margin-top:12px;">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span>Colorize Digits</span>
+          <span style="display:inline-flex;gap:3px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#FF7A70;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#FFC61A;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#4ADE80;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:#38BDF8;"></span>
+          </span>
+        </span>
+        <input id="toggle-colorize-palette" type="checkbox" />
+      </label>
     </div>
   </div>
 
@@ -1173,6 +1197,7 @@
         sound: rawSave.sound !== undefined ? rawSave.sound : true,
         highlightMatch: rawSave.highlightMatch !== undefined ? rawSave.highlightMatch : true,
         autoClearNotes: rawSave.autoClearNotes !== undefined ? rawSave.autoClearNotes : true,
+        colorize: !!rawSave.colorize,
 
         maxUnlocked: Number.isInteger(rawSave.maxUnlocked) && rawSave.maxUnlocked >= 1 ? rawSave.maxUnlocked : 1,
         currentLevel: Number.isInteger(rawSave.currentLevel) && rawSave.currentLevel >= 1 ? rawSave.currentLevel : 1,
@@ -1182,6 +1207,13 @@
         bestStreak: Number.isInteger(rawSave.bestStreak) ? rawSave.bestStreak : 0,
         activeRun: rawSave.activeRun || null,
       };
+
+      const DIGIT_COLORS_DARK = ['', '#FF7A70', '#FB923C', '#FFC61A', '#4ADE80', '#2DD4BF', '#38BDF8', '#7DA4FF', '#C084FC', '#F472B6'];
+      const DIGIT_COLORS_LIGHT = ['', '#DC2626', '#C2410C', '#B45309', '#15803D', '#0F766E', '#0369A1', '#3B56E0', '#7E22CE', '#BE185D'];
+      function getDigitColor(d) {
+        const isLight = progress.themeKey === 'daylight' || progress.themeKey === 'paper';
+        return (isLight ? DIGIT_COLORS_LIGHT : DIGIT_COLORS_DARK)[d] || '#7DA4FF';
+      }
 
       function getTotalStars() {
         return Object.values(progress.starsByLevel).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -1206,6 +1238,7 @@
             sound: progress.sound,
             highlightMatch: progress.highlightMatch,
             autoClearNotes: progress.autoClearNotes,
+            colorize: progress.colorize,
             maxUnlocked: progress.maxUnlocked,
             currentLevel: progress.currentLevel,
             starsByLevel: progress.starsByLevel,
@@ -1453,9 +1486,11 @@
           if (v !== 0) {
             valSpan.textContent = String(v);
             if (isWrong) el.style.color = t.error;
+            else if (progress.colorize) el.style.color = getDigitColor(v);
             else if (game.hinted[i]) el.style.color = t.hint;
             else if (isGiven) el.style.color = t.given;
             else el.style.color = t.user;
+            el.style.fontWeight = (progress.colorize && isGiven) ? '800' : '700';
 
             const spans = noteSpans[i];
             for (let d = 0; d < 9; d++) spans[d].className = 'note-num';
@@ -1467,7 +1502,7 @@
               const on = !!(mask & (1 << d));
               const match = on && progress.highlightMatch && selVal === d + 1;
               spans[d].className = on ? (match ? 'note-num on match' : 'note-num on') : 'note-num';
-              spans[d].style.color = match ? t.user : t.note;
+              spans[d].style.color = progress.colorize ? getDigitColor(d + 1) : (match ? t.user : t.note);
             }
           }
         }
@@ -1488,6 +1523,7 @@
           const left = Math.max(0, 9 - placedCounts[d]);
           const btn = numBtnEls[d - 1];
           btn.classList.toggle('done', left === 0);
+          btn.querySelector('.num-digit').style.color = progress.colorize ? getDigitColor(d) : t.text;
           btn.querySelector('.num-left').textContent = String(left);
         }
       }
@@ -1968,13 +2004,27 @@
       const toggleSound = document.getElementById('toggle-sound');
       const toggleMatch = document.getElementById('toggle-match');
       const toggleAutonotes = document.getElementById('toggle-autonotes');
+      const toggleColorize = document.getElementById('toggle-colorize');
+      const toggleColorizePalette = document.getElementById('toggle-colorize-palette');
       toggleSound.checked = progress.sound;
       toggleMatch.checked = progress.highlightMatch;
       toggleAutonotes.checked = progress.autoClearNotes;
+      toggleColorize.checked = progress.colorize;
+      toggleColorizePalette.checked = progress.colorize;
 
       toggleSound.addEventListener('change', () => { progress.sound = toggleSound.checked; persistAll(); });
       toggleMatch.addEventListener('change', () => { progress.highlightMatch = toggleMatch.checked; renderBoard(); persistAll(); });
       toggleAutonotes.addEventListener('change', () => { progress.autoClearNotes = toggleAutonotes.checked; persistAll(); });
+      function setColorize(val) {
+        progress.colorize = !!val;
+        toggleColorize.checked = progress.colorize;
+        toggleColorizePalette.checked = progress.colorize;
+        renderBoard();
+        persistAll();
+        showToast(progress.colorize ? 'Colorized digits ON' : 'Classic digits ON');
+      }
+      toggleColorize.addEventListener('change', () => setColorize(toggleColorize.checked));
+      toggleColorizePalette.addEventListener('change', () => setColorize(toggleColorizePalette.checked));
 
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { closeAllModals(); return; }
