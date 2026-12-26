@@ -1380,7 +1380,7 @@
           btn.addEventListener('click', (e) => {
             e.preventDefault();
             if (longPressed) { longPressed = false; return; }
-            handleCellTap(i);
+            handleCellTap(i, e);
           });
 
           btn.addEventListener('contextmenu', (e) => {
@@ -1489,7 +1489,39 @@
       // ============================================================
       // 8. Gameplay Actions (Reveal, Flag, Chord-Tap, Hint)
       // ============================================================
-      function handleCellTap(idx) {
+      function resolveBestSafeTap(idx, e) {
+        if (!e || (!e.clientX && !e.clientY) || !board.minesArr[idx]) return idx;
+        const el = cellEls[idx];
+        if (!el) return idx;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return idx;
+        const nx = (e.clientX - (rect.left + rect.width * 0.5)) / rect.width;
+        const ny = (e.clientY - (rect.top + rect.height * 0.5)) / rect.height;
+        const edgeThresh = rect.width < 32 ? 0.10 : 0.16;
+        if (Math.max(Math.abs(nx), Math.abs(ny)) < edgeThresh) return idx; // dead-center tap
+
+        const S = board.size;
+        const r = Math.floor(idx / S), c = idx % S;
+        const maxDist = Math.max(rect.width * 0.92, 18);
+        let bestIdx = idx;
+        let bestDist = maxDist;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= S || nc < 0 || nc >= S) continue;
+            const nIdx = nr * S + nc;
+            if (revealed[nIdx] || flagged[nIdx] || board.minesArr[nIdx]) continue;
+            const nRect = cellEls[nIdx]?.getBoundingClientRect();
+            if (!nRect) continue;
+            const dist = Math.hypot(e.clientX - (nRect.left + nRect.width * 0.5), e.clientY - (nRect.top + nRect.height * 0.5));
+            if (dist < bestDist) { bestDist = dist; bestIdx = nIdx; }
+          }
+        }
+        return bestIdx;
+      }
+
+      function handleCellTap(idx, e) {
         if (gameStatus !== 'playing') return;
 
         if (revealed[idx]) {
@@ -1504,7 +1536,7 @@
 
         if (flagged[idx]) return; // protect flagged cells from accidental reveal
 
-        revealCell(idx);
+        revealCell(resolveBestSafeTap(idx, e));
       }
 
       function toggleFlag(idx) {

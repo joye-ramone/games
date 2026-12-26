@@ -2038,13 +2038,47 @@
 
       gridEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
+      function resolveBestFillCell(cell, clientX, clientY) {
+        const { H, W, solution } = state.puzzle;
+        if (state.board[cell.r][cell.c] !== 0 || solution[cell.r][cell.c] === 1) return cell;
+        const el = gridEl.children[cell.r * W + cell.c];
+        if (!el) return cell;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return cell;
+        const nx = (clientX - (rect.left + rect.width * 0.5)) / rect.width;
+        const ny = (clientY - (rect.top + rect.height * 0.5)) / rect.height;
+        const edgeThresh = rect.width < 30 ? 0.08 : 0.14;
+        if (Math.max(Math.abs(nx), Math.abs(ny)) < edgeThresh) return cell; // dead-center tap
+
+        const maxDist = Math.max(rect.width * 0.92, 16);
+        let best = cell;
+        let bestDist = maxDist;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = cell.r + dr, nc = cell.c + dc;
+            if (nr < 0 || nr >= H || nc < 0 || nc >= W) continue;
+            if (state.board[nr][nc] !== 0 || solution[nr][nc] !== 1) continue;
+            const nEl = gridEl.children[nr * W + nc];
+            if (!nEl) continue;
+            const nrRect = nEl.getBoundingClientRect();
+            const dist = Math.hypot(clientX - (nrRect.left + nrRect.width * 0.5), clientY - (nrRect.top + nrRect.height * 0.5));
+            if (dist < bestDist) { bestDist = dist; best = { r: nr, c: nc }; }
+          }
+        }
+        return best;
+      }
+
       gridEl.addEventListener('pointerdown', (e) => {
         if (state.won || state.lost) return;
-        const cell = getCellFromPoint(e.clientX, e.clientY);
+        let cell = getCellFromPoint(e.clientX, e.clientY);
         if (!cell) return;
 
         gridEl.setPointerCapture(e.pointerId);
         const useCross = e.button === 2 || state.mode === 'cross';
+        if (!useCross) {
+          cell = resolveBestFillCell(cell, e.clientX, e.clientY);
+        }
         const startVal = state.board[cell.r][cell.c];
 
         let action = 'fill';

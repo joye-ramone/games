@@ -1742,7 +1742,7 @@
         state.panY = minY > maxY ? (minY + maxY) * 0.5 : Math.max(minY, Math.min(maxY, state.panY));
       }
 
-      function findArrowAtScreen(sx, sy) {
+      function findArrowAtScreen(sx, sy, preferBestCase = false) {
         const wx = (sx - state.panX) / state.zoom;
         const wy = (sy - state.panY) / state.zoom;
         const gx = (wx - state.originX) / state.baseCell;
@@ -1750,24 +1750,69 @@
         const cx = Math.floor(gx);
         const cy = Math.floor(gy);
 
-        if (cx >= 0 && cx < state.W && cy >= 0 && cy < state.H) {
-          const direct = state.occ[cy * state.W + cx];
+        const direct = (cx >= 0 && cx < state.W && cy >= 0 && cy < state.H)
+          ? state.occ[cy * state.W + cx]
+          : -1;
+
+        if (!preferBestCase) {
           if (direct !== -1) return direct;
+          let bestId = -1;
+          let bestD2 = 0.65 * 0.65;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = cx + dx, ny = cy + dy;
+              if (nx < 0 || nx >= state.W || ny < 0 || ny >= state.H) continue;
+              const id = state.occ[ny * state.W + nx];
+              if (id === -1) continue;
+              const d2 = (gx - (nx + 0.5)) ** 2 + (gy - (ny + 0.5)) ** 2;
+              if (d2 < bestD2) { bestD2 = d2; bestId = id; }
+            }
+          }
+          return bestId;
         }
 
-        let bestId = -1;
-        let bestD2 = 0.65 * 0.65;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
+        // Best-case tap assist: if direct hit is already unblocked, take it immediately!
+        if (direct !== -1 && state.arrows[direct]?.alive && !checkArrowRay(state.arrows[direct]).blocked) {
+          return direct;
+        }
+
+        // Adaptive forgiving thumb radius (~16px screen-space, clamped to 0.78..1.45 cells)
+        const radiusCells = Math.max(0.78, Math.min(1.45, 16 / Math.max(6, state.baseCell * state.zoom)));
+        const maxD2 = radiusCells * radiusCells;
+        const span = Math.ceil(radiusCells);
+
+        let bestFreeId = -1;
+        let bestFreeD2 = maxD2;
+        let bestAnyId = direct;
+        let bestAnyD2 = direct !== -1 ? 0 : 0.68 * 0.68;
+        const checkedFree = new Map();
+
+        for (let dy = -span; dy <= span; dy++) {
+          for (let dx = -span; dx <= span; dx++) {
             const nx = cx + dx, ny = cy + dy;
             if (nx < 0 || nx >= state.W || ny < 0 || ny >= state.H) continue;
             const id = state.occ[ny * state.W + nx];
-            if (id === -1) continue;
+            if (id === -1 || !state.arrows[id]?.alive) continue;
             const d2 = (gx - (nx + 0.5)) ** 2 + (gy - (ny + 0.5)) ** 2;
-            if (d2 < bestD2) { bestD2 = d2; bestId = id; }
+            if (d2 > maxD2) continue;
+
+            let isFree = checkedFree.get(id);
+            if (isFree === undefined) {
+              isFree = !checkArrowRay(state.arrows[id]).blocked;
+              checkedFree.set(id, isFree);
+            }
+            if (isFree && d2 < bestFreeD2) {
+              bestFreeD2 = d2;
+              bestFreeId = id;
+            }
+            if (direct === -1 && d2 < bestAnyD2) {
+              bestAnyD2 = d2;
+              bestAnyId = id;
+            }
           }
         }
-        return bestId;
+
+        return bestFreeId !== -1 ? bestFreeId : bestAnyId;
       }
 
       function sampleRibbonPoints(arrow, offsetCells) {
@@ -2105,7 +2150,7 @@
           canvas.classList.remove('dragging');
         }
         if (wasTap) {
-          const hitId = findArrowAtScreen(pt.x, pt.y);
+          const hitId = findArrowAtScreen(pt.x, pt.y, true);
           if (hitId !== -1) tapArrow(hitId);
         }
       }

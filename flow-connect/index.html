@@ -1679,9 +1679,93 @@
         return changed;
       }
 
+      function bestStartCellFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const N = game.size;
+        const cellSz = rect.width / N;
+        const fc = (x / rect.width) * N;
+        const fr = (y / rect.height) * N;
+        if (fc < -0.35 || fr < -0.35 || fc >= N + 0.35 || fr >= N + 0.35) return -1;
+
+        const c = Math.min(N - 1, Math.max(0, Math.floor(fc)));
+        const r = Math.min(N - 1, Math.max(0, Math.floor(fr)));
+        const directCell = r * N + c;
+
+        // Direct tap on an endpoint dot always picks that dot
+        if (getEndpointOwner(directCell) !== -1) return directCell;
+
+        const directPath = getPathOwner(directCell);
+        if (directPath) {
+          const p = game.paths[directPath.colorIdx];
+          // Direct tap on an active unfinished pipe tip -> resume immediately
+          if (!isColorConnected(directPath.colorIdx) && directPath.pos === p.length - 1) {
+            return directCell;
+          }
+          // Dead-center tap on an existing pipe -> allow trimming/rerouting intentionally
+          const edgeDist = Math.max(Math.abs(fc - (c + 0.5)), Math.abs(fr - (r + 0.5)));
+          const edgeThreshold = cellSz < 34 ? 0.12 : 0.18;
+          if (edgeDist < edgeThreshold) return directCell;
+        }
+
+        // Scan nearby cells for best-case target:
+        // Priority 1: closest unconnected endpoint dot
+        // Priority 2: closest active incomplete pipe tip
+        // Priority 3 (when tapping empty space): closest any endpoint dot or pipe cell
+        const maxR = Math.max(0.78, 16 / Math.max(12, cellSz));
+        let bestOpenEp = -1, bestOpenEpD = Infinity;
+        let bestTip = -1, bestTipD = Infinity;
+        let bestAnyEp = -1, bestAnyEpD = Infinity;
+        let bestAnyPath = -1, bestAnyPathD = Infinity;
+
+        const r0 = Math.max(0, r - 1), r1 = Math.min(N - 1, r + 1);
+        const c0 = Math.max(0, c - 1), c1 = Math.min(N - 1, c + 1);
+        for (let nr = r0; nr <= r1; nr++) {
+          for (let nc = c0; nc <= c1; nc++) {
+            const ni = nr * N + nc;
+            const d = Math.hypot(fc - (nc + 0.5), fr - (nr + 0.5));
+            if (d > maxR) continue;
+
+            const ep = getEndpointOwner(ni);
+            if (ep !== -1) {
+              if (!isColorConnected(ep) && d < bestOpenEpD) {
+                bestOpenEpD = d;
+                bestOpenEp = ni;
+              }
+              if (d < bestAnyEpD) {
+                bestAnyEpD = d;
+                bestAnyEp = ni;
+              }
+            }
+
+            const po = getPathOwner(ni);
+            if (po) {
+              const p = game.paths[po.colorIdx];
+              if (!isColorConnected(po.colorIdx) && po.pos === p.length - 1 && d < bestTipD) {
+                bestTipD = d;
+                bestTip = ni;
+              }
+              if (d < bestAnyPathD) {
+                bestAnyPathD = d;
+                bestAnyPath = ni;
+              }
+            }
+          }
+        }
+
+        if (bestOpenEp !== -1) return bestOpenEp;
+        if (bestTip !== -1) return bestTip;
+        if (!directPath) {
+          if (bestAnyEp !== -1) return bestAnyEp;
+          if (bestAnyPath !== -1) return bestAnyPath;
+        }
+        return directCell;
+      }
+
       canvas.addEventListener('pointerdown', (e) => {
         if (!game || game.finished || anyModalOpen()) return;
-        const cell = cellFromEvent(e);
+        const cell = bestStartCellFromEvent(e);
         if (cell === -1) return;
 
         const epOwner = getEndpointOwner(cell);

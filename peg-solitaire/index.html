@@ -1415,26 +1415,79 @@
       // ============================================================
       // 7. Canvas Pointer Input
       // ============================================================
+      function resolveBestPegCell(px, py) {
+        const rows = game.grid.length;
+        const cols = game.grid[0].length;
+        const maxDist = Math.max(cellPx * 0.85, 22);
+        const candidates = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const val = game.grid[r][c];
+            if (val === -1) continue;
+            const ctr = cellCenter(r, c);
+            const dist = Math.hypot(px - ctr.x, py - ctr.y);
+            if (dist <= maxDist) {
+              candidates.push({ r, c, val, dist });
+            }
+          }
+        }
+        if (candidates.length === 0) return null;
+        candidates.sort((a, b) => a.dist - b.dist);
+
+        // If a peg is already selected:
+        if (game.selected) {
+          // 1. Direct tap on the selected peg itself -> deselect
+          const first = candidates[0];
+          if (first.r === game.selected.r && first.c === game.selected.c && first.dist <= cellPx * 0.45) {
+            return { type: 'cell', r: first.r, c: first.c, val: first.val };
+          }
+          // 2. Best-case: closest legal jump destination within thumb radius
+          const jumps = getLegalJumpsFrom(game.grid, game.selected.r, game.selected.c);
+          const jumpRadius = Math.max(cellPx * 0.82, 20);
+          for (let i = 0; i < candidates.length; i++) {
+            const cand = candidates[i];
+            if (cand.dist > jumpRadius) break;
+            if (cand.val === 0) {
+              const match = jumps.find((m) => m.tr === cand.r && m.tc === cand.c);
+              if (match) return { type: 'jump', move: match };
+            }
+          }
+        }
+
+        // 3. Closest socket: if it's already a movable peg, use it immediately
+        const best = candidates[0];
+        if (best.val === 1 && getLegalJumpsFrom(game.grid, best.r, best.c).length > 0) {
+          return { type: 'cell', r: best.r, c: best.c, val: best.val };
+        }
+
+        // 4. Best-case rescue: if user tapped an empty hole or immovable peg near a movable peg
+        const pegRadius = Math.max(cellPx * 0.74, 18);
+        for (let i = 0; i < candidates.length; i++) {
+          const cand = candidates[i];
+          if (cand.dist > pegRadius) break;
+          if (cand.val === 1 && getLegalJumpsFrom(game.grid, cand.r, cand.c).length > 0) {
+            return { type: 'cell', r: cand.r, c: cand.c, val: cand.val };
+          }
+        }
+
+        return { type: 'cell', r: best.r, c: best.c, val: best.val };
+      }
+
       canvas.addEventListener('pointerdown', (e) => {
         if (!game || anim) return;
         const rect = canvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
-        const c = Math.floor((px - ox) / cellPx);
-        const r = Math.floor((py - oy) / cellPx);
-        if (r < 0 || r >= game.grid.length || c < 0 || c >= game.grid[0].length) return;
-        const val = game.grid[r][c];
-        if (val === -1) return;
+        const resolved = resolveBestPegCell(px, py);
+        if (!resolved) return;
 
-        // If a peg is selected and user tapped a legal empty target -> jump!
-        if (game.selected && val === 0) {
-          const jumps = getLegalJumpsFrom(game.grid, game.selected.r, game.selected.c);
-          const match = jumps.find((m) => m.tr === r && m.tc === c);
-          if (match) {
-            executeJump(match);
-            return;
-          }
+        // If resolved directly to a legal jump -> execute it!
+        if (resolved.type === 'jump') {
+          executeJump(resolved.move);
+          return;
         }
+
+        const { r, c, val } = resolved;
 
         // Tapping a peg
         if (val === 1) {
