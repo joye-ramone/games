@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Word Groups — 4×4 Category Puzzle</title>
+  <meta name="description" content="Offline-ready 4×4 hidden category word puzzle with 36 curated puzzles, difficulty tiers, hints, star ratings, and 6 color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Word Groups" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top HUD */
+    .hud-header {
+      width: 100%;
+      max-width: 500px;
+      padding: 10px 14px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hub-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .hub-link:active { transform: scale(0.95); }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-width: 0;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .hud-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      text-decoration: none;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .top-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+    }
+
+    .rules-glyph {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .mistakes-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .mistakes-label {
+      opacity: 0.72;
+    }
+
+    .mistake-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mistake-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #FFC61A;
+      box-shadow: 0 0 9px rgba(255, 198, 26, 0.65);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, box-shadow 0.28s ease, background-color 0.28s ease;
+    }
+    .mistake-dot.lost {
+      opacity: 0.2;
+      transform: scale(0.72);
+      box-shadow: none;
+      background: currentColor;
+    }
+    .mistake-dot.shake {
+      animation: dotShake 0.4s ease;
+    }
+    @keyframes dotShake {
+      0%, 100% { transform: scale(1) translateX(0); }
+      25% { transform: scale(1.25) translateX(-3px); }
+      55% { transform: scale(0.85) translateX(3px); }
+    }
+
+    .meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Board Area */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 500px;
+      padding: 4px 14px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      overflow-y: auto;
+    }
+
+    .board-prompt {
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0.76;
+      text-align: center;
+      min-height: 18px;
+      margin: 0;
+    }
+
+    .board-inner {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* Solved Category Banners */
+    .solved-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .solved-stack:empty {
+      display: none;
+    }
+
+    .category-banner {
+      width: 100%;
+      min-height: clamp(56px, 9.8vh, 72px);
+      padding: 8px 12px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      position: relative;
+    }
+    .category-banner.banner-enter {
+      animation: bannerPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(8px); }
+      65% { opacity: 1; transform: scale(1.02) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .category-banner.tier-0 { background: #F4C94E; color: #1A170C; }
+    .category-banner.tier-1 { background: #56C27D; color: #0C2114; }
+    .category-banner.tier-2 { background: #64A2F7; color: #0C1A30; }
+    .category-banner.tier-3 { background: #B67EF5; color: #1D0E2E; }
+
+    .category-banner.missed {
+      opacity: 0.9;
+    }
+
+    .cat-title {
+      font-size: clamp(11.5px, 3.2vw, 13.5px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .cat-words {
+      font-size: clamp(10.5px, 2.9vw, 12.5px);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      opacity: 0.88;
+      line-height: 1.25;
+    }
+
+    .cat-missed-tag {
+      position: absolute;
+      top: 5px;
+      right: 8px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 2px 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.16);
+      text-transform: uppercase;
+    }
+
+    /* 4x4 Tile Grid */
+    .tile-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .tile-grid:empty {
+      display: none;
+    }
+
+    .word-tile {
+      position: relative;
+      width: 100%;
+      height: clamp(56px, 9.8vh, 74px);
+      padding: 4px 3px;
+      border-radius: 13px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: clamp(11px, 3.3vw, 14px);
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .word-tile.len-md {
+      font-size: clamp(10px, 2.8vw, 12.5px);
+      letter-spacing: 0.01em;
+    }
+    .word-tile.len-lg {
+      font-size: clamp(9px, 2.35vw, 11.2px);
+      letter-spacing: 0;
+    }
+    .word-tile:active {
+      transform: scale(0.94);
+    }
+    .word-tile.selected {
+      background-color: #5A6AF0 !important;
+      color: #FFFFFF !important;
+      border-color: #7D8BFF !important;
+      box-shadow: 0 6px 16px rgba(90, 106, 240, 0.38);
+      transform: translateY(-2px);
+    }
+    .word-tile.hinted {
+      border-color: #FFC61A !important;
+      box-shadow: 0 0 0 2px rgba(255, 198, 26, 0.35), 0 0 14px rgba(255, 198, 26, 0.32);
+    }
+    .word-tile.hinted::after {
+      content: "★";
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 9px;
+      color: #FFC61A;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .word-tile.hint-pulse {
+      animation: hintPulse 0.65s ease 2;
+    }
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); box-shadow: 0 0 18px rgba(255, 198, 26, 0.72); }
+    }
+    .word-tile.shake {
+      animation: tileShake 0.38s ease;
+    }
+    @keyframes tileShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      45% { transform: translateX(6px); }
+      70% { transform: translateX(-3px); }
+    }
+    .word-tile.hop {
+      animation: tileHop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes tileHop {
+      0% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.04); }
+      100% { transform: translateY(0) scale(0.96); }
+    }
+
+    /* Footer Controls */
+    .controls-area {
+      width: 100%;
+      max-width: 500px;
+      padding: 4px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .post-row {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 8px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.96); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .tool-btn-primary {
+      background: #5A6AF0 !important;
+      color: #FFFFFF !important;
+      border-color: transparent !important;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 14px;
+    }
+
+    .badge-pill {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #5A6AF0;
+      color: #FFFFFF;
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 2px;
+      right: 14px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Toast */
+    .toast-banner {
+      position: fixed;
+      top: calc(92px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      gap: 10px;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+    .action-btn-danger { background: rgba(255, 90, 82, 0.16); color: #FF6B64; border: 1px solid rgba(255, 90, 82, 0.32); }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    /* Levels Grid */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .level-cell {
+      padding: 9px 4px 8px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .level-cell:active:not(:disabled) { transform: scale(0.94); }
+    .level-cell:disabled { opacity: 0.42; cursor: not-allowed; }
+    .level-num {
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .level-stars {
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: #FFC61A;
+    }
+    .level-stars.empty {
+      opacity: 0.45;
+      color: inherit;
+    }
+
+    /* Theme Grid */
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .result-stars {
+      font-size: 30px;
+      letter-spacing: 4px;
+      color: #FFC61A;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <a href="../" id="btn-hub" class="hub-link" title="Back to Games Hub">← Hub</a>
+
+        <button id="btn-levels" class="level-pill" title="Select Puzzle">
+          <span id="hud-level-label">Puzzle 1 / 36</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="hud-actions">
+          <a href="./rules.html" id="btn-rules" class="icon-btn top-icon-btn" aria-label="How to Play" title="How to Play">
+            <span class="rules-glyph">?</span>
+          </a>
+
+          <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+              <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+              <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+              <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+            </svg>
+          </button>
+
+          <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+              <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-meta-row">
+        <div class="mistakes-wrap" aria-label="Mistakes remaining">
+          <span class="mistakes-label">Mistakes</span>
+          <div id="mistake-dots" class="mistake-dots"></div>
+        </div>
+
+        <div class="meta-right">
+          <span title="Win Streak">🔥 <span id="hud-streak">0</span></span>
+          <span title="Puzzles Solved">★ <span id="hud-stars">0</span></span>
+        </div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- Main Board -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Word Groups as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <p id="board-prompt" class="board-prompt">Create four groups of four!</p>
+
+      <div class="board-inner">
+        <div id="solved-stack" class="solved-stack" aria-live="polite"></div>
+        <div id="tile-grid" class="tile-grid" role="group" aria-label="Word tiles"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div id="active-controls" class="stack-sm">
+        <div class="tools-row">
+          <button id="btn-shuffle" class="tool-btn" type="button" title="Shuffle remaining tiles (Key S)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Shuffle</span>
+          </button>
+
+          <button id="btn-deselect" class="tool-btn" type="button" title="Deselect all tiles (Esc)" disabled>
+            <span>Deselect</span>
+          </button>
+
+          <button id="btn-hint" class="tool-btn" type="button" title="Highlight 2 matching words (1 per puzzle)">
+            <span>Hint</span>
+            <span id="hint-badge" class="badge-pill">1</span>
+          </button>
+        </div>
+
+        <button id="btn-submit" class="tool-btn tool-btn-primary submit-btn" type="button" disabled>
+          Submit Guess (0 / 4)
+        </button>
+      </div>
+
+      <div id="post-controls" class="post-row hidden">
+        <button id="btn-post-secondary" class="tool-btn" type="button">Replay</button>
+        <button id="btn-post-primary" class="tool-btn tool-btn-primary" type="button">Next Puzzle →</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Levels Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Select Puzzle">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Puzzles</h2>
+          <p class="modal-sub" id="levels-sub">36 curated 4×4 word puzzles</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="levels-stats"></div>
+        <div class="levels-grid" id="levels-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Word Groups</h2>
+          <p class="modal-sub" id="settings-sub">Puzzle 1 of 36</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn" type="button">Restart Puzzle</button>
+          <button id="btn-modal-levels" class="action-btn action-btn-primary" type="button">All Puzzles</button>
+        </div>
+
+        <button id="btn-modal-reset" class="action-btn action-btn-danger" type="button">Reset Progress</button>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden" type="button">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.85; border:1px solid rgba(148,163,214,0.2); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Keys: Enter submit · Esc deselect · S shuffle
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Modal (Win / Loss) -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Puzzle Result">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars">★★★</div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Puzzle Solved!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:13.5px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn" type="button">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary" type="button">Next Puzzle</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Word Groups installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes (6 Color Themes)
+      // ============================================================
+      const THEMES = {
+        dark: {
+          name: 'Midnight',
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          tileBg: '#252A41',
+          tileBorder: 'rgba(148, 163, 214, 0.2)',
+          border: 'rgba(148, 163, 214, 0.16)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#8A96BD',
+          pillBg: '#2A3047',
+          pillText: '#B7C5F2',
+        },
+        light: {
+          name: 'Daylight',
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          tileBg: '#FFFFFF',
+          tileBorder: 'rgba(30, 41, 66, 0.14)',
+          border: 'rgba(30, 41, 66, 0.12)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+        },
+        nordic: {
+          name: 'Nordic',
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          tileBg: '#1B313D',
+          tileBorder: 'rgba(140, 210, 215, 0.2)',
+          border: 'rgba(140, 210, 215, 0.16)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#74A3AA',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+        },
+        paper: {
+          name: 'Warm Paper',
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          tileBg: '#FFFDF8',
+          tileBorder: 'rgba(65, 50, 35, 0.16)',
+          border: 'rgba(65, 50, 35, 0.13)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+        },
+        emerald: {
+          name: 'Emerald',
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          tileBg: '#192E25',
+          tileBorder: 'rgba(120, 224, 175, 0.2)',
+          border: 'rgba(120, 224, 175, 0.16)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#6B9B84',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          tileBg: '#2F2430',
+          tileBorder: 'rgba(235, 175, 195, 0.2)',
+          border: 'rgba(235, 175, 195, 0.16)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#9A7D8C',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+        },
+      };
+
+      // ============================================================
+      // 2. 36 Curated 4x4 Category Puzzles (Tier 0..3)
+      // ============================================================
+      const PUZZLES = [
+        [
+          { tier: 0, title: 'CITRUS FRUITS', words: ['LEMON', 'LIME', 'ORANGE', 'POMELO'] },
+          { tier: 1, title: 'CHESS PIECES', words: ['BISHOP', 'KNIGHT', 'PAWN', 'ROOK'] },
+          { tier: 2, title: 'SOCIAL MEDIA ACTIONS', words: ['FOLLOW', 'LIKE', 'POST', 'SHARE'] },
+          { tier: 3, title: '___ HOUSE', words: ['GREEN', 'LIGHT', 'OPERA', 'POWER'] },
+        ],
+        [
+          { tier: 0, title: 'METALS', words: ['GOLD', 'SILVER', 'PLATINUM', 'COPPER'] },
+          { tier: 1, title: 'WINTRY WEATHER', words: ['HAIL', 'SLEET', 'FROST', 'DRIZZLE'] },
+          { tier: 2, title: 'THINGS WITH KEYS', words: ['PIANO', 'MAP', 'LOCK', 'KEYBOARD'] },
+          { tier: 3, title: '___ CAKE', words: ['CUP', 'PAN', 'CHEESE', 'SHORT'] },
+        ],
+        [
+          { tier: 0, title: 'OCEAN CREATURES', words: ['SHARK', 'WHALE', 'DOLPHIN', 'OCTOPUS'] },
+          { tier: 1, title: 'COFFEE DRINKS', words: ['LATTE', 'MOCHA', 'ESPRESSO', 'LUNGO'] },
+          { tier: 2, title: 'CLASSIC BOARD GAMES', words: ['RISK', 'CLUE', 'SORRY', 'LIFE'] },
+          { tier: 3, title: '___ BALL', words: ['BASE', 'SNOW', 'CRYSTAL', 'EYE'] },
+        ],
+        [
+          { tier: 0, title: 'KITCHEN UTENSILS', words: ['WHISK', 'LADLE', 'TONGS', 'SPATULA'] },
+          { tier: 1, title: 'PASTA SHAPES', words: ['PENNE', 'FUSILLI', 'RIGATONI', 'ORZO'] },
+          { tier: 2, title: 'PLANETS', words: ['MARS', 'VENUS', 'SATURN', 'MERCURY'] },
+          { tier: 3, title: '___ STONE', words: ['MILE', 'CORNER', 'KEY', 'LIME'] },
+        ],
+        [
+          { tier: 0, title: 'ORCHESTRA INSTRUMENTS', words: ['VIOLIN', 'FLUTE', 'CELLO', 'OBOE'] },
+          { tier: 1, title: 'PLAYING CARD SUITS', words: ['CLUB', 'DIAMOND', 'HEART', 'SPADE'] },
+          { tier: 2, title: 'GEOMETRIC SHAPES', words: ['OVAL', 'RHOMBUS', 'PRISM', 'CUBE'] },
+          { tier: 3, title: '___ BOOK', words: ['NOTE', 'COOK', 'FACE', 'SCRAP'] },
+        ],
+        [
+          { tier: 0, title: 'DESSERTS', words: ['BROWNIE', 'TART', 'MOUSSE', 'CUSTARD'] },
+          { tier: 1, title: 'CAMPING GEAR', words: ['TENT', 'LANTERN', 'COMPASS', 'CANTEEN'] },
+          { tier: 2, title: 'UNITS OF TIME', words: ['EPOCH', 'ERA', 'DECADE', 'CENTURY'] },
+          { tier: 3, title: 'STARTS WITH A COLOR', words: ['BLACKOUT', 'BLUEBELL', 'REDWOOD', 'GRAYSCALE'] },
+        ],
+        [
+          { tier: 0, title: 'BIRDS OF PREY', words: ['EAGLE', 'HAWK', 'FALCON', 'OSPREY'] },
+          { tier: 1, title: 'FABRICS', words: ['SILK', 'DENIM', 'LINEN', 'VELVET'] },
+          { tier: 2, title: 'THINGS THAT RING', words: ['BELL', 'ALARM', 'PHONE', 'EAR'] },
+          { tier: 3, title: '___ LIGHT', words: ['FLASH', 'MOON', 'SPOT', 'TRAFFIC'] },
+        ],
+        [
+          { tier: 0, title: 'WINTER WEAR', words: ['SCARF', 'MITTEN', 'PARKA', 'BEANIE'] },
+          { tier: 1, title: 'SPICES', words: ['CUMIN', 'PAPRIKA', 'SAFFRON', 'CLOVE'] },
+          { tier: 2, title: 'SYNONYMS FOR FAST', words: ['BRISK', 'SWIFT', 'RAPID', 'FLEET'] },
+          { tier: 3, title: '___ BOARD', words: ['CHALK', 'DART', 'SKATE', 'DASH'] },
+        ],
+        [
+          { tier: 0, title: 'FLOWERS', words: ['TULIP', 'DAISY', 'ORCHID', 'PEONY'] },
+          { tier: 1, title: 'GEMSTONES', words: ['RUBY', 'EMERALD', 'TOPAZ', 'OPAL'] },
+          { tier: 2, title: 'PARTS OF A SHIP', words: ['BOW', 'STERN', 'HULL', 'MAST'] },
+          { tier: 3, title: 'PALINDROMES', words: ['KAYAK', 'LEVEL', 'RADAR', 'CIVIC'] },
+        ],
+        [
+          { tier: 0, title: 'BREAKFAST FOODS', words: ['WAFFLE', 'OMELET', 'BAGEL', 'MUFFIN'] },
+          { tier: 1, title: 'BIG CATS', words: ['LION', 'TIGER', 'JAGUAR', 'PANTHER'] },
+          { tier: 2, title: 'PUNCTUATION MARKS', words: ['COMMA', 'COLON', 'HYPHEN', 'PERIOD'] },
+          { tier: 3, title: '___ FISH', words: ['STAR', 'GOLD', 'JELLY', 'SWORD'] },
+        ],
+        [
+          { tier: 0, title: 'VEGETABLES', words: ['CARROT', 'CELERY', 'RADISH', 'TURNIP'] },
+          { tier: 1, title: 'DANCE STYLES', words: ['SALSA', 'TANGO', 'WALTZ', 'SAMBA'] },
+          { tier: 2, title: 'THINGS WITH TEETH', words: ['COMB', 'SAW', 'ZIPPER', 'GEAR'] },
+          { tier: 3, title: '___ ROOM', words: ['MUSH', 'BALL', 'DARK', 'SHOW'] },
+        ],
+        [
+          { tier: 0, title: 'HAND TOOLS', words: ['HAMMER', 'WRENCH', 'CHISEL', 'PLIERS'] },
+          { tier: 1, title: 'TREES', words: ['MAPLE', 'BIRCH', 'CEDAR', 'WILLOW'] },
+          { tier: 2, title: 'GREEK LETTERS', words: ['ALPHA', 'DELTA', 'OMEGA', 'SIGMA'] },
+          { tier: 3, title: '___ PAPER', words: ['WALL', 'SAND', 'NEWS', 'TISSUE'] },
+        ],
+        [
+          { tier: 0, title: 'SPORTS WITH NETS', words: ['TENNIS', 'HOCKEY', 'SOCCER', 'LACROSSE'] },
+          { tier: 1, title: 'TYPES OF CHEESE', words: ['BRIE', 'GOUDA', 'CHEDDAR', 'FETA'] },
+          { tier: 2, title: 'PARTS OF A BOOK', words: ['SPINE', 'INDEX', 'COVER', 'CHAPTER'] },
+          { tier: 3, title: '___ DROP', words: ['RAIN', 'TEAR', 'BACK', 'EAR'] },
+        ],
+        [
+          { tier: 0, title: 'FARM ANIMALS', words: ['GOAT', 'SHEEP', 'DONKEY', 'ROOSTER'] },
+          { tier: 1, title: 'OFFICE SUPPLIES', words: ['STAPLER', 'FOLDER', 'BINDER', 'CLIP'] },
+          { tier: 2, title: 'SYNONYMS FOR QUIET', words: ['CALM', 'HUSHED', 'MUTE', 'STILL'] },
+          { tier: 3, title: '___ BOX', words: ['JUKE', 'SAND', 'TOOL', 'CHATTER'] },
+        ],
+        [
+          { tier: 0, title: 'TREE NUTS', words: ['ALMOND', 'WALNUT', 'CASHEW', 'PECAN'] },
+          { tier: 1, title: 'WATERCRAFT', words: ['CANOE', 'YACHT', 'FERRY', 'BARGE'] },
+          { tier: 2, title: 'CLOUD TYPES', words: ['CIRRUS', 'CUMULUS', 'STRATUS', 'NIMBUS'] },
+          { tier: 3, title: '___ LINE', words: ['AIR', 'DEAD', 'PUNCH', 'CLOTHES'] },
+        ],
+        [
+          { tier: 0, title: 'SHADES OF BLUE', words: ['NAVY', 'COBALT', 'AZURE', 'INDIGO'] },
+          { tier: 1, title: 'BAKING STAPLES', words: ['FLOUR', 'YEAST', 'SUGAR', 'BUTTER'] },
+          { tier: 2, title: 'UNITS OF LENGTH', words: ['INCH', 'FOOT', 'YARD', 'MILE'] },
+          { tier: 3, title: '___ TIME', words: ['OVER', 'PRIME', 'HALF', 'STORY'] },
+        ],
+        [
+          { tier: 0, title: 'BODY JOINTS', words: ['ELBOW', 'ANKLE', 'WRIST', 'KNEE'] },
+          { tier: 1, title: 'RAIL TRANSIT', words: ['SUBWAY', 'TRAM', 'MONORAIL', 'TROLLEY'] },
+          { tier: 2, title: 'MUSICAL TERMS', words: ['TEMPO', 'CHORD', 'SCALE', 'CADENCE'] },
+          { tier: 3, title: '___ FLY', words: ['BUTTER', 'DRAGON', 'FIRE', 'MAY'] },
+        ],
+        [
+          { tier: 0, title: 'TYPES OF BREAD', words: ['RYE', 'BRIOCHE', 'CIABATTA', 'FOCACCIA'] },
+          { tier: 1, title: 'INSECTS', words: ['BEETLE', 'CRICKET', 'MANTIS', 'WASP'] },
+          { tier: 2, title: 'ZODIAC SIGNS', words: ['ARIES', 'GEMINI', 'LIBRA', 'PISCES'] },
+          { tier: 3, title: '___ WORK', words: ['CLOCK', 'FIRE', 'FRAME', 'PATCH'] },
+        ],
+        [
+          { tier: 0, title: 'FURNITURE', words: ['SOFA', 'DRESSER', 'OTTOMAN', 'STOOL'] },
+          { tier: 1, title: 'MOVIE GENRES', words: ['COMEDY', 'HORROR', 'THRILLER', 'WESTERN'] },
+          { tier: 2, title: 'SHADES OF RED', words: ['CRIMSON', 'SCARLET', 'MAROON', 'BURGUNDY'] },
+          { tier: 3, title: '___ WAY', words: ['HIGH', 'SUB', 'RUN', 'MILKY'] },
+        ],
+        [
+          { tier: 0, title: 'REPTILES', words: ['GECKO', 'IGUANA', 'COBRA', 'TORTOISE'] },
+          { tier: 1, title: 'CULINARY HERBS', words: ['BASIL', 'THYME', 'OREGANO', 'SAGE'] },
+          { tier: 2, title: 'NOBLE GASES', words: ['NEON', 'ARGON', 'HELIUM', 'XENON'] },
+          { tier: 3, title: '___ SIDE', words: ['BLIND', 'CURB', 'HILL', 'RING'] },
+        ],
+        [
+          { tier: 0, title: 'FOOTWEAR', words: ['LOAFER', 'SANDAL', 'SNEAKER', 'BOOT'] },
+          { tier: 1, title: 'DESK ITEMS', words: ['LAMP', 'NOTEPAD', 'RULER', 'ERASER'] },
+          { tier: 2, title: 'CONSTELLATIONS', words: ['ORION', 'DRACO', 'LYRA', 'CYGNUS'] },
+          { tier: 3, title: '___ MAN', words: ['IRON', 'SNOW', 'STUNT', 'CAVE'] },
+        ],
+        [
+          { tier: 0, title: 'TROPICAL FRUITS', words: ['MANGO', 'PAPAYA', 'GUAVA', 'LYCHEE'] },
+          { tier: 1, title: 'OLYMPIC SPORTS', words: ['FENCING', 'ROWING', 'ARCHERY', 'DIVING'] },
+          { tier: 2, title: 'CAR PARTS', words: ['AXLE', 'PISTON', 'CLUTCH', 'MUFFLER'] },
+          { tier: 3, title: '___ RING', words: ['EAR', 'KEY', 'MOOD', 'ONION'] },
+        ],
+        [
+          { tier: 0, title: 'BEVERAGES', words: ['CIDER', 'COCOA', 'LEMONADE', 'TEA'] },
+          { tier: 1, title: 'SCHOOL SUBJECTS', words: ['ALGEBRA', 'BIOLOGY', 'HISTORY', 'PHYSICS'] },
+          { tier: 2, title: 'WORLD CURRENCIES', words: ['EURO', 'YEN', 'PESO', 'FRANC'] },
+          { tier: 3, title: '___ CAST', words: ['BROAD', 'FORE', 'POD', 'TYPE'] },
+        ],
+        [
+          { tier: 0, title: 'DOG BREEDS', words: ['BEAGLE', 'COLLIE', 'POODLE', 'HUSKY'] },
+          { tier: 1, title: 'LANDFORMS', words: ['CANYON', 'PLATEAU', 'VALLEY', 'DELTA'] },
+          { tier: 2, title: 'THINGS IN A WALLET', words: ['CARD', 'CASH', 'COIN', 'RECEIPT'] },
+          { tier: 3, title: '___ BACK', words: ['FLASH', 'FEED', 'COME', 'SET'] },
+        ],
+        [
+          { tier: 0, title: 'CONDIMENTS', words: ['MUSTARD', 'KETCHUP', 'RELISH', 'MAYO'] },
+          { tier: 1, title: 'HEADWEAR', words: ['FEDORA', 'BERET', 'SOMBRERO', 'TURBAN'] },
+          { tier: 2, title: 'PARTS OF A TREE', words: ['BARK', 'ROOT', 'TRUNK', 'CROWN'] },
+          { tier: 3, title: '___ MARK', words: ['BOOK', 'LAND', 'TRADE', 'WATER'] },
+        ],
+        [
+          { tier: 0, title: 'ROOMS IN A HOUSE', words: ['ATTIC', 'KITCHEN', 'PANTRY', 'FOYER'] },
+          { tier: 1, title: 'SOUPS & STEWS', words: ['CHOWDER', 'BISQUE', 'RAMEN', 'GUMBO'] },
+          { tier: 2, title: 'FAMOUS PAINTERS', words: ['MONET', 'PICASSO', 'REMBRANDT', 'DALI'] },
+          { tier: 3, title: '___ FALL', words: ['NIGHT', 'WATER', 'WIND', 'FREE'] },
+        ],
+        [
+          { tier: 0, title: 'SHADES OF GREEN', words: ['OLIVE', 'JADE', 'MINT', 'SAGE'] },
+          { tier: 1, title: 'PLAYGROUND GEAR', words: ['SWING', 'SLIDE', 'SEESAW', 'SANDBOX'] },
+          { tier: 2, title: 'MYTHICAL CREATURES', words: ['GRIFFIN', 'PHOENIX', 'SPHINX', 'PEGASUS'] },
+          { tier: 3, title: '___ HEAD', words: ['ARROW', 'BULK', 'FORE', 'LETTER'] },
+        ],
+        [
+          { tier: 0, title: 'SEAFOOD', words: ['SALMON', 'SHRIMP', 'OYSTER', 'SCALLOP'] },
+          { tier: 1, title: 'STORY TYPES', words: ['FABLE', 'MYTH', 'PARABLE', 'LEGEND'] },
+          { tier: 2, title: 'KEYBOARD KEYS', words: ['SHIFT', 'ENTER', 'ESCAPE', 'OPTION'] },
+          { tier: 3, title: '___ BREAK', words: ['DAY', 'HEART', 'OUT', 'SPRING'] },
+        ],
+        [
+          { tier: 0, title: 'CRUNCHY SNACKS', words: ['PRETZEL', 'POPCORN', 'CRACKER', 'NACHO'] },
+          { tier: 1, title: 'COSMIC OBJECTS', words: ['COMET', 'NEBULA', 'QUASAR', 'ASTEROID'] },
+          { tier: 2, title: 'SHADES OF YELLOW', words: ['AMBER', 'OCHRE', 'CANARY', 'SAFFRON'] },
+          { tier: 3, title: '___ SHIP', words: ['FLAG', 'FRIEND', 'HARD', 'SPACE'] },
+        ],
+        [
+          { tier: 0, title: 'GARDEN TOOLS', words: ['RAKE', 'SHOVEL', 'TROWEL', 'HOE'] },
+          { tier: 1, title: 'SEVERE STORMS', words: ['CYCLONE', 'BLIZZARD', 'MONSOON', 'TYPHOON'] },
+          { tier: 2, title: 'POETRY FORMS', words: ['HAIKU', 'SONNET', 'BALLAD', 'LIMERICK'] },
+          { tier: 3, title: '___ GUARD', words: ['BODY', 'COAST', 'LIFE', 'SAFE'] },
+        ],
+        [
+          { tier: 0, title: 'BAKERY TREATS', words: ['DONUT', 'ECLAIR', 'CHURRO', 'SCONE'] },
+          { tier: 1, title: 'PLUCKED STRINGS', words: ['BANJO', 'HARP', 'LUTE', 'MANDOLIN'] },
+          { tier: 2, title: 'WORLD DESERTS', words: ['SAHARA', 'GOBI', 'MOJAVE', 'ATACAMA'] },
+          { tier: 3, title: '___ OUT', words: ['BLACK', 'BURN', 'CHECK', 'LOCK'] },
+        ],
+        [
+          { tier: 0, title: 'WORLD CAPITALS', words: ['TOKYO', 'OTTAWA', 'LISBON', 'CAIRO'] },
+          { tier: 1, title: 'TYPES OF BEANS', words: ['PINTO', 'KIDNEY', 'FAVA', 'CHICKPEA'] },
+          { tier: 2, title: 'ARCHITECTURE STYLES', words: ['GOTHIC', 'BAROQUE', 'MODERN', 'TUDOR'] },
+          { tier: 3, title: '___ WATCH', words: ['NIGHT', 'POCKET', 'STOP', 'WRIST'] },
+        ],
+        [
+          { tier: 0, title: 'KITCHEN APPLIANCES', words: ['TOASTER', 'BLENDER', 'MIXER', 'KETTLE'] },
+          { tier: 1, title: 'SHADES OF PURPLE', words: ['VIOLET', 'MAUVE', 'LILAC', 'PLUM'] },
+          { tier: 2, title: 'MAJOR RIVERS', words: ['NILE', 'AMAZON', 'DANUBE', 'THAMES'] },
+          { tier: 3, title: '___ PRINT', words: ['BLUE', 'FINGER', 'FOOT', 'NEWS'] },
+        ],
+        [
+          { tier: 0, title: 'AUSTRALIAN WILDLIFE', words: ['KOALA', 'WOMBAT', 'DINGO', 'EMU'] },
+          { tier: 1, title: 'SANDWICHES', words: ['PANINI', 'REUBEN', 'CUBAN', 'CLUB'] },
+          { tier: 2, title: 'SYNONYMS FOR CLEVER', words: ['ASTUTE', 'SHREWD', 'WILY', 'KEEN'] },
+          { tier: 3, title: '___ STORM', words: ['BRAIN', 'DUST', 'FIRE', 'THUNDER'] },
+        ],
+        [
+          { tier: 0, title: 'ART SUPPLIES', words: ['EASEL', 'CANVAS', 'PASTEL', 'CHARCOAL'] },
+          { tier: 1, title: 'MOUNTAIN RANGES', words: ['ALPS', 'ANDES', 'ROCKIES', 'URALS'] },
+          { tier: 2, title: 'WAYS TO COOK EGGS', words: ['POACH', 'SCRAMBLE', 'BOIL', 'FRY'] },
+          { tier: 3, title: '___ CHECK', words: ['FACT', 'RAIN', 'SOUND', 'SPELL'] },
+        ],
+        [
+          { tier: 0, title: 'CLASSIC TOYS', words: ['MARBLE', 'YOYO', 'KITE', 'DOMINO'] },
+          { tier: 1, title: 'FAMOUS LANDMARKS', words: ['PETRA', 'LOUVRE', 'ALHAMBRA', 'KREMLIN'] },
+          { tier: 2, title: 'LETTER HOMOPHONES', words: ['BEE', 'SEA', 'TEA', 'EYE'] },
+          { tier: 3, title: '___ GAME', words: ['BOARD', 'END', 'MIND', 'WORD'] },
+        ],
+      ];
+
+      const TOTAL_LEVELS = PUZZLES.length;
+      const MAX_MISTAKES = 4;
+
+      // ============================================================
+      // 3. Web Audio SFX Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!state.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          tap:     () => tone(420, 0.06, 'triangle', 0.055, 0, 500),
+          untap:   () => tone(340, 0.055, 'triangle', 0.045, 0, 270),
+          shuffle: () => { tone(330, 0.06, 'sine', 0.04, 0); tone(440, 0.06, 'sine', 0.04, 0.05); },
+          hint:    () => { tone(587.33, 0.14, 'sine', 0.07, 0); tone(880, 0.2, 'triangle', 0.07, 0.07); },
+          match:   () => [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, i * 0.065)),
+          win:     () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.3, 'triangle', 0.09, i * 0.08)),
+          oneAway: () => { tone(392, 0.12, 'triangle', 0.07, 0); tone(349.23, 0.18, 'triangle', 0.07, 0.09); },
+          wrong:   () => { tone(185, 0.2, 'sawtooth', 0.065, 0, 125); tone(150, 0.22, 'triangle', 0.08, 0.03, 105); },
+          lose:    () => [293.66, 261.63, 220, 174.61].forEach((f, i) => tone(f, 0.22, 'triangle', 0.07, i * 0.09)),
+        };
+      })();
+
+      // ============================================================
+      // 4. Persistence (`word_groups_pwa_state_v1`)
+      // ============================================================
+      const STORAGE_KEY = 'word_groups_pwa_state_v1';
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function getPuzzleWords(level) {
+        const groups = PUZZLES[level - 1] || PUZZLES[0];
+        return groups.flatMap((g) => g.words);
+      }
+
+      function createFreshActive(level) {
+        return {
+          level,
+          solvedGroups: [],
+          mistakesLeft: MAX_MISTAKES,
+          guessedKeys: [],
+          order: shuffleArray(getPuzzleWords(level)),
+          finished: false, // false | 'won' | 'lost'
+          hintUsed: false,
+          hintedWords: [],
+        };
+      }
+
+      function defaultState() {
+        return {
+          theme: 'dark',
+          sound: true,
+          currentLevel: 1,
+          unlockedLevel: 1,
+          starsByLevel: {},
+          solvedCount: 0,
+          streak: 0,
+          bestStreak: 0,
+          active: createFreshActive(1),
+        };
+      }
+
+      let state = defaultState();
+
+      function validateActive(rawActive, fallbackLevel) {
+        if (!rawActive || typeof rawActive !== 'object') return createFreshActive(fallbackLevel);
+        const lv = Number.isInteger(rawActive.level) && rawActive.level >= 1 && rawActive.level <= TOTAL_LEVELS
+          ? rawActive.level
+          : fallbackLevel;
+        const groups = PUZZLES[lv - 1];
+        const allWords = new Set(groups.flatMap((g) => g.words));
+
+        const solvedGroups = Array.isArray(rawActive.solvedGroups)
+          ? Array.from(new Set(rawActive.solvedGroups.filter((t) => Number.isInteger(t) && t >= 0 && t <= 3)))
+          : [];
+
+        const solvedWordSet = new Set();
+        solvedGroups.forEach((tier) => {
+          const grp = groups.find((g) => g.tier === tier);
+          if (grp) grp.words.forEach((w) => solvedWordSet.add(w));
+        });
+
+        const remainingExpected = Array.from(allWords).filter((w) => !solvedWordSet.has(w));
+        const rawOrder = Array.isArray(rawActive.order)
+          ? rawActive.order.filter((w) => typeof w === 'string' && allWords.has(w) && !solvedWordSet.has(w))
+          : [];
+        const uniqueOrder = Array.from(new Set(rawOrder));
+        const orderValid = uniqueOrder.length === remainingExpected.length;
+        const order = orderValid ? uniqueOrder : shuffleArray(remainingExpected);
+
+        const mistakesLeft = Number.isInteger(rawActive.mistakesLeft)
+          ? Math.max(0, Math.min(MAX_MISTAKES, rawActive.mistakesLeft))
+          : MAX_MISTAKES;
+
+        const guessedKeys = Array.isArray(rawActive.guessedKeys)
+          ? rawActive.guessedKeys.filter((k) => typeof k === 'string')
+          : [];
+
+        let finished = false;
+        if (rawActive.finished === 'won' || solvedGroups.length === 4) finished = 'won';
+        else if (rawActive.finished === 'lost' || mistakesLeft === 0) finished = 'lost';
+
+        const hintUsed = Boolean(rawActive.hintUsed);
+        const hintedWords = Array.isArray(rawActive.hintedWords)
+          ? rawActive.hintedWords.filter((w) => typeof w === 'string' && allWords.has(w) && !solvedWordSet.has(w))
+          : [];
+
+        return {
+          level: lv,
+          solvedGroups,
+          mistakesLeft,
+          guessedKeys,
+          order: finished ? [] : order,
+          finished,
+          hintUsed,
+          hintedWords: finished ? [] : hintedWords,
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return;
+          if (THEMES[p.theme]) state.theme = p.theme;
+          if (typeof p.sound === 'boolean') state.sound = p.sound;
+          if (Number.isInteger(p.unlockedLevel) && p.unlockedLevel >= 1 && p.unlockedLevel <= TOTAL_LEVELS) {
+            state.unlockedLevel = p.unlockedLevel;
+          }
+          if (Number.isInteger(p.currentLevel) && p.currentLevel >= 1 && p.currentLevel <= TOTAL_LEVELS) {
+            state.currentLevel = p.currentLevel;
+          }
+          if (p.starsByLevel && typeof p.starsByLevel === 'object') {
+            const cleanStars = {};
+            Object.entries(p.starsByLevel).forEach(([k, v]) => {
+              const lv = Number(k);
+              if (Number.isInteger(lv) && lv >= 1 && lv <= TOTAL_LEVELS && Number.isInteger(v) && v >= 1 && v <= 3) {
+                cleanStars[lv] = v;
+              }
+            });
+            state.starsByLevel = cleanStars;
+          }
+          if (Number.isInteger(p.solvedCount) && p.solvedCount >= 0) state.solvedCount = p.solvedCount;
+          if (Number.isInteger(p.streak) && p.streak >= 0) state.streak = p.streak;
+          if (Number.isInteger(p.bestStreak) && p.bestStreak >= 0) state.bestStreak = p.bestStreak;
+          state.active = validateActive(p.active, state.currentLevel);
+          state.currentLevel = state.active.level;
+        } catch {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      window.addEventListener('pagehide', saveState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState();
+      });
+
+      // ============================================================
+      // 5. DOM References & Runtime State
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const btnHub = document.getElementById('btn-hub');
+      const btnLevels = document.getElementById('btn-levels');
+      const btnRules = document.getElementById('btn-rules');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnSettings = document.getElementById('btn-settings');
+
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudStreak = document.getElementById('hud-streak');
+      const hudStars = document.getElementById('hud-stars');
+      const mistakeDotsEl = document.getElementById('mistake-dots');
+      const toastEl = document.getElementById('toast');
+
+      const boardPrompt = document.getElementById('board-prompt');
+      const solvedStackEl = document.getElementById('solved-stack');
+      const tileGridEl = document.getElementById('tile-grid');
+
+      const activeControls = document.getElementById('active-controls');
+      const postControls = document.getElementById('post-controls');
+      const btnShuffle = document.getElementById('btn-shuffle');
+      const btnDeselect = document.getElementById('btn-deselect');
+      const btnHint = document.getElementById('btn-hint');
+      const hintBadge = document.getElementById('hint-badge');
+      const btnSubmit = document.getElementById('btn-submit');
+      const btnPostSecondary = document.getElementById('btn-post-secondary');
+      const btnPostPrimary = document.getElementById('btn-post-primary');
+
+      const modalLevels = document.getElementById('modal-levels');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalResult = document.getElementById('modal-result');
+      const toggleSound = document.getElementById('toggle-sound');
+      const btnModalReset = document.getElementById('btn-modal-reset');
+
+      let selected = [];
+      let isAnimating = false;
+      let toastTimer = null;
+      let resetConfirmArmed = false;
+      let resetConfirmTimer = null;
+      let lastEnteredTier = null;
+
+      function getTheme() {
+        return THEMES[state.theme] || THEMES.dark;
+      }
+
+      function getCurrentPuzzle() {
+        return PUZZLES[state.active.level - 1] || PUZZLES[0];
+      }
+
+      function getTotalStars() {
+        return Object.values(state.starsByLevel).reduce((acc, s) => acc + s, 0);
+      }
+
+      function showToast(msg, duration = 1750) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+      }
+
+      // ============================================================
+      // 6. Rendering
+      // ============================================================
+      function renderMistakeDots(shakeIdx = -1) {
+        const left = state.active.mistakesLeft;
+        let html = '';
+        for (let i = 0; i < MAX_MISTAKES; i++) {
+          const lost = i >= left;
+          const shake = i === shakeIdx ? ' shake' : '';
+          html += `<span class="mistake-dot${lost ? ' lost' : ''}${shake}"></span>`;
+        }
+        mistakeDotsEl.innerHTML = html;
+      }
+
+      function renderHUD() {
+        hudLevelLabel.textContent = `Puzzle ${state.active.level} / ${TOTAL_LEVELS}`;
+        hudStreak.textContent = String(state.streak);
+        hudStars.textContent = String(getTotalStars());
+        renderMistakeDots();
+
+        if (state.active.finished === 'won') {
+          boardPrompt.textContent = 'Puzzle solved! All four groups found.';
+        } else if (state.active.finished === 'lost') {
+          boardPrompt.textContent = 'Out of mistakes — remaining groups revealed.';
+        } else {
+          boardPrompt.textContent = 'Create four groups of four!';
+        }
+
+        toggleSound.checked = state.sound;
+        document.getElementById('settings-sub').textContent = `Puzzle ${state.active.level} of ${TOTAL_LEVELS} · ${Object.keys(state.starsByLevel).length} Completed`;
+      }
+
+      function renderControls() {
+        const finished = state.active.finished;
+        if (!finished) {
+          activeControls.classList.remove('hidden');
+          postControls.classList.add('hidden');
+
+          btnShuffle.disabled = isAnimating || state.active.order.length <= 1;
+          btnDeselect.disabled = isAnimating || selected.length === 0;
+          btnHint.disabled = isAnimating || state.active.hintUsed || state.active.solvedGroups.length >= 4;
+          hintBadge.textContent = state.active.hintUsed ? '0' : '1';
+          btnSubmit.disabled = isAnimating || selected.length !== 4;
+          btnSubmit.textContent = selected.length === 4 ? 'Submit Guess' : `Submit Guess (${selected.length} / 4)`;
+        } else {
+          activeControls.classList.add('hidden');
+          postControls.classList.remove('hidden');
+
+          if (finished === 'won') {
+            btnPostSecondary.textContent = 'Replay';
+            btnPostPrimary.textContent = state.active.level < TOTAL_LEVELS ? 'Next Puzzle →' : 'All Puzzles';
+          } else {
+            btnPostSecondary.textContent = 'Puzzles';
+            btnPostPrimary.textContent = 'Retry Puzzle';
+          }
+        }
+      }
+
+      function renderSolvedBanners() {
+        const groups = getCurrentPuzzle();
+        const finished = state.active.finished;
+        const solvedSet = new Set(state.active.solvedGroups);
+
+        // Show solved groups in solve order; if lost, also reveal missed groups cleanly in tier order
+        const displayList = state.active.solvedGroups.map((tier) => ({
+          group: groups.find((g) => g.tier === tier),
+          missed: false,
+        })).filter((x) => x.group);
+
+        if (finished === 'lost') {
+          groups
+            .filter((g) => !solvedSet.has(g.tier))
+            .sort((a, b) => a.tier - b.tier)
+            .forEach((g) => displayList.push({ group: g, missed: true }));
+        }
+
+        solvedStackEl.innerHTML = displayList.map(({ group, missed }) => {
+          const anim = (lastEnteredTier === group.tier || (finished === 'lost' && missed && lastEnteredTier === 'reveal'))
+            ? ' banner-enter'
+            : '';
+          return `<div class="category-banner tier-${group.tier}${missed ? ' missed' : ''}${anim}">`
+            + (missed ? `<span class="cat-missed-tag">Missed</span>` : '')
+            + `<div class="cat-title">${group.title}</div>`
+            + `<div class="cat-words">${group.words.join(', ')}</div>`
+            + `</div>`;
+        }).join('');
+        lastEnteredTier = null;
+      }
+
+      function wordLengthClass(word) {
+        if (word.length >= 9) return ' len-lg';
+        if (word.length >= 7) return ' len-md';
+        return '';
+      }
+
+      function renderTileGrid(pulseHintWords = null) {
+        const t = getTheme();
+        const hintedSet = new Set(state.active.hintedWords || []);
+        const pulseSet = new Set(pulseHintWords || []);
+        const selectedSet = new Set(selected);
+
+        tileGridEl.innerHTML = '';
+        if (state.active.finished) return;
+
+        state.active.order.forEach((word) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'word-tile' + wordLengthClass(word);
+          btn.dataset.word = word;
+          btn.textContent = word;
+          btn.style.backgroundColor = t.tileBg;
+          btn.style.borderColor = t.tileBorder;
+          btn.style.color = t.text;
+
+          if (selectedSet.has(word)) btn.classList.add('selected');
+          if (hintedSet.has(word)) btn.classList.add('hinted');
+          if (pulseSet.has(word)) btn.classList.add('hint-pulse');
+
+          btn.setAttribute('aria-pressed', selectedSet.has(word) ? 'true' : 'false');
+          btn.addEventListener('click', () => handleTileTap(word));
+          tileGridEl.appendChild(btn);
+        });
+      }
+
+      function renderBoard(pulseHintWords = null) {
+        renderHUD();
+        renderSolvedBanners();
+        renderTileGrid(pulseHintWords);
+        renderControls();
+      }
+
+      function applyTheme() {
+        const t = getTheme();
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', t.bg);
+
+        btnHub.style.backgroundColor = t.surfaceAlt;
+        btnHub.style.color = t.text;
+
+        btnLevels.style.backgroundColor = t.pillBg;
+        btnLevels.style.color = t.pillText;
+
+        btnRules.style.color = t.icon;
+        btnPalette.style.color = t.icon;
+        btnSettings.style.color = t.icon;
+
+        toastEl.style.backgroundColor = t.text;
+        toastEl.style.color = t.bg;
+
+        document.querySelectorAll('.tool-btn:not(.tool-btn-primary)').forEach((el) => {
+          el.style.backgroundColor = t.surface;
+          el.style.borderColor = t.border;
+          el.style.color = t.text;
+        });
+
+        ['levels-card', 'palette-card', 'settings-card', 'result-card'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.style.backgroundColor = t.surface;
+          el.style.color = t.text;
+          el.style.border = '1px solid ' + t.border;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((el) => {
+          el.style.backgroundColor = t.surfaceAlt;
+        });
+
+        document.querySelectorAll('.action-btn:not(.action-btn-primary):not(.action-btn-danger)').forEach((el) => {
+          el.style.backgroundColor = t.surfaceAlt;
+          el.style.color = t.text;
+        });
+
+        renderThemeGrid();
+        renderBoard();
+      }
+
+      function renderThemeGrid() {
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        const curT = getTheme();
+        Object.entries(THEMES).forEach(([key, t]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          const active = key === state.theme;
+          btn.style.backgroundColor = active ? curT.pillBg : curT.surfaceAlt;
+          btn.style.color = curT.text;
+          btn.style.border = active ? '2px solid #5A6AF0' : '1px solid ' + curT.border;
+          btn.innerHTML = `<span class="theme-swatch" style="background:${t.bg}; color:#F4C94E; border:1px solid ${t.border};">4×4</span><span>${t.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.theme = key;
+            saveState();
+            applyTheme();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      // ============================================================
+      // 7. Gameplay Engine
+      // ============================================================
+      function startLevel(level, forceReset = false) {
+        const target = Math.max(1, Math.min(TOTAL_LEVELS, level));
+        isAnimating = false;
+        selected = [];
+        closeAllModals();
+
+        if (forceReset || state.active.level !== target) {
+          state.currentLevel = target;
+          state.active = createFreshActive(target);
+          saveState();
+        }
+        renderBoard();
+      }
+
+      function handleTileTap(word) {
+        if (isAnimating || state.active.finished) return;
+        const idx = selected.indexOf(word);
+        if (idx >= 0) {
+          selected.splice(idx, 1);
+          AudioFX.untap();
+        } else {
+          if (selected.length >= 4) {
+            showToast('Select only 4 words', 1100);
+            return;
+          }
+          selected.push(word);
+          AudioFX.tap();
+        }
+        renderTileGrid();
+        renderControls();
+      }
+
+      function handleShuffle() {
+        if (isAnimating || state.active.finished || state.active.order.length <= 1) return;
+        state.active.order = shuffleArray(state.active.order);
+        saveState();
+        AudioFX.shuffle();
+        renderTileGrid();
+      }
+
+      function handleDeselect() {
+        if (isAnimating || selected.length === 0) return;
+        selected = [];
+        AudioFX.untap();
+        renderTileGrid();
+        renderControls();
+      }
+
+      function handleHint() {
+        if (isAnimating || state.active.finished || state.active.hintUsed) return;
+        const groups = getCurrentPuzzle();
+        const solvedSet = new Set(state.active.solvedGroups);
+        const unsolved = groups.filter((g) => !solvedSet.has(g.tier)).sort((a, b) => a.tier - b.tier);
+        if (unsolved.length === 0) return;
+
+        const targetGroup = unsolved[0];
+        const picked = shuffleArray(targetGroup.words).slice(0, 2);
+
+        state.active.hintUsed = true;
+        state.active.hintedWords = picked;
+        saveState();
+
+        AudioFX.hint();
+        showToast('Hint: 2 matching words highlighted!', 2000);
+        renderBoard(picked);
+      }
+
+      function shakeSelectedTiles() {
+        const selectedSet = new Set(selected);
+        tileGridEl.querySelectorAll('.word-tile').forEach((el) => {
+          if (selectedSet.has(el.dataset.word)) {
+            el.classList.remove('shake');
+            void el.offsetWidth;
+            el.classList.add('shake');
+          }
+        });
+      }
+
+      function handleSubmit() {
+        if (isAnimating || state.active.finished || selected.length !== 4) return;
+
+        const guessKey = selected.slice().sort().join('|');
+        if (state.active.guessedKeys.includes(guessKey)) {
+          AudioFX.oneAway();
+          shakeSelectedTiles();
+          showToast('Already guessed!', 1400);
+          return;
+        }
+
+        const groups = getCurrentPuzzle();
+        const solvedSet = new Set(state.active.solvedGroups);
+        const unsolved = groups.filter((g) => !solvedSet.has(g.tier));
+
+        // Check for exact group match
+        const matchedGroup = unsolved.find((g) => g.words.every((w) => selected.includes(w)));
+
+        if (matchedGroup) {
+          isAnimating = true;
+          renderControls();
+          AudioFX.match();
+
+          // Hop animation on the 4 matching tiles
+          const matchSet = new Set(matchedGroup.words);
+          let delayIdx = 0;
+          tileGridEl.querySelectorAll('.word-tile').forEach((el) => {
+            if (matchSet.has(el.dataset.word)) {
+              el.style.animationDelay = (delayIdx * 45) + 'ms';
+              el.classList.add('hop');
+              delayIdx++;
+            }
+          });
+
+          setTimeout(() => {
+            state.active.solvedGroups.push(matchedGroup.tier);
+            state.active.order = state.active.order.filter((w) => !matchSet.has(w));
+            state.active.hintedWords = (state.active.hintedWords || []).filter((w) => !matchSet.has(w));
+            selected = [];
+            lastEnteredTier = matchedGroup.tier;
+
+            const isWon = state.active.solvedGroups.length === 4;
+            let earnedStars = 0;
+            if (isWon) {
+              const mistakesUsed = MAX_MISTAKES - state.active.mistakesLeft;
+              earnedStars = mistakesUsed <= 1 ? 3 : (mistakesUsed === 2 ? 2 : 1);
+              const lv = state.active.level;
+              state.starsByLevel[lv] = Math.max(state.starsByLevel[lv] || 0, earnedStars);
+              state.solvedCount += 1;
+              state.streak += 1;
+              state.bestStreak = Math.max(state.bestStreak, state.streak);
+              state.unlockedLevel = Math.min(TOTAL_LEVELS, Math.max(state.unlockedLevel, lv + 1));
+              state.active.finished = 'won';
+              state.active.order = [];
+              state.active.hintedWords = [];
+            }
+
+            saveState();
+            isAnimating = false;
+            renderBoard();
+
+            if (isWon) {
+              setTimeout(() => {
+                AudioFX.win();
+                openResultModal('won', earnedStars);
+              }, 480);
+            }
+          }, 360);
+          return;
+        }
+
+        // Wrong guess
+        state.active.guessedKeys.push(guessKey);
+        state.active.mistakesLeft = Math.max(0, state.active.mistakesLeft - 1);
+        const lostDotIdx = state.active.mistakesLeft;
+
+        // Check if 3 of 4 belong to any single unsolved group
+        const isOneAway = unsolved.some((g) => {
+          let overlap = 0;
+          g.words.forEach((w) => { if (selected.includes(w)) overlap++; });
+          return overlap === 3;
+        });
+
+        shakeSelectedTiles();
+        renderMistakeDots(lostDotIdx);
+
+        if (state.active.mistakesLeft === 0) {
+          isAnimating = true;
+          state.active.finished = 'lost';
+          state.streak = 0;
+          saveState();
+          AudioFX.lose();
+          showToast('Out of mistakes!', 1500);
+
+          setTimeout(() => {
+            selected = [];
+            state.active.order = [];
+            state.active.hintedWords = [];
+            lastEnteredTier = 'reveal';
+            saveState();
+            isAnimating = false;
+            renderBoard();
+            setTimeout(() => openResultModal('lost', 0), 680);
+          }, 480);
+        } else {
+          saveState();
+          if (isOneAway) {
+            AudioFX.oneAway();
+            showToast('One away!', 1600);
+          } else {
+            AudioFX.wrong();
+            showToast('Not a group', 1300);
+          }
+        }
+      }
+
+      // ============================================================
+      // 8. Modals (Levels, Palette, Settings, Result)
+      // ============================================================
+      function closeAllModals() {
+        [modalLevels, modalPalette, modalSettings, modalResult].forEach((m) => m.classList.remove('open'));
+        disarmResetConfirm();
+      }
+
+      function disarmResetConfirm() {
+        resetConfirmArmed = false;
+        clearTimeout(resetConfirmTimer);
+        btnModalReset.textContent = 'Reset Progress';
+      }
+
+      function openLevelsModal() {
+        const t = getTheme();
+        const completedCount = Object.keys(state.starsByLevel).length;
+        document.getElementById('levels-sub').textContent = `${completedCount} of ${TOTAL_LEVELS} completed · ${getTotalStars()} / ${TOTAL_LEVELS * 3} ★`;
+
+        document.getElementById('levels-stats').innerHTML = [
+          [completedCount + '/' + TOTAL_LEVELS, 'Solved'],
+          [state.streak, 'Streak'],
+          [state.bestStreak, 'Best'],
+        ].map(([val, lbl]) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${val}</div>
+            <div class="stat-lbl">${lbl}</div>
+          </div>
+        `).join('');
+
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        for (let lv = 1; lv <= TOTAL_LEVELS; lv++) {
+          const unlocked = lv <= state.unlockedLevel;
+          const stars = state.starsByLevel[lv] || 0;
+          const isCurrent = lv === state.active.level;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'level-cell';
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = isCurrent ? t.pillBg : t.surfaceAlt;
+          btn.style.color = t.text;
+          btn.style.borderColor = isCurrent ? '#5A6AF0' : t.border;
+
+          let badgeHtml = '';
+          if (!unlocked) {
+            badgeHtml = '<span class="level-stars empty">🔒</span>';
+          } else if (stars > 0) {
+            badgeHtml = `<span class="level-stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`;
+          } else {
+            badgeHtml = '<span class="level-stars empty">☆☆☆</span>';
+          }
+
+          btn.innerHTML = `<span class="level-num">${lv}</span>${badgeHtml}`;
+          if (unlocked) {
+            btn.addEventListener('click', () => {
+              const shouldReset = lv === state.active.level && Boolean(state.active.finished);
+              startLevel(lv, shouldReset);
+            });
+          }
+          grid.appendChild(btn);
+        }
+
+        closeAllModals();
+        modalLevels.classList.add('open');
+      }
+
+      function openResultModal(outcome, earnedStars) {
+        const t = getTheme();
+        const mistakesUsed = MAX_MISTAKES - state.active.mistakesLeft;
+        const starsEl = document.getElementById('result-stars');
+        const titleEl = document.getElementById('result-title');
+        const subEl = document.getElementById('result-sub');
+        const secBtn = document.getElementById('btn-result-secondary');
+        const priBtn = document.getElementById('btn-result-primary');
+
+        if (outcome === 'won') {
+          starsEl.textContent = '★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+          starsEl.style.color = '#FFC61A';
+          titleEl.textContent = `Puzzle ${state.active.level} Solved!`;
+          subEl.textContent = mistakesUsed === 0
+            ? 'Flawless solve — zero mistakes!'
+            : `Solved with ${mistakesUsed} mistake${mistakesUsed === 1 ? '' : 's'}.`;
+          secBtn.textContent = 'Replay';
+          priBtn.textContent = state.active.level < TOTAL_LEVELS ? 'Next Puzzle →' : 'All Puzzles';
+        } else {
+          starsEl.textContent = '✕';
+          starsEl.style.color = '#FF6B64';
+          titleEl.textContent = 'Out of Mistakes';
+          subEl.textContent = 'All four categories have been revealed on the board.';
+          secBtn.textContent = 'View Board';
+          priBtn.textContent = 'Retry Puzzle';
+        }
+
+        document.getElementById('result-stats').innerHTML = [
+          [state.active.solvedGroups.length + '/4', 'Groups'],
+          [mistakesUsed + '/4', 'Mistakes'],
+          [state.streak, 'Streak'],
+        ].map(([val, lbl]) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${val}</div>
+            <div class="stat-lbl">${lbl}</div>
+          </div>
+        `).join('');
+
+        closeAllModals();
+        modalResult.classList.add('open');
+      }
+
+      // ============================================================
+      // 9. Event Listeners
+      // ============================================================
+      btnShuffle.addEventListener('click', handleShuffle);
+      btnDeselect.addEventListener('click', handleDeselect);
+      btnHint.addEventListener('click', handleHint);
+      btnSubmit.addEventListener('click', handleSubmit);
+
+      btnPostSecondary.addEventListener('click', () => {
+        if (state.active.finished === 'won') {
+          startLevel(state.active.level, true);
+        } else {
+          openLevelsModal();
+        }
+      });
+
+      btnPostPrimary.addEventListener('click', () => {
+        if (state.active.finished === 'won') {
+          if (state.active.level < TOTAL_LEVELS) startLevel(state.active.level + 1, true);
+          else openLevelsModal();
+        } else {
+          startLevel(state.active.level, true);
+        }
+      });
+
+      document.getElementById('btn-result-secondary').addEventListener('click', () => {
+        if (state.active.finished === 'won') {
+          startLevel(state.active.level, true);
+        } else {
+          closeAllModals();
+        }
+      });
+
+      document.getElementById('btn-result-primary').addEventListener('click', () => {
+        if (state.active.finished === 'won') {
+          if (state.active.level < TOTAL_LEVELS) startLevel(state.active.level + 1, true);
+          else openLevelsModal();
+        } else {
+          startLevel(state.active.level, true);
+        }
+      });
+
+      btnLevels.addEventListener('click', openLevelsModal);
+      document.getElementById('btn-modal-levels').addEventListener('click', openLevelsModal);
+      document.getElementById('btn-modal-restart').addEventListener('click', () => startLevel(state.active.level, true));
+
+      btnPalette.addEventListener('click', () => {
+        closeAllModals();
+        renderThemeGrid();
+        modalPalette.classList.add('open');
+      });
+
+      btnSettings.addEventListener('click', () => {
+        closeAllModals();
+        renderHUD();
+        modalSettings.classList.add('open');
+      });
+
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+
+      [modalLevels, modalPalette, modalSettings, modalResult].forEach((b) => {
+        b.addEventListener('click', (e) => {
+          if (e.target === b) closeAllModals();
+        });
+      });
+
+      toggleSound.addEventListener('change', () => {
+        state.sound = toggleSound.checked;
+        saveState();
+      });
+
+      btnModalReset.addEventListener('click', () => {
+        if (!resetConfirmArmed) {
+          resetConfirmArmed = true;
+          btnModalReset.textContent = 'Tap Again to Confirm Reset';
+          clearTimeout(resetConfirmTimer);
+          resetConfirmTimer = setTimeout(disarmResetConfirm, 3500);
+          return;
+        }
+        const savedTheme = state.theme;
+        const savedSound = state.sound;
+        state = defaultState();
+        state.theme = savedTheme;
+        state.sound = savedSound;
+        selected = [];
+        saveState();
+        closeAllModals();
+        applyTheme();
+        showToast('Progress reset', 1600);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const anyOpen = [modalLevels, modalPalette, modalSettings, modalResult].some((m) => m.classList.contains('open'));
+          if (anyOpen) closeAllModals();
+          else handleDeselect();
+          return;
+        }
+        const anyOpen = [modalLevels, modalPalette, modalSettings, modalResult].some((m) => m.classList.contains('open'));
+        if (anyOpen) return;
+        if (e.key === 'Enter' && selected.length === 4) {
+          e.preventDefault();
+          handleSubmit();
+        } else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          handleShuffle();
+        }
+      });
+
+      // ============================================================
+      // 10. Initialize
+      // ============================================================
+      loadState();
+      applyTheme();
+    })();
+  </script>
+</body>
+</html>

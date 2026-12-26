@@ -325,7 +325,7 @@
         <img src="./icons/icon-192.png" alt="Games icon" />
         <div>
           <h1>Games</h1>
-          <p id="hub-subtitle">20 lightweight offline-ready web games</p>
+          <p id="hub-subtitle">24 lightweight offline-ready web games</p>
         </div>
       </div>
       <button id="btn-install" class="install-btn hidden">
@@ -337,7 +337,7 @@
     </header>
 
     <nav class="filter-strip" id="filter-strip" aria-label="Game categories">
-      <button class="filter-pill active" data-cat="All">All (20)</button>
+      <button class="filter-pill active" data-cat="All">All (24)</button>
       <button class="filter-pill" data-cat="Spatial">Spatial</button>
       <button class="filter-pill" data-cat="Logic">Logic</button>
       <button class="filter-pill" data-cat="Word & Memory">Word &amp; Memory</button>
@@ -349,7 +349,7 @@
 
       <div class="footer-card">
         <div>
-          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 20 games.
+          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 24 games.
         </div>
         <div class="backup-actions">
           <button id="btn-export" class="subtle-btn">Export Backup</button>
@@ -417,11 +417,15 @@
       'wordle_pwa_state_v1',
       'memory_flip_pwa_state_v1',
       'pattern_echo_pwa_state_v1',
+      'word_groups_pwa_state_v1',
+      'spelling_hive_pwa_state_v1',
+      'number_flash_pwa_state_v1',
       'g2048_pwa_state_v1',
       'block_fit_pwa_state_v1',
       'falling_blocks_pwa_state_v1',
       'snake_pwa_state_v1',
       'peg_solitaire_pwa_state_v1',
+      'brick_swipe_pwa_state_v1',
     ];
 
     function readJSON(key) {
@@ -442,8 +446,11 @@
       if (!act || typeof act !== 'object') return false;
       if (act.finished || act.won || act.gameOver) return false;
       if ((act.moves || 0) > 0 || (act.score || 0) > 0 || (act.elapsedSec || 0) > 5) return true;
+      if ((act.wave || 0) > 1 || (act.span || 0) > 4) return true;
       if (Array.isArray(act.clearedIds) && act.clearedIds.length > 0) return true;
       if (Array.isArray(act.guesses) && act.guesses.length > 0) return true;
+      if (Array.isArray(act.solvedGroups) && act.solvedGroups.length > 0) return true;
+      if (Array.isArray(act.found) && act.found.length > 0) return true;
       if (Array.isArray(act.history) && act.history.length > 0) return true;
       if (Array.isArray(act.path) && act.path.length > 1) return true;
       if (Array.isArray(act.revealed) && act.revealed.some(Boolean)) return true;
@@ -487,6 +494,26 @@
       if (gameId === 'tango') return levelBadgeFromKey('tango_pwa_state_v1');
       if (gameId === 'mastermind') return levelBadgeFromKey('mastermind_pwa_state_v1');
       if (gameId === 'memory-flip') return levelBadgeFromKey('memory_flip_pwa_state_v1');
+      if (gameId === 'word-groups') return levelBadgeFromKey('word_groups_pwa_state_v1');
+      if (gameId === 'spelling-hive') {
+        const d = readJSON('spelling_hive_pwa_state_v1');
+        if (!d) return null;
+        const stars = sumStars(d.starsByLevel);
+        const words = d.totalWordsFound || 0;
+        const lv = d.unlockedLevel || d.currentLevel || 1;
+        if (stars > 0 || lv > 1) return `Hive ${lv} · ★ ${stars}`;
+        if (words > 0) return `${words} words found`;
+        if (hasActiveProgress(d.active)) return `In Progress · Hive ${d.currentLevel || 1}`;
+        return null;
+      }
+      if (gameId === 'number-flash') {
+        const d = readJSON('number_flash_pwa_state_v1');
+        if (!d) return null;
+        const bestSpan = Math.max(d.bestSpanChimp || 0, d.bestSpanTimed || 0);
+        if (bestSpan > 0) return `Best Span ${bestSpan}`;
+        if (hasActiveProgress(d.active)) return `In Progress`;
+        return null;
+      }
       if (gameId === 'peg-solitaire') {
         const d = readJSON('peg_solitaire_pwa_state_v1');
         if (!d) return null;
@@ -542,6 +569,15 @@
         const best = Math.max(d.bestScoreClassic || 0, d.bestScoreWrap || 0);
         if (best > 0) return `Best ${best.toLocaleString()}`;
         if (hasActiveProgress(d.activeRun)) return `In Progress`;
+        return null;
+      }
+      if (gameId === 'brick-swipe') {
+        const d = readJSON('brick_swipe_pwa_state_v1');
+        if (!d) return null;
+        const wave = d.bestWave || 0;
+        const score = d.bestScore || 0;
+        if (wave > 0 || score > 0) return `Wave ${wave} · Best ${score.toLocaleString()}`;
+        if (hasActiveProgress(d.activeRun)) return `In Progress · Wave ${d.activeRun.wave || 1}`;
         return null;
       }
       return null;

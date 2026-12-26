@@ -150,6 +150,36 @@
     "tags": ["Word & Memory", "4 & 6 Pads", "Offline PWA"]
   },
   {
+    "id": "word-groups",
+    "title": "Word Groups",
+    "subtitle": "4×4 Category Puzzle",
+    "category": "Word & Memory",
+    "description": "Sort 16 words into 4 hidden categories across 4 difficulty tiers with 4 mistakes and 36 curated puzzles.",
+    "path": "./word-groups/",
+    "icon": "./word-groups/icons/icon-192.png",
+    "tags": ["Word & Memory", "36 Puzzles", "Offline PWA"]
+  },
+  {
+    "id": "spelling-hive",
+    "title": "Spelling Hive",
+    "subtitle": "7-Letter Honeycomb",
+    "category": "Word & Memory",
+    "description": "Build 4+ letter words using the required center gold letter and hunt Pangrams across 36 hives.",
+    "path": "./spelling-hive/",
+    "icon": "./spelling-hive/icons/icon-192.png",
+    "tags": ["Word & Memory", "36 Hives", "Offline PWA"]
+  },
+  {
+    "id": "number-flash",
+    "title": "Number Flash",
+    "subtitle": "Visual Memory Span",
+    "category": "Word & Memory",
+    "description": "Study numbered tiles before they flip face-down and tap 1 to N in order across Chimp and Timed modes.",
+    "path": "./number-flash/",
+    "icon": "./number-flash/icons/icon-192.png",
+    "tags": ["Word & Memory", "Chimp & Flash", "Offline PWA"]
+  },
+  {
     "id": "2048",
     "title": "2048",
     "subtitle": "Tile Merge Milestones",
@@ -198,5 +228,15 @@
     "path": "./peg-solitaire/",
     "icon": "./peg-solitaire/icons/icon-192.png",
     "tags": ["Arcade", "8 Boards", "Offline PWA"]
+  },
+  {
+    "id": "brick-swipe",
+    "title": "Brick Swipe",
+    "subtitle": "Ball Stream Breaker",
+    "category": "Arcade",
+    "description": "Aim and launch a growing stream of balls to smash descending numbered bricks and collect +1 orbs.",
+    "path": "./brick-swipe/",
+    "icon": "./brick-swipe/icons/icon-192.png",
+    "tags": ["Arcade", "One-Thumb Aim", "Offline PWA"]
   }
 ]

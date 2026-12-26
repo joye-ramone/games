@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Number Flash — Visual Memory Span</title>
+  <meta name="description" content="Offline minimalist Chimp Test and Timed Flash visual working-memory trainer with ascending pentatonic chimes, ranks, and 6 color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Number Flash" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top HUD */
+    .hud-header {
+      width: 100%;
+      max-width: 500px;
+      padding: 8px 14px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hub-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+    .hub-link:active { transform: scale(0.94); }
+
+    .hearts-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .heart-icon {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, filter 0.28s ease;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+    }
+    .heart-icon.lost {
+      opacity: 0.2;
+      transform: scale(0.82);
+      filter: grayscale(1);
+    }
+    .heart-icon.shake { animation: heartShake 0.42s ease; }
+    @keyframes heartShake {
+      0%, 100% { transform: scale(1) translateX(0); }
+      25% { transform: scale(1.22) translateX(-4px); }
+      55% { transform: scale(0.9) translateX(4px); }
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      text-decoration: none;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .top-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+    }
+
+    .rules-btn {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .meta-score-lbl {
+      opacity: 0.65;
+      font-weight: 600;
+    }
+
+    .hud-sub-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .mode-seg {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      opacity: 0.68;
+      transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease, transform 0.12s ease;
+    }
+    .mode-seg:active { transform: scale(0.96); }
+    .mode-seg.active {
+      background: #5A6AF0;
+      color: #FFFFFF;
+      opacity: 1;
+    }
+
+    .hud-status-text {
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.84;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #34C77B 55%, #FFC61A 100%);
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .progress-fill.countdown {
+      background: linear-gradient(90deg, #FF5A52 0%, #FFC61A 52%, #5A6AF0 100%);
+      transition: none;
+    }
+
+    /* Main 5x6 Grid Stage */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 500px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .grid-stage {
+      position: relative;
+      width: var(--grid-w, min(calc(100vw - 24px), 410px, calc((100vh - 220px) * 5 / 6)));
+      height: var(--grid-h, auto);
+      aspect-ratio: 5 / 6;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 20px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: 7px;
+      touch-action: none;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .grid-stage.board-shake {
+      animation: stageShake 0.42s ease;
+    }
+    @keyframes stageShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      45% { transform: translateX(7px); }
+      70% { transform: translateX(-4px); }
+    }
+
+    .grid-cell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      perspective: 600px;
+      border-radius: 13px;
+    }
+
+    .cell-slot {
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .tile-card {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      cursor: pointer;
+    }
+
+    .grid-cell.is-empty .tile-card {
+      display: none;
+    }
+
+    .grid-cell.is-hidden .tile-card {
+      transform: rotateY(180deg);
+    }
+
+    .tile-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: clamp(19px, 5.8vw, 29px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      border: 2px solid transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+    }
+
+    .tile-front {
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .tile-back {
+      transform: rotateY(180deg);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .tile-back::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      transform: rotate(45deg);
+      background: currentColor;
+      opacity: 0.26;
+    }
+
+    /* Tile Interactive States */
+    .grid-cell.is-active:not(.is-cleared) .tile-card:active {
+      transform: scale(0.93);
+    }
+    .grid-cell.is-hidden.is-active:not(.is-cleared) .tile-card:active {
+      transform: rotateY(180deg) scale(0.93);
+    }
+
+    .grid-cell.is-start-hint .tile-front {
+      border-color: #5A6AF0 !important;
+      box-shadow: 0 0 0 3px rgba(90, 106, 240, 0.28), 0 5px 14px rgba(90, 106, 240, 0.3);
+      animation: startPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes startPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(90, 106, 240, 0.26), 0 4px 12px rgba(90, 106, 240, 0.25); }
+      50% { box-shadow: 0 0 0 5px rgba(90, 106, 240, 0.34), 0 6px 16px rgba(90, 106, 240, 0.36); }
+    }
+
+    .grid-cell.is-cleared .tile-card {
+      transform: rotateY(0deg) scale(0.92);
+      pointer-events: none;
+    }
+    .grid-cell.is-cleared .tile-front {
+      background: rgba(52, 199, 123, 0.16) !important;
+      border-color: rgba(52, 199, 123, 0.42) !important;
+      color: #34C77B !important;
+      box-shadow: none !important;
+      opacity: 0.48;
+      font-size: clamp(14px, 4.2vw, 20px);
+    }
+    .grid-cell.is-cleared.just-cleared .tile-front {
+      background: #34C77B !important;
+      border-color: #34C77B !important;
+      color: #0E1814 !important;
+      opacity: 1;
+      font-size: clamp(19px, 5.8vw, 29px);
+      box-shadow: 0 0 18px rgba(52, 199, 123, 0.48) !important;
+      animation: clearPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes clearPop {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.09); }
+      100% { transform: scale(1); }
+    }
+
+    .grid-cell.is-wrong .tile-card {
+      transform: rotateY(0deg);
+    }
+    .grid-cell.is-wrong .tile-front {
+      background: #FF5A52 !important;
+      border-color: #FF8A84 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 0 18px rgba(255, 90, 82, 0.5) !important;
+      animation: wrongJolt 0.38s ease;
+    }
+    @keyframes wrongJolt {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      60% { transform: translateX(4px); }
+    }
+
+    .grid-cell.is-expected .tile-card {
+      transform: rotateY(0deg);
+    }
+    .grid-cell.is-expected .tile-front {
+      background: #FFC61A !important;
+      border-color: #FFE17D !important;
+      color: #151724 !important;
+      box-shadow: 0 0 22px rgba(255, 198, 26, 0.58) !important;
+      animation: expectedPulse 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes expectedPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
+    .grid-cell.is-peek-reveal .tile-card {
+      transform: rotateY(0deg);
+    }
+    .grid-cell.is-peek-reveal .tile-front {
+      opacity: 0.62;
+    }
+
+    /* Timed Flash Ready Overlay */
+    .board-overlay {
+      position: absolute;
+      inset: 8px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      padding: 18px;
+      z-index: 8;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: opacity 0.2s ease;
+    }
+    .board-overlay.hidden {
+      display: none !important;
+    }
+    .overlay-badge {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .overlay-title {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .overlay-sub {
+      font-size: 13px;
+      opacity: 0.78;
+      margin: 0;
+      max-width: 240px;
+      line-height: 1.4;
+    }
+    .overlay-btn {
+      margin-top: 4px;
+      padding: 12px 26px;
+      border-radius: 14px;
+      border: 0;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(90, 106, 240, 0.38);
+      transition: transform 0.12s ease;
+    }
+    .overlay-btn:active { transform: scale(0.95); }
+
+    /* Footer Controls */
+    .controls-area {
+      width: 100%;
+      max-width: 500px;
+      padding: 4px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .tool-btn-primary {
+      background: #5A6AF0 !important;
+      color: #FFFFFF !important;
+      border-color: transparent !important;
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.7; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      gap: 10px;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    @media (max-height: 670px) {
+      .hud-header { padding: 6px 12px 3px; gap: 5px; }
+      .board-wrap { padding: 4px 10px; }
+      .grid-stage { padding: 6px; gap: 6px; border-radius: 18px; }
+      .grid-cell, .cell-slot, .tile-face { border-radius: 11px; }
+      .controls-area { padding: 3px 12px 10px; }
+      .tool-btn { padding: 9px 8px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <a id="btn-hub" href="../" class="hub-link" aria-label="Back to Games Hub">← Hub</a>
+
+        <div id="hearts-row" class="hearts-row" aria-label="Lives remaining"></div>
+
+        <div class="hud-actions">
+          <a id="btn-rules" href="./rules.html" class="icon-btn top-icon-btn rules-btn" aria-label="How to Play" title="How to Play">?</a>
+
+          <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+            <svg width="23" height="23" viewBox="0 0 28 28" fill="none">
+              <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+              <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+              <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+              <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+            </svg>
+          </button>
+
+          <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+              <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-meta-row">
+        <button id="btn-ranks" class="level-pill" title="View Ranks &amp; Stats">
+          <span id="hud-mode-span">Chimp · Span 4</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="meta-right">
+          <span title="Run Score"><span class="meta-score-lbl">Score</span> <span id="hud-score">0</span></span>
+          <span title="Best Span in Current Mode">🏆 <span id="hud-best">0</span></span>
+        </div>
+      </div>
+
+      <div class="hud-sub-row">
+        <div id="mode-switch" class="mode-switch" role="tablist" aria-label="Game Mode">
+          <button id="seg-chimp" class="mode-seg active" role="tab" aria-selected="true" type="button">Chimp</button>
+          <button id="seg-timed" class="mode-seg" role="tab" aria-selected="false" type="button">Timed Flash</button>
+        </div>
+        <div id="hud-status" class="hud-status-text">Tap 1 to begin</div>
+      </div>
+
+      <div class="progress-track" id="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- Main 5x6 Grid -->
+    <main id="board-wrap" class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Number Flash as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <div id="grid-stage" class="grid-stage" role="grid" aria-label="5 by 6 Number Flash Memory Grid">
+        <div id="board-overlay" class="board-overlay hidden">
+          <span id="overlay-badge" class="overlay-badge">TIMED FLASH</span>
+          <h2 id="overlay-title" class="overlay-title">Span 4</h2>
+          <p id="overlay-sub" class="overlay-sub">Memorize numbers 1–4 before the timer runs out.</p>
+          <button id="btn-overlay-start" class="overlay-btn" type="button">Start Flash</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-start" class="tool-btn tool-btn-primary" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 3v5h5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="btn-start-label">New Run</span>
+        </button>
+
+        <button id="btn-ranks-footer" class="tool-btn" type="button" title="Ranks &amp; Stats">
+          <span>🏆</span>
+          <span>Ranks</span>
+        </button>
+
+        <button id="btn-sound-footer" class="tool-btn" type="button" title="Toggle Sound">
+          <span id="sound-footer-icon">🔊</span>
+          <span id="sound-footer-label">Sound</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Ranks & Stats Modal -->
+  <div id="modal-ranks" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ranks &amp; Stats">
+    <div class="modal-card" id="ranks-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Ranks &amp; Stats</h2>
+          <p class="modal-sub" id="ranks-sub">Clear higher spans to climb the memory ladder</p>
+        </div>
+        <button id="close-ranks" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="ranks-stats-top"></div>
+        <div class="grid-2" id="ranks-stats-bot"></div>
+        <div class="stack-sm" id="ranks-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Number Flash</h2>
+          <p class="modal-sub" id="settings-sub">Chimp Mode · Span 4–20</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Pentatonic Chime Audio</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <div>
+              <div>Timed Flash Mode</div>
+              <div style="font-size:11.5px; opacity:0.65; font-weight:400;">Countdown bar hides all tiles automatically</div>
+            </div>
+            <input id="toggle-timed" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn" type="button">New Run</button>
+          <button id="btn-modal-ranks" class="action-btn action-btn-primary" type="button">Ranks</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden" type="button">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.9; border:1px solid rgba(148,163,214,0.2); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="display:block; text-align:center; text-decoration:none; opacity:0.9; border:1px solid rgba(148,163,214,0.2); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.62; text-align:center;">
+          Shortcuts: Space to start flash · R for New Run · Esc closes modals
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Run Summary Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Run Summary">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-badge" style="font-size:36px; margin-bottom:4px;">🧠</div>
+      <h2 id="result-title" class="modal-title" style="font-size:21px;">Run Summary</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:13.5px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-result-ranks" class="action-btn" type="button">Ranks</button>
+        <button id="btn-result-again" class="action-btn action-btn-primary" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Number Flash installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes, Constants & Ranks
+      // ============================================================
+      const COLS = 5;
+      const ROWS = 6;
+      const TOTAL_CELLS = COLS * ROWS;
+      const MIN_SPAN = 4;
+      const MAX_SPAN = 20;
+      const MAX_HEARTS = 3;
+      const NEARBY_TAP_CELL_RADIUS = 0.72;
+
+      const THEMES = {
+        dark: {
+          name: 'Dark',
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          border: 'rgba(148, 163, 214, 0.16)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#8A96BC',
+          pillBg: '#2A3047',
+          pillText: '#B7C5F2',
+          boardBg: '#191D2E',
+          slotBg: 'rgba(255, 255, 255, 0.025)',
+          slotBorder: 'rgba(148, 163, 214, 0.09)',
+          tileFrontBg: '#262C45',
+          tileFrontBorder: 'rgba(167, 184, 240, 0.34)',
+          tileFrontText: '#F2F6FF',
+          tileBackBg: '#343D61',
+          tileBackBorder: 'rgba(150, 168, 245, 0.45)',
+          tileBackMark: '#B7C5F2',
+          overlayBg: 'rgba(21, 23, 36, 0.82)',
+        },
+        light: {
+          name: 'Light',
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          border: 'rgba(30, 41, 66, 0.12)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          boardBg: '#E9EDF6',
+          slotBg: 'rgba(30, 41, 66, 0.035)',
+          slotBorder: 'rgba(30, 41, 66, 0.08)',
+          tileFrontBg: '#FFFFFF',
+          tileFrontBorder: 'rgba(50, 67, 117, 0.22)',
+          tileFrontText: '#171E30',
+          tileBackBg: '#D8E0F4',
+          tileBackBorder: 'rgba(90, 106, 240, 0.4)',
+          tileBackMark: '#4858B8',
+          overlayBg: 'rgba(243, 245, 249, 0.86)',
+        },
+        nordic: {
+          name: 'Nordic',
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          border: 'rgba(140, 210, 215, 0.16)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#76A2A8',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+          boardBg: '#13232C',
+          slotBg: 'rgba(140, 210, 215, 0.03)',
+          slotBorder: 'rgba(140, 210, 215, 0.1)',
+          tileFrontBg: '#1E3542',
+          tileFrontBorder: 'rgba(140, 213, 208, 0.34)',
+          tileFrontText: '#EAFAF9',
+          tileBackBg: '#274656',
+          tileBackBorder: 'rgba(140, 213, 208, 0.45)',
+          tileBackMark: '#8CD5D0',
+          overlayBg: 'rgba(16, 29, 36, 0.84)',
+        },
+        paper: {
+          name: 'Warm Paper',
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          border: 'rgba(65, 50, 35, 0.13)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          boardBg: '#ECE3D3',
+          slotBg: 'rgba(65, 50, 35, 0.04)',
+          slotBorder: 'rgba(65, 50, 35, 0.09)',
+          tileFrontBg: '#FFFDF8',
+          tileFrontBorder: 'rgba(87, 68, 50, 0.24)',
+          tileFrontText: '#261D15',
+          tileBackBg: '#DFD2BC',
+          tileBackBorder: 'rgba(122, 104, 86, 0.42)',
+          tileBackMark: '#574432',
+          overlayBg: 'rgba(246, 240, 228, 0.86)',
+        },
+        emerald: {
+          name: 'Emerald',
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          border: 'rgba(120, 224, 175, 0.16)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#6B9983',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+          boardBg: '#11201A',
+          slotBg: 'rgba(120, 224, 175, 0.03)',
+          slotBorder: 'rgba(120, 224, 175, 0.1)',
+          tileFrontBg: '#1C3229',
+          tileFrontBorder: 'rgba(140, 229, 183, 0.34)',
+          tileFrontText: '#E8FFF3',
+          tileBackBg: '#254437',
+          tileBackBorder: 'rgba(140, 229, 183, 0.44)',
+          tileBackMark: '#8CE5B7',
+          overlayBg: 'rgba(14, 24, 20, 0.84)',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          border: 'rgba(235, 175, 195, 0.16)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#9A7D8C',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+          boardBg: '#221A22',
+          slotBg: 'rgba(235, 175, 195, 0.03)',
+          slotBorder: 'rgba(235, 175, 195, 0.1)',
+          tileFrontBg: '#332734',
+          tileFrontBorder: 'rgba(232, 178, 200, 0.34)',
+          tileFrontText: '#FFF0F6',
+          tileBackBg: '#463447',
+          tileBackBorder: 'rgba(232, 178, 200, 0.45)',
+          tileBackMark: '#E8B2C8',
+          overlayBg: 'rgba(27, 21, 27, 0.84)',
+        },
+      };
+
+      const RANKS = [
+        { name: 'Novice',       emoji: '🌱', minSpan: 4,  range: 'Span 4–5' },
+        { name: 'Focused',      emoji: '🎯', minSpan: 6,  range: 'Span 6–7' },
+        { name: 'Sharp',        emoji: '⚡', minSpan: 8,  range: 'Span 8–9' },
+        { name: 'Photographic', emoji: '📸', minSpan: 10, range: 'Span 10–12' },
+        { name: 'Chimp Master', emoji: '👑', minSpan: 13, range: 'Span 13+' },
+      ];
+
+      function getRankForSpan(spanVal) {
+        let rank = RANKS[0];
+        for (let i = 0; i < RANKS.length; i++) {
+          if (spanVal >= RANKS[i].minSpan) rank = RANKS[i];
+        }
+        return rank;
+      }
+
+      // ============================================================
+      // 2. Web Audio Ascending Pentatonic Chime Engine
+      // ============================================================
+      const PENTATONIC_SCALE = [
+        261.63, 293.66, 329.63, 392.00, 440.00, // C4 D4 E4 G4 A4
+        523.25, 587.33, 659.25, 783.99, 880.00, // C5 D5 E5 G5 A5
+        1046.50, 1174.66, 1318.51, 1567.98, 1760.00, // C6 D6 E6 G6 A6
+        2093.00, 2349.32, 2637.02, 3135.96, 3520.00, // C7..
+      ];
+
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!state.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.025);
+        }
+
+        return {
+          step: (num) => {
+            const idx = Math.max(0, Math.min(PENTATONIC_SCALE.length - 1, num - 1));
+            const baseFreq = PENTATONIC_SCALE[idx];
+            // Soften volume slightly at higher octaves so it stays warm and glassy
+            const vol = idx > 11 ? 0.085 : 0.125;
+            tone(baseFreq, 0.24, 'triangle', vol, 0);
+            tone(baseFreq * 1.5, 0.16, 'sine', vol * 0.35, 0.008);
+          },
+          flip: () => {
+            tone(420, 0.09, 'sine', 0.05, 0, 280);
+          },
+          clear: () => {
+            tone(523.25, 0.15, 'triangle', 0.09, 0.04);
+            tone(659.25, 0.18, 'triangle', 0.09, 0.11);
+            tone(783.99, 0.24, 'sine', 0.08, 0.18);
+          },
+          victory: () => {
+            [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+              tone(f, 0.32, 'triangle', 0.095, i * 0.08);
+            });
+          },
+          nudge: () => {
+            tone(340, 0.09, 'sine', 0.055, 0, 390);
+          },
+          error: () => {
+            tone(165, 0.24, 'sawtooth', 0.075, 0, 112);
+            tone(138, 0.26, 'triangle', 0.095, 0.03, 94);
+          },
+        };
+      })();
+
+      // ============================================================
+      // 3. Persistence (`number_flash_pwa_state_v1`)
+      // ============================================================
+      const STORAGE_KEY = 'number_flash_pwa_state_v1';
+
+      function defaultState() {
+        return {
+          theme: 'dark',
+          sound: true,
+          mode: 'chimp',
+          bestSpanChimp: 0,
+          bestSpanTimed: 0,
+          bestScore: 0,
+          gamesPlayed: 0,
+          totalCleared: 0,
+          active: {
+            mode: 'chimp',
+            span: MIN_SPAN,
+            score: 0,
+            hearts: MAX_HEARTS,
+            finished: false,
+          },
+        };
+      }
+
+      let state = defaultState();
+
+      function normalizeThemeKey(k) {
+        if (k === 'midnight') return 'dark';
+        if (k === 'daylight') return 'light';
+        return THEMES[k] ? k : 'dark';
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return;
+          if (typeof p.theme === 'string') state.theme = normalizeThemeKey(p.theme);
+          if (typeof p.sound === 'boolean') state.sound = p.sound;
+          if (p.mode === 'chimp' || p.mode === 'timed') state.mode = p.mode;
+          if (Number.isInteger(p.bestSpanChimp) && p.bestSpanChimp >= 0) state.bestSpanChimp = Math.min(MAX_SPAN, p.bestSpanChimp);
+          if (Number.isInteger(p.bestSpanTimed) && p.bestSpanTimed >= 0) state.bestSpanTimed = Math.min(MAX_SPAN, p.bestSpanTimed);
+          if (Number.isInteger(p.bestScore) && p.bestScore >= 0) state.bestScore = p.bestScore;
+          if (Number.isInteger(p.gamesPlayed) && p.gamesPlayed >= 0) state.gamesPlayed = p.gamesPlayed;
+          if (Number.isInteger(p.totalCleared) && p.totalCleared >= 0) state.totalCleared = p.totalCleared;
+          if (p.active && typeof p.active === 'object') {
+            const m = (p.active.mode === 'timed' || p.active.mode === 'chimp') ? p.active.mode : state.mode;
+            const span = Number.isInteger(p.active.span)
+              ? Math.max(MIN_SPAN, Math.min(MAX_SPAN, p.active.span))
+              : MIN_SPAN;
+            const score = Number.isInteger(p.active.score) && p.active.score >= 0 ? p.active.score : 0;
+            const hearts = Number.isInteger(p.active.hearts)
+              ? Math.max(0, Math.min(MAX_HEARTS, p.active.hearts))
+              : MAX_HEARTS;
+            const finished = Boolean(p.active.finished) || hearts === 0;
+            state.active = { mode: m, span, score, hearts, finished };
+            state.mode = m;
+          }
+        } catch {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      window.addEventListener('pagehide', saveState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState();
+      });
+
+      // ============================================================
+      // 4. DOM References & Grid Builder
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const boardWrap = document.getElementById('board-wrap');
+      const gridStage = document.getElementById('grid-stage');
+      const boardOverlay = document.getElementById('board-overlay');
+      const overlayBadge = document.getElementById('overlay-badge');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlaySub = document.getElementById('overlay-sub');
+      const btnOverlayStart = document.getElementById('btn-overlay-start');
+
+      const heartsRow = document.getElementById('hearts-row');
+      const hudModeSpan = document.getElementById('hud-mode-span');
+      const hudScore = document.getElementById('hud-score');
+      const hudBest = document.getElementById('hud-best');
+      const hudStatus = document.getElementById('hud-status');
+      const modeSwitch = document.getElementById('mode-switch');
+      const segChimp = document.getElementById('seg-chimp');
+      const segTimed = document.getElementById('seg-timed');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+      const toastEl = document.getElementById('toast');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnStartLabel = document.getElementById('btn-start-label');
+      const btnSoundFooter = document.getElementById('btn-sound-footer');
+      const soundFooterIcon = document.getElementById('sound-footer-icon');
+      const soundFooterLabel = document.getElementById('sound-footer-label');
+
+      const modalRanks = document.getElementById('modal-ranks');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+
+      const toggleSound = document.getElementById('toggle-sound');
+      const toggleTimed = document.getElementById('toggle-timed');
+
+      let cellEls = [];
+      // Map cellIndex -> { num, cleared } for current round
+      let boardMap = new Map();
+      // Runtime phase: 'study' | 'ready' | 'flashing' | 'recall' | 'transition' | 'finished'
+      let phase = 'study';
+      let expected = 1;
+      let runPeakSpan = 0; // highest cleared span in current run
+      let roundTimers = [];
+      let flashRafId = null;
+      let flashEndAt = 0;
+      let flashTotalMs = 0;
+      let toastTimer = null;
+
+      function getTheme() {
+        return THEMES[state.theme] || THEMES.dark;
+      }
+
+      function getCurrentBestSpan() {
+        return state.mode === 'timed' ? state.bestSpanTimed : state.bestSpanChimp;
+      }
+
+      function showToast(msg, duration = 1750) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+      }
+
+      function clearRoundTimers() {
+        roundTimers.forEach((id) => clearTimeout(id));
+        roundTimers = [];
+        if (flashRafId !== null) {
+          cancelAnimationFrame(flashRafId);
+          flashRafId = null;
+        }
+      }
+
+      function schedule(fn, ms) {
+        const id = setTimeout(fn, ms);
+        roundTimers.push(id);
+        return id;
+      }
+
+      function buildGridCells() {
+        // Keep #board-overlay, prepend 30 cells
+        const frag = document.createDocumentFragment();
+        cellEls = [];
+        for (let i = 0; i < TOTAL_CELLS; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'grid-cell is-empty';
+          cell.dataset.idx = String(i);
+          cell.setAttribute('role', 'gridcell');
+          cell.innerHTML =
+            '<div class="cell-slot"></div>'
+            + '<div class="tile-card">'
+            + '<div class="tile-face tile-front"></div>'
+            + '<div class="tile-face tile-back"></div>'
+            + '</div>';
+          frag.appendChild(cell);
+          cellEls.push(cell);
+        }
+        gridStage.insertBefore(frag, boardOverlay);
+      }
+
+      // Guarantee exact 5:6 fit inside .board-wrap with zero clipping on 360x640 or any viewport
+      function fitGridStage() {
+        const rect = boardWrap.getBoundingClientRect();
+        const style = getComputedStyle(boardWrap);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const availW = Math.max(180, rect.width - padX);
+        const availH = Math.max(216, rect.height - padY);
+        const w = Math.floor(Math.min(availW, 420, availH * (COLS / ROWS)));
+        const h = Math.floor(w * (ROWS / COLS));
+        gridStage.style.setProperty('--grid-w', w + 'px');
+        gridStage.style.setProperty('--grid-h', h + 'px');
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(fitGridStage).observe(boardWrap);
+      }
+      window.addEventListener('resize', fitGridStage);
+
+      // ============================================================
+      // 5. Well-Distributed Board Generator
+      // ============================================================
+      function pickDistributedCells(count) {
+        const trials = count <= 14 ? 16 : 6;
+        let bestIndices = null;
+        let bestScore = -Infinity;
+
+        for (let t = 0; t < trials; t++) {
+          // Fisher-Yates partial shuffle of 0..29
+          const pool = [];
+          for (let i = 0; i < TOTAL_CELLS; i++) pool.push(i);
+          for (let i = 0; i < count; i++) {
+            const j = i + Math.floor(Math.random() * (TOTAL_CELLS - i));
+            const tmp = pool[i];
+            pool[i] = pool[j];
+            pool[j] = tmp;
+          }
+          const chosen = pool.slice(0, count);
+
+          // Score spatial spread: maximize min pairwise distance + row/col coverage
+          let minD2 = Infinity;
+          let sumInvD2 = 0;
+          const rowCounts = [0, 0, 0, 0, 0, 0];
+          const colCounts = [0, 0, 0, 0, 0];
+
+          for (let a = 0; a < count; a++) {
+            const r1 = Math.floor(chosen[a] / COLS);
+            const c1 = chosen[a] % COLS;
+            rowCounts[r1]++;
+            colCounts[c1]++;
+            for (let b = a + 1; b < count; b++) {
+              const r2 = Math.floor(chosen[b] / COLS);
+              const c2 = chosen[b] % COLS;
+              const d2 = (r1 - r2) * (r1 - r2) + (c1 - c2) * (c1 - c2);
+              if (d2 < minD2) minD2 = d2;
+              sumInvD2 += 1 / (d2 + 0.35);
+            }
+          }
+
+          let maxRow = 0;
+          let maxCol = 0;
+          for (let r = 0; r < ROWS; r++) if (rowCounts[r] > maxRow) maxRow = rowCounts[r];
+          for (let c = 0; c < COLS; c++) if (colCounts[c] > maxCol) maxCol = colCounts[c];
+
+          const score = minD2 * 2.2 - sumInvD2 * 0.45 - (maxRow + maxCol) * 0.35 + Math.random() * 0.25;
+          if (score > bestScore) {
+            bestScore = score;
+            bestIndices = chosen;
+          }
+        }
+
+        // Shuffle number assignment 1..count across the chosen spread cells
+        for (let i = bestIndices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = bestIndices[i];
+          bestIndices[i] = bestIndices[j];
+          bestIndices[j] = tmp;
+        }
+        return bestIndices;
+      }
+
+      // ============================================================
+      // 6. Rendering (HUD, Hearts, Board, Theme)
+      // ============================================================
+      function renderHearts(shakeIndex = -1) {
+        let html = '';
+        for (let i = 0; i < MAX_HEARTS; i++) {
+          const lost = i >= state.active.hearts;
+          const shake = i === shakeIndex ? ' shake' : '';
+          html += `<svg class="heart-icon${lost ? ' lost' : ''}${shake}" width="24" height="22" viewBox="0 0 28 26" fill="none">`
+            + `<path d="M14 24.4s-10.5-6.7-12.5-13C-.2 6 3.1 1.6 7.9 1.6c2.8 0 5 1.5 6.1 3.7 1.1-2.2 3.3-3.7 6.1-3.7 4.8 0 8.1 4.4 6.4 9.8-2 6.3-12.5 13-12.5 13Z" fill="#FF5A52"/>`
+            + `</svg>`;
+        }
+        heartsRow.innerHTML = html;
+      }
+
+      function applyTileThemeStyles() {
+        const t = getTheme();
+        for (let i = 0; i < cellEls.length; i++) {
+          const cell = cellEls[i];
+          const slot = cell.firstElementChild;
+          const card = cell.lastElementChild;
+          const front = card.firstElementChild;
+          const back = card.lastElementChild;
+
+          slot.style.backgroundColor = t.slotBg;
+          slot.style.borderColor = t.slotBorder;
+
+          front.style.backgroundColor = t.tileFrontBg;
+          front.style.borderColor = t.tileFrontBorder;
+          front.style.color = t.tileFrontText;
+
+          back.style.backgroundColor = t.tileBackBg;
+          back.style.borderColor = t.tileBackBorder;
+          back.style.color = t.tileBackMark;
+        }
+      }
+
+      function renderBoard() {
+        for (let i = 0; i < TOTAL_CELLS; i++) {
+          const cell = cellEls[i];
+          const info = boardMap.get(i);
+          const front = cell.lastElementChild.firstElementChild;
+
+          cell.classList.remove(
+            'is-empty',
+            'is-active',
+            'is-hidden',
+            'is-cleared',
+            'just-cleared',
+            'is-start-hint',
+            'is-wrong',
+            'is-expected',
+            'is-peek-reveal'
+          );
+
+          if (!info) {
+            cell.classList.add('is-empty');
+            front.textContent = '';
+            delete cell.dataset.num;
+            cell.setAttribute('aria-label', 'Empty cell');
+          } else {
+            cell.classList.add('is-active');
+            cell.dataset.num = String(info.num);
+            front.textContent = String(info.num);
+
+            if (info.cleared) {
+              cell.classList.add('is-cleared');
+              cell.setAttribute('aria-label', `Number ${info.num} cleared`);
+            } else if (phase === 'recall') {
+              cell.classList.add('is-hidden');
+              cell.setAttribute('aria-label', 'Hidden memory tile');
+            } else if (phase === 'study') {
+              if (info.num === 1) cell.classList.add('is-start-hint');
+              cell.setAttribute('aria-label', `Number ${info.num}`);
+            } else if (phase === 'flashing') {
+              cell.setAttribute('aria-label', `Number ${info.num}`);
+            } else if (phase === 'ready') {
+              // Hide positions before Timed Flash starts
+              cell.classList.add('is-empty');
+              cell.classList.remove('is-active');
+              front.textContent = '';
+              cell.setAttribute('aria-label', 'Empty cell');
+            }
+          }
+        }
+      }
+
+      function renderHUD() {
+        const modeLabel = state.mode === 'timed' ? 'Timed' : 'Chimp';
+        hudModeSpan.textContent = `${modeLabel} · Span ${state.active.span}`;
+        hudScore.textContent = String(state.active.score);
+        hudBest.textContent = String(getCurrentBestSpan());
+
+        segChimp.classList.toggle('active', state.mode === 'chimp');
+        segChimp.setAttribute('aria-selected', String(state.mode === 'chimp'));
+        segTimed.classList.toggle('active', state.mode === 'timed');
+        segTimed.setAttribute('aria-selected', String(state.mode === 'timed'));
+
+        // Progress bar & status readout
+        if (phase === 'flashing') {
+          progressFill.classList.add('countdown');
+        } else {
+          progressFill.classList.remove('countdown');
+          if (phase === 'recall') {
+            const done = Math.max(0, expected - 1);
+            const pct = Math.round((done / state.active.span) * 100);
+            progressFill.style.width = pct + '%';
+            hudStatus.textContent = `Find ${expected} of ${state.active.span}`;
+          } else if (phase === 'study') {
+            const spanPct = Math.round(((state.active.span - MIN_SPAN) / (MAX_SPAN - MIN_SPAN)) * 100);
+            progressFill.style.width = Math.max(6, spanPct) + '%';
+            hudStatus.textContent = 'Study · Tap 1 to flip';
+          } else if (phase === 'ready') {
+            const flashSec = (getFlashDurationMs(state.active.span) / 1000).toFixed(1);
+            progressFill.style.width = '100%';
+            hudStatus.textContent = `Ready · ${flashSec}s flash`;
+          } else if (phase === 'transition') {
+            progressFill.style.width = '100%';
+          } else {
+            progressFill.style.width = '0%';
+            hudStatus.textContent = 'Run Complete';
+          }
+        }
+
+        // Timed Flash Ready Overlay
+        if (state.mode === 'timed' && phase === 'ready') {
+          const flashSec = (getFlashDurationMs(state.active.span) / 1000).toFixed(1);
+          overlayBadge.textContent = 'TIMED FLASH';
+          overlayTitle.textContent = `Span ${state.active.span}`;
+          overlaySub.textContent = `Numbers 1–${state.active.span} will stay visible for ${flashSec}s, then flip face-down.`;
+          btnOverlayStart.textContent = state.active.span === MIN_SPAN && state.active.score === 0 ? 'Start Flash' : `Flash Span ${state.active.span}`;
+          boardOverlay.classList.remove('hidden');
+          btnStartLabel.textContent = 'Start';
+        } else {
+          boardOverlay.classList.add('hidden');
+          btnStartLabel.textContent = 'New Run';
+        }
+
+        soundFooterIcon.textContent = state.sound ? '🔊' : '🔇';
+        soundFooterLabel.textContent = state.sound ? 'Sound' : 'Muted';
+        toggleSound.checked = state.sound;
+        toggleTimed.checked = state.mode === 'timed';
+        document.getElementById('settings-sub').textContent = `${state.mode === 'timed' ? 'Timed Flash' : 'Chimp Mode'} · Span ${MIN_SPAN}–${MAX_SPAN}`;
+      }
+
+      function applyTheme() {
+        const t = getTheme();
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', t.bg);
+
+        const btnHub = document.getElementById('btn-hub');
+        btnHub.style.backgroundColor = t.surfaceAlt;
+        btnHub.style.color = t.text;
+
+        ['btn-rules', 'btn-palette', 'btn-settings'].forEach((id) => {
+          document.getElementById(id).style.color = t.icon;
+        });
+
+        const btnRanks = document.getElementById('btn-ranks');
+        btnRanks.style.backgroundColor = t.pillBg;
+        btnRanks.style.color = t.pillText;
+
+        modeSwitch.style.backgroundColor = t.surfaceAlt;
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+
+        gridStage.style.backgroundColor = t.boardBg;
+        gridStage.style.border = '1px solid ' + t.border;
+
+        boardOverlay.style.backgroundColor = t.overlayBg;
+        overlayBadge.style.backgroundColor = t.pillBg;
+        overlayBadge.style.color = t.pillText;
+
+        toastEl.style.backgroundColor = t.text;
+        toastEl.style.color = t.bg;
+
+        document.querySelectorAll('.tool-btn:not(.tool-btn-primary)').forEach((el) => {
+          el.style.backgroundColor = t.surface;
+          el.style.borderColor = t.border;
+          el.style.color = t.text;
+        });
+
+        ['ranks-card', 'settings-card', 'palette-card', 'result-card'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.style.backgroundColor = t.surface;
+          el.style.color = t.text;
+          el.style.border = '1px solid ' + t.border;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((el) => {
+          el.style.backgroundColor = t.surfaceAlt;
+        });
+
+        document.querySelectorAll('.action-btn:not(.action-btn-primary)').forEach((el) => {
+          el.style.backgroundColor = t.surfaceAlt;
+          el.style.color = t.text;
+        });
+
+        applyTileThemeStyles();
+        renderThemeGrid();
+        renderHUD();
+      }
+
+      function renderThemeGrid() {
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        const curT = getTheme();
+        Object.entries(THEMES).forEach(([key, t]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          const active = key === state.theme;
+          btn.style.backgroundColor = active ? curT.pillBg : curT.surfaceAlt;
+          btn.style.color = curT.text;
+          btn.style.border = active ? '2px solid #5A6AF0' : '1px solid ' + curT.border;
+          btn.innerHTML = `<span class="theme-swatch" style="background:${t.bg}; color:${t.tileFrontText}; border:1px solid ${t.tileFrontBorder};">4</span><span>${t.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.theme = key;
+            saveState();
+            applyTheme();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      // ============================================================
+      // 7. Gameplay Engine (Chimp + Timed Flash + Forgiving Tap)
+      // ============================================================
+      function getFlashDurationMs(span) {
+        return Math.round(1100 + span * 260);
+      }
+
+      function populateBoardForSpan(span) {
+        boardMap.clear();
+        const indices = pickDistributedCells(span);
+        for (let i = 0; i < indices.length; i++) {
+          boardMap.set(indices[i], { num: i + 1, cleared: false });
+        }
+      }
+
+      function dealRound(autoFlashTimed = false) {
+        clearRoundTimers();
+        expected = 1;
+        populateBoardForSpan(state.active.span);
+
+        if (state.mode === 'chimp') {
+          phase = 'study';
+          renderBoard();
+          renderHearts();
+          renderHUD();
+        } else {
+          if (autoFlashTimed) {
+            startTimedFlash();
+          } else {
+            phase = 'ready';
+            renderBoard();
+            renderHearts();
+            renderHUD();
+          }
+        }
+      }
+
+      function startTimedFlash() {
+        clearRoundTimers();
+        if (boardMap.size !== state.active.span) {
+          populateBoardForSpan(state.active.span);
+        }
+        expected = 1;
+        phase = 'flashing';
+        flashTotalMs = getFlashDurationMs(state.active.span);
+        flashEndAt = performance.now() + flashTotalMs;
+
+        renderBoard();
+        renderHearts();
+        renderHUD();
+
+        const tick = (now) => {
+          if (phase !== 'flashing') return;
+          const remaining = Math.max(0, flashEndAt - now);
+          const pct = (remaining / flashTotalMs) * 100;
+          progressFill.style.width = pct.toFixed(2) + '%';
+          hudStatus.textContent = `Memorize · ${(remaining / 1000).toFixed(1)}s`;
+
+          if (remaining <= 0) {
+            flashRafId = null;
+            phase = 'recall';
+            AudioFX.flip();
+            renderBoard();
+            renderHUD();
+          } else {
+            flashRafId = requestAnimationFrame(tick);
+          }
+        };
+        flashRafId = requestAnimationFrame(tick);
+      }
+
+      function startNewRun(autoFlashTimed = false) {
+        clearRoundTimers();
+        closeAllModals();
+        runPeakSpan = 0;
+        state.active = {
+          mode: state.mode,
+          span: MIN_SPAN,
+          score: 0,
+          hearts: MAX_HEARTS,
+          finished: false,
+        };
+        saveState();
+        dealRound(autoFlashTimed);
+      }
+
+      function switchMode(newMode) {
+        if (newMode !== 'chimp' && newMode !== 'timed') return;
+        if (state.mode === newMode) return;
+        state.mode = newMode;
+        startNewRun(false);
+        showToast(newMode === 'timed' ? 'Timed Flash Mode' : 'Chimp Mode', 1300);
+      }
+
+      // Forgiving nearby-tap assist on pointerdown over the grid
+      function resolveTappedCell(clientX, clientY) {
+        // 1. Direct hit check on any active (un-cleared) tile
+        for (let i = 0; i < TOTAL_CELLS; i++) {
+          const info = boardMap.get(i);
+          if (!info || info.cleared) continue;
+          const r = cellEls[i].getBoundingClientRect();
+          if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+            return i;
+          }
+        }
+
+        // 2. Nearby-tap assist: within ~0.72 cells of an active target tile center
+        const boardRect = gridStage.getBoundingClientRect();
+        const cellPitch = (boardRect.width - 16) / COLS;
+        if (cellPitch <= 0) return -1;
+
+        let nearestIdx = -1;
+        let nearestDistCells = Infinity;
+
+        for (let i = 0; i < TOTAL_CELLS; i++) {
+          const info = boardMap.get(i);
+          if (!info || info.cleared) continue;
+          const r = cellEls[i].getBoundingClientRect();
+          const cx = (r.left + r.right) * 0.5;
+          const cy = (r.top + r.bottom) * 0.5;
+          const distCells = Math.hypot(clientX - cx, clientY - cy) / cellPitch;
+          if (distCells <= NEARBY_TAP_CELL_RADIUS && distCells < nearestDistCells) {
+            nearestDistCells = distCells;
+            nearestIdx = i;
+          }
+        }
+
+        return nearestIdx;
+      }
+
+      function markTileCleared(cellIdx, num) {
+        const info = boardMap.get(cellIdx);
+        if (!info) return;
+        info.cleared = true;
+        const cell = cellEls[cellIdx];
+        cell.classList.remove('is-hidden', 'is-start-hint');
+        cell.classList.add('is-cleared', 'just-cleared');
+        schedule(() => {
+          cell.classList.remove('just-cleared');
+        }, 280);
+      }
+
+      function handleTileTap(cellIdx) {
+        const info = boardMap.get(cellIdx);
+        if (!info || info.cleared) return;
+
+        // Study phase (Chimp Mode): tapping 1 starts recall and flips 2..N face-down
+        if (phase === 'study') {
+          if (info.num === 1) {
+            AudioFX.step(1);
+            markTileCleared(cellIdx, 1);
+            state.active.score += 10;
+            if (state.active.score > state.bestScore) state.bestScore = state.active.score;
+            expected = 2;
+            phase = 'recall';
+
+            // Flip remaining tiles 2..N face-down smoothly
+            for (const [idx, tile] of boardMap.entries()) {
+              if (!tile.cleared) {
+                cellEls[idx].classList.add('is-hidden');
+                cellEls[idx].setAttribute('aria-label', 'Hidden memory tile');
+              }
+            }
+            saveState();
+            renderHUD();
+          } else {
+            // Gently nudge toward tile 1 while studying
+            AudioFX.nudge();
+            showToast('Tap 1 first to flip the board!', 1200);
+          }
+          return;
+        }
+
+        // Timed Flash early start: tapping 1 during flash lets skilled players jump straight into recall
+        if (phase === 'flashing') {
+          if (info.num === 1) {
+            clearRoundTimers();
+            AudioFX.step(1);
+            markTileCleared(cellIdx, 1);
+            state.active.score += 10;
+            if (state.active.score > state.bestScore) state.bestScore = state.active.score;
+            expected = 2;
+            phase = 'recall';
+
+            for (const [idx, tile] of boardMap.entries()) {
+              if (!tile.cleared) {
+                cellEls[idx].classList.add('is-hidden');
+                cellEls[idx].setAttribute('aria-label', 'Hidden memory tile');
+              }
+            }
+            saveState();
+            renderHUD();
+          }
+          return;
+        }
+
+        if (phase !== 'recall') return;
+
+        // Recall phase check
+        if (info.num === expected) {
+          AudioFX.step(expected);
+          markTileCleared(cellIdx, info.num);
+          state.active.score += 10;
+          if (state.active.score > state.bestScore) state.bestScore = state.active.score;
+
+          if (expected >= state.active.span) {
+            handleRoundCleared();
+          } else {
+            expected++;
+            saveState();
+            renderHUD();
+          }
+        } else {
+          handleMistake(cellIdx, info.num);
+        }
+      }
+
+      function handleRoundCleared() {
+        const clearedSpan = state.active.span;
+        phase = 'transition';
+
+        // Clear bonus scales with span
+        const bonus = clearedSpan * 5;
+        state.active.score += bonus;
+        state.totalCleared++;
+        if (clearedSpan > runPeakSpan) runPeakSpan = clearedSpan;
+
+        const prevBest = getCurrentBestSpan();
+        let isNewRecord = false;
+        if (state.mode === 'timed') {
+          if (clearedSpan > state.bestSpanTimed) {
+            state.bestSpanTimed = clearedSpan;
+            isNewRecord = true;
+          }
+        } else {
+          if (clearedSpan > state.bestSpanChimp) {
+            state.bestSpanChimp = clearedSpan;
+            isNewRecord = true;
+          }
+        }
+        if (state.active.score > state.bestScore) state.bestScore = state.active.score;
+
+        const prevRank = getRankForSpan(prevBest);
+        const newRank = getRankForSpan(getCurrentBestSpan());
+        const rankedUp = prevBest > 0 && newRank.minSpan > prevRank.minSpan;
+
+        if (clearedSpan >= MAX_SPAN) {
+          // Beat maximum span 20!
+          state.active.finished = true;
+          state.gamesPlayed++;
+          saveState();
+          hudStatus.textContent = 'PERFECT 20!';
+          renderHUD();
+          AudioFX.victory();
+          showToast('Span 20 Conquered! Chimp Master!', 2400);
+          schedule(() => {
+            phase = 'finished';
+            openResultModal(MAX_SPAN, true);
+          }, 1150);
+          return;
+        }
+
+        state.active.span = clearedSpan + 1;
+        saveState();
+        hudStatus.textContent = `Cleared! +${bonus} bonus`;
+        renderHUD();
+
+        if (rankedUp) {
+          AudioFX.victory();
+          showToast(`Rank Up! ${newRank.emoji} ${newRank.name} (Span ${clearedSpan})`, 2000);
+        } else {
+          AudioFX.clear();
+          showToast(
+            isNewRecord ? `New Best Span ${clearedSpan}! Next: ${state.active.span}` : `Span ${clearedSpan} cleared! Next: ${state.active.span}`,
+            1300
+          );
+        }
+
+        schedule(() => {
+          dealRound(state.mode === 'timed');
+        }, rankedUp ? 1100 : 760);
+      }
+
+      function handleMistake(wrongCellIdx, wrongNum) {
+        phase = 'transition';
+        AudioFX.error();
+
+        // Shake stage
+        gridStage.classList.remove('board-shake');
+        void gridStage.offsetWidth;
+        gridStage.classList.add('board-shake');
+        schedule(() => gridStage.classList.remove('board-shake'), 450);
+
+        // Reveal wrong tile in red, true expected tile in gold, and softly peek others
+        for (const [idx, tile] of boardMap.entries()) {
+          if (tile.cleared) continue;
+          const el = cellEls[idx];
+          el.classList.remove('is-hidden');
+          if (idx === wrongCellIdx) {
+            el.classList.add('is-wrong');
+          } else if (tile.num === expected) {
+            el.classList.add('is-expected');
+          } else {
+            el.classList.add('is-peek-reveal');
+          }
+        }
+
+        // Decrement heart & shake lost heart
+        state.active.hearts = Math.max(0, state.active.hearts - 1);
+        const lostHeartIdx = state.active.hearts;
+        renderHearts(lostHeartIdx);
+
+        if (state.active.hearts > 0) {
+          hudStatus.textContent = `Missed ${expected} (tapped ${wrongNum})`;
+          saveState();
+          showToast(`That was ${wrongNum} · ${expected} was highlighted (${state.active.hearts} ♥ left)`, 1600);
+          schedule(() => {
+            dealRound(false);
+          }, 1450);
+        } else {
+          const peakCleared = Math.max(runPeakSpan, state.active.span - 1 >= MIN_SPAN ? state.active.span - 1 : 0);
+          state.active.finished = true;
+          state.gamesPlayed++;
+          saveState();
+          hudStatus.textContent = `Out of hearts · Missed ${expected}`;
+          showToast(`That was ${wrongNum} · ${expected} was next`, 1400);
+          schedule(() => {
+            phase = 'finished';
+            renderHUD();
+            openResultModal(peakCleared, false);
+          }, 1350);
+        }
+      }
+
+      gridStage.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        // If overlay button clicked, let button handler run cleanly
+        if (e.target.closest('#board-overlay')) return;
+        e.preventDefault();
+
+        if (phase === 'ready' && state.mode === 'timed') {
+          startTimedFlash();
+          return;
+        }
+        if (phase !== 'study' && phase !== 'recall' && phase !== 'flashing') return;
+
+        const idx = resolveTappedCell(e.clientX, e.clientY);
+        if (idx !== -1) {
+          handleTileTap(idx);
+        }
+      });
+
+      // ============================================================
+      // 8. Modals (Ranks, Settings, Palette, Run Summary)
+      // ============================================================
+      function closeAllModals() {
+        [modalRanks, modalSettings, modalPalette, modalResult].forEach((m) => m.classList.remove('open'));
+      }
+
+      function openRanksModal() {
+        const t = getTheme();
+        const peakOverall = Math.max(state.bestSpanChimp, state.bestSpanTimed);
+        const overallRank = peakOverall >= MIN_SPAN ? getRankForSpan(peakOverall) : null;
+
+        document.getElementById('ranks-sub').textContent = overallRank
+          ? `Highest Rank: ${overallRank.emoji} ${overallRank.name} (Span ${peakOverall})`
+          : 'Clear Span 4 to earn your first memory rank';
+
+        document.getElementById('ranks-stats-top').innerHTML = [
+          [state.bestSpanChimp || '—', 'Best Chimp'],
+          [state.bestSpanTimed || '—', 'Best Timed'],
+          [state.bestScore, 'Best Score'],
+        ].map(([val, lbl]) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${val}</div>
+            <div class="stat-lbl">${lbl}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('ranks-stats-bot').innerHTML = [
+          [state.totalCleared, 'Boards Cleared'],
+          [state.gamesPlayed, 'Completed Runs'],
+        ].map(([val, lbl]) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${val}</div>
+            <div class="stat-lbl">${lbl}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('ranks-list').innerHTML = RANKS.map((r) => {
+          const unlocked = peakOverall >= r.minSpan;
+          return `
+            <div class="rank-row" style="background:${unlocked ? t.pillBg : t.surfaceAlt}; opacity:${unlocked ? 1 : 0.56};">
+              <span>${unlocked ? r.emoji : '🔒'} ${r.name}</span>
+              <span style="font-size:12px; opacity:0.82;">${r.range}</span>
+            </div>
+          `;
+        }).join('');
+
+        closeAllModals();
+        modalRanks.classList.add('open');
+      }
+
+      function openResultModal(peakSpan, isPerfect) {
+        const t = getTheme();
+        const rank = getRankForSpan(Math.max(MIN_SPAN, peakSpan));
+        const modeBest = getCurrentBestSpan();
+        const isRecord = peakSpan >= MIN_SPAN && peakSpan >= modeBest;
+
+        document.getElementById('result-badge').textContent = isPerfect ? '👑' : (isRecord ? '🏆' : rank.emoji);
+        document.getElementById('result-title').textContent = isPerfect
+          ? 'Perfect Span 20!'
+          : (isRecord ? 'New Best Span!' : 'Run Complete');
+        document.getElementById('result-sub').textContent = peakSpan >= MIN_SPAN
+          ? `Peak cleared span: ${peakSpan} in ${state.mode === 'timed' ? 'Timed Flash' : 'Chimp'} Mode · Rank: ${rank.name}`
+          : 'You reached Span 4 — take a breath and try tracing a path from 1 to 4!';
+
+        document.getElementById('result-stats').innerHTML = [
+          [peakSpan >= MIN_SPAN ? peakSpan : '—', 'Peak Span'],
+          [state.active.score, 'Score'],
+          [peakSpan >= MIN_SPAN ? rank.name : 'Novice', 'Rank'],
+        ].map(([val, lbl]) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val" style="font-size:${String(val).length > 8 ? '13.5px' : '16px'};">${val}</div>
+            <div class="stat-lbl">${lbl}</div>
+          </div>
+        `).join('');
+
+        closeAllModals();
+        modalResult.classList.add('open');
+      }
+
+      // ============================================================
+      // 9. Event Listeners & Boot
+      // ============================================================
+      segChimp.addEventListener('click', () => switchMode('chimp'));
+      segTimed.addEventListener('click', () => switchMode('timed'));
+
+      btnOverlayStart.addEventListener('click', () => {
+        if (state.mode === 'timed' && phase === 'ready') startTimedFlash();
+      });
+
+      btnStart.addEventListener('click', () => {
+        if (state.mode === 'timed' && phase === 'ready') {
+          startTimedFlash();
+        } else {
+          startNewRun(state.mode === 'timed');
+        }
+      });
+
+      btnSoundFooter.addEventListener('click', () => {
+        state.sound = !state.sound;
+        saveState();
+        renderHUD();
+        showToast(state.sound ? 'Audio On' : 'Audio Muted', 1000);
+      });
+
+      document.getElementById('btn-ranks').addEventListener('click', openRanksModal);
+      document.getElementById('btn-ranks-footer').addEventListener('click', openRanksModal);
+      document.getElementById('btn-modal-ranks').addEventListener('click', openRanksModal);
+      document.getElementById('btn-result-ranks').addEventListener('click', openRanksModal);
+      document.getElementById('btn-result-again').addEventListener('click', () => startNewRun(state.mode === 'timed'));
+      document.getElementById('btn-modal-restart').addEventListener('click', () => startNewRun(state.mode === 'timed'));
+
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        closeAllModals();
+        renderHUD();
+        modalSettings.classList.add('open');
+      });
+
+      document.getElementById('btn-palette').addEventListener('click', () => {
+        closeAllModals();
+        renderThemeGrid();
+        modalPalette.classList.add('open');
+      });
+
+      document.getElementById('close-ranks').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      [modalRanks, modalSettings, modalPalette, modalResult].forEach((b) => {
+        b.addEventListener('click', (e) => {
+          if (e.target === b) closeAllModals();
+        });
+      });
+
+      toggleSound.addEventListener('change', () => {
+        state.sound = toggleSound.checked;
+        saveState();
+        renderHUD();
+      });
+
+      toggleTimed.addEventListener('change', () => {
+        switchMode(toggleTimed.checked ? 'timed' : 'chimp');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const k = e.key.toLowerCase();
+        if (k === 'escape') {
+          closeAllModals();
+          return;
+        }
+        if (modalSettings.classList.contains('open') || modalRanks.classList.contains('open') || modalPalette.classList.contains('open')) return;
+        if (modalResult.classList.contains('open')) {
+          if (k === ' ' || k === 'enter') {
+            e.preventDefault();
+            startNewRun(state.mode === 'timed');
+          }
+          return;
+        }
+        if (k === ' ' || k === 'enter') {
+          if (state.mode === 'timed' && phase === 'ready') {
+            e.preventDefault();
+            startTimedFlash();
+          }
+          return;
+        }
+        if (k === 'r') {
+          e.preventDefault();
+          startNewRun(state.mode === 'timed');
+        }
+      });
+
+      // Boot
+      loadState();
+      buildGridCells();
+      applyTheme();
+      fitGridStage();
+
+      if (state.active.finished || state.active.hearts <= 0) {
+        startNewRun(false);
+      } else {
+        runPeakSpan = state.active.span > MIN_SPAN ? state.active.span - 1 : 0;
+        dealRound(false);
+      }
+    })();
+  </script>
+</body>
+</html>

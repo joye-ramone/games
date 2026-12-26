@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Spelling Hive — 7-Letter Honeycomb</title>
+  <meta name="description" content="Offline 7-letter honeycomb word builder with 36 curated hives, pangram bonuses, rank ladder, smart hints, and color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Spelling Hive" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Top HUD */
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 14px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hub-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+    .hub-back-btn:active { transform: scale(0.95); }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.95); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      text-decoration: none;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .top-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+    }
+
+    /* Rank Progress */
+    .rank-block {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .rank-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-label-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .rank-stars {
+      color: #FFC61A;
+      letter-spacing: 1px;
+      font-size: 12px;
+    }
+
+    .rank-score-meta {
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.78;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A6AF0 0%, #34C77B 50%, #FFC61A 100%);
+      transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .progress-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+    }
+
+    /* Compact Found Words Bar */
+    .found-bar {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .found-bar:active { transform: scale(0.985); }
+
+    .found-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .found-preview {
+      flex: 1;
+      min-width: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0.86;
+    }
+    .found-preview-empty {
+      opacity: 0.52;
+      font-weight: 500;
+    }
+    .found-word-pg {
+      color: #FFC61A;
+      font-weight: 800;
+    }
+
+    .found-chevron {
+      font-size: 11px;
+      opacity: 0.65;
+      flex-shrink: 0;
+    }
+
+    /* Main Honeycomb Arena */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 2px 14px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      position: relative;
+    }
+
+    .status-slot {
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .hint-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: rgba(255, 198, 26, 0.16);
+      color: #FFC61A;
+      border: 1px solid rgba(255, 198, 26, 0.35);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .next-hive-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      border: 0;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(52, 199, 123, 0.18);
+      color: #34C77B;
+      border: 1px solid rgba(52, 199, 123, 0.36);
+      transition: transform 0.12s ease;
+    }
+    .next-hive-chip:active { transform: scale(0.95); }
+
+    .subtle-cue {
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.55;
+    }
+
+    /* Typed Word Display */
+    .word-display {
+      height: 40px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+      overflow: hidden;
+      padding: 0 8px;
+    }
+    .word-display.long { font-size: 22px; letter-spacing: 0.04em; }
+    .word-display.xlong { font-size: 18px; letter-spacing: 0.03em; }
+
+    .word-placeholder {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      opacity: 0.36;
+    }
+
+    .word-ch-center { color: #FFC61A; }
+    .word-ch-invalid { opacity: 0.35; }
+
+    .word-caret {
+      display: inline-block;
+      width: 2.5px;
+      height: 26px;
+      border-radius: 2px;
+      background: #FFC61A;
+      margin-left: 2px;
+      animation: caretBlink 1.05s steps(1) infinite;
+    }
+    @keyframes caretBlink {
+      0%, 55% { opacity: 1; }
+      56%, 100% { opacity: 0; }
+    }
+
+    .word-display.wrong-shake {
+      animation: wordShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+    @keyframes wordShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      45% { transform: translateX(7px); }
+      70% { transform: translateX(-4px); }
+    }
+
+    .word-display.word-pop {
+      animation: wordPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes wordPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    /* 7-Hexagon Honeycomb SVG */
+    .hive-stage {
+      width: min(82vw, 290px, calc(100vh - 285px));
+      aspect-ratio: 280 / 284;
+      min-width: 215px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .hive-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      touch-action: manipulation;
+    }
+
+    .hex-cell {
+      cursor: pointer;
+    }
+
+    .hex-inner {
+      transition: transform 0.11s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s ease;
+    }
+    .hex-cell:hover .hex-inner {
+      filter: brightness(1.07);
+    }
+    .hex-cell.pressed .hex-inner {
+      transform: scale(0.89);
+      filter: brightness(1.14);
+    }
+
+    .hex-letter {
+      font-size: 31px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .hex-letter.shuffling {
+      opacity: 0;
+      transform: scale(0.65);
+    }
+
+    /* Footer Controls */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 4px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: 1fr 0.72fr 0.95fr 1.18fr;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 46px;
+      padding: 0 8px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.2s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.94); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .tool-btn-primary {
+      background: #FFC61A !important;
+      color: #151724 !important;
+      border-color: transparent !important;
+      box-shadow: 0 4px 14px rgba(255, 198, 26, 0.26);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 0;
+      right: 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Toast */
+    .toast-banner {
+      position: fixed;
+      top: calc(114px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 55;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast-banner.gold {
+      background: #FFC61A !important;
+      color: #151724 !important;
+      box-shadow: 0 8px 26px rgba(255, 198, 26, 0.45);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 410px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 18px 18px 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .modal-sub { font-size: 12px; opacity: 0.72; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.65;
+      margin-bottom: 6px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      gap: 10px;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #5A6AF0;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+    .action-btn-gold { background: #FFC61A; color: #151724; }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    /* Found Words Modal Grids */
+    .letter-counts-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .letter-count-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid transparent;
+    }
+    .letter-count-chip.done {
+      opacity: 0.52;
+    }
+
+    .found-words-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      max-height: 44vh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .found-word-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .found-word-pill.pangram {
+      background: rgba(255, 198, 26, 0.16) !important;
+      border: 1px solid rgba(255, 198, 26, 0.45);
+      color: #FFC61A;
+    }
+    .found-word-pts {
+      font-size: 11px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Levels Grid (36 Hives) */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .hive-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 10px;
+      border-radius: 13px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      transition: transform 0.12s ease;
+    }
+    .hive-tile:active:not(:disabled) { transform: scale(0.96); }
+    .hive-tile:disabled { opacity: 0.4; cursor: not-allowed; }
+    .hive-tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .hive-tile-letters {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .hive-tile-center {
+      color: #FFC61A;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .hive-tile-rank {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.72;
+    }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas" class="fx-canvas"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <a id="btn-hub" href="../" class="hub-back-btn" title="Back to Games Hub">← Hub</a>
+
+        <button id="btn-levels" class="level-pill" title="Choose Hive (1–36)">
+          <span id="hud-level-label">Hive 1/36</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="hud-actions">
+          <a id="btn-rules" href="./rules.html" class="icon-btn top-icon-btn" aria-label="How to Play" title="Rules">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-width="2"/>
+              <path d="M9.6 9.4a2.5 2.5 0 0 1 4.85.85c0 1.65-2.45 2.15-2.45 3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="17.1" r="1.1" fill="currentColor"/>
+            </svg>
+          </a>
+
+          <button id="btn-palette" class="icon-btn top-icon-btn" aria-label="Color Themes" title="Color Themes">
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+              <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+              <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+              <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+              <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+            </svg>
+          </button>
+
+          <button id="btn-settings" class="icon-btn top-icon-btn" aria-label="Settings" title="Settings">
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+              <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+              <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Rank & Score Progress -->
+      <div class="rank-block">
+        <div class="rank-meta-row">
+          <span class="rank-label-wrap">
+            <span id="hud-rank-name">Beginner</span>
+            <span id="hud-rank-stars" class="rank-stars"></span>
+          </span>
+          <span id="hud-score-meta" class="rank-score-meta">0 / 99 pts · Next: Good Start (5)</span>
+        </div>
+        <div class="progress-track" id="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+          <span class="progress-tick" style="left:30%;" title="Solid ★ (30%)"></span>
+          <span class="progress-tick" style="left:55%;" title="Great ★★ (55%)"></span>
+          <span class="progress-tick" style="left:80%;" title="Genius ★★★ (80%)"></span>
+        </div>
+      </div>
+
+      <!-- Compact Found Words Pill Bar -->
+      <button id="btn-found-bar" class="found-bar" type="button" title="View all found words &amp; remaining counts">
+        <span id="found-count-pill" class="found-count-pill">0 / 30</span>
+        <span id="found-preview" class="found-preview found-preview-empty">Tap letters to build words…</span>
+        <span class="found-chevron">▾</span>
+      </button>
+    </header>
+
+    <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- Main Honeycomb Arena -->
+    <main class="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" title="Install Spelling Hive">
+        <svg width="12" height="12" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <div id="status-slot" class="status-slot">
+        <span class="subtle-cue">Include center letter · 4+ letters</span>
+      </div>
+
+      <div id="word-display" class="word-display" aria-live="polite">
+        <span class="word-placeholder">Type or tap letters</span>
+      </div>
+
+      <div class="hive-stage">
+        <svg id="hive-svg" class="hive-svg" viewBox="0 0 280 284" role="group" aria-label="7-letter honeycomb"></svg>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-delete" class="tool-btn" type="button" title="Delete last letter (Backspace)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M21 6H9.8a2 2 0 0 0-1.5.68L3 12l5.3 5.32a2 2 0 0 0 1.5.68H21a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16.5 9.5l-5 5m0-5l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Del</span>
+        </button>
+
+        <button id="btn-shuffle" class="tool-btn" type="button" aria-label="Shuffle outer letters" title="Shuffle outer letters (Space)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12a9 9 0 0 1 15.36-6.36L21 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 3v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 12a9 9 0 0 1-15.36 6.36L3 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 21v-5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" type="button" title="Reveal first 2 letters &amp; length of an unfound word">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.7 10.72c.56.45.95 1.1.95 1.82V16h5.5v-.46c0-.72.39-1.37.95-1.82A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Hint</span>
+        </button>
+
+        <button id="btn-enter" class="tool-btn tool-btn-primary" type="button" title="Submit word (Enter)">
+          <span>Enter</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Found Words Modal -->
+  <div id="modal-found" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Found Words">
+    <div class="modal-card" id="found-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="found-modal-title">Found Words</h2>
+          <p class="modal-sub" id="found-modal-sub">0 of 30 words · 0 Pangrams</p>
+        </div>
+        <button id="close-found" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div>
+          <div class="section-label">Remaining by Starting Letter</div>
+          <div id="letter-counts-grid" class="letter-counts-grid"></div>
+        </div>
+        <div>
+          <div class="section-label" id="found-list-label">Discovered (A–Z)</div>
+          <div id="found-words-grid" class="found-words-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Levels Modal (36 Hives) -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose Hive">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">36 Hives</h2>
+          <p class="modal-sub" id="levels-sub">Reach Solid (30% ★) to unlock the next hive</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="levels-stats"></div>
+        <div class="levels-grid" id="levels-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Spelling Hive</h2>
+          <p class="modal-sub" id="settings-sub">Hive 1 of 36 · Offline Word Builder</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-reset-hive" class="action-btn" type="button">Reset Hive</button>
+          <button id="btn-reset-all" class="action-btn" type="button">Reset All</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden" type="button">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="border:1px solid rgba(148,163,214,0.2); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="border:1px solid rgba(148,163,214,0.2); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:11.5px; opacity:0.62; text-align:center;">
+          Keys: A–Z type · Backspace delete · Enter submit · Space shuffle
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Queen Bee Modal -->
+  <div id="modal-victory" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Hive Complete">
+    <div class="modal-card" id="victory-card" style="text-align:center;">
+      <div id="victory-badge" style="font-size:38px; margin-bottom:4px;">👑</div>
+      <h2 id="victory-title" class="modal-title" style="font-size:21px;">Queen Bee!</h2>
+      <p id="victory-sub" class="modal-sub" style="font-size:13.5px; margin:6px 0 16px;"></p>
+      <div id="victory-stats" class="grid-3" style="margin-bottom:18px;"></div>
+      <div class="grid-2">
+        <button id="btn-victory-words" class="action-btn" type="button">Found Words</button>
+        <button id="btn-victory-next" class="action-btn action-btn-gold" type="button">Next Hive →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. PWA Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Spelling Hive installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes, Ranks & Embedded 36 Verified Puzzles
+      // ============================================================
+      const THEMES = {
+        dark: {
+          name: 'Midnight',
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          border: 'rgba(148, 163, 214, 0.16)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#8A96BD',
+          pillBg: '#2A3047',
+          pillText: '#B7C5F2',
+          hexOuter: '#272D45',
+          hexOuterStroke: 'rgba(148, 163, 214, 0.22)',
+          hexCenter: '#FFC61A',
+          hexCenterStroke: '#FFD85C',
+          hexCenterText: '#151724',
+        },
+        light: {
+          name: 'Daylight',
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          border: 'rgba(30, 41, 66, 0.12)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          hexOuter: '#E4E9F4',
+          hexOuterStroke: 'rgba(30, 41, 66, 0.14)',
+          hexCenter: '#F5B815',
+          hexCenterStroke: '#E0A308',
+          hexCenterText: '#1B2235',
+        },
+        nordic: {
+          name: 'Nordic',
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          border: 'rgba(140, 210, 215, 0.16)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#6A979E',
+          pillBg: '#1D333E',
+          pillText: '#8CD5D0',
+          hexOuter: '#1D3440',
+          hexOuterStroke: 'rgba(140, 210, 215, 0.22)',
+          hexCenter: '#FFC61A',
+          hexCenterStroke: '#FFD85C',
+          hexCenterText: '#101D24',
+        },
+        paper: {
+          name: 'Warm Paper',
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          border: 'rgba(65, 50, 35, 0.13)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          hexOuter: '#E7DCC8',
+          hexOuterStroke: 'rgba(65, 50, 35, 0.16)',
+          hexCenter: '#F2B416',
+          hexCenterStroke: '#D99E09',
+          hexCenterText: '#2B2219',
+        },
+        emerald: {
+          name: 'Emerald',
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          border: 'rgba(120, 224, 175, 0.16)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#64927D',
+          pillBg: '#1B3027',
+          pillText: '#8CE5B7',
+          hexOuter: '#1C3128',
+          hexOuterStroke: 'rgba(120, 224, 175, 0.22)',
+          hexCenter: '#FFC61A',
+          hexCenterStroke: '#FFD85C',
+          hexCenterText: '#0E1814',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          border: 'rgba(235, 175, 195, 0.16)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#927684',
+          pillBg: '#322633',
+          pillText: '#E8B2C8',
+          hexOuter: '#342735',
+          hexOuterStroke: 'rgba(235, 175, 195, 0.22)',
+          hexCenter: '#FFC61A',
+          hexCenterStroke: '#FFD85C',
+          hexCenterText: '#1B151B',
+        },
+      };
+
+      const RANKS = [
+        { name: 'Beginner',   minPct: 0,   stars: 0 },
+        { name: 'Good Start', minPct: 5,   stars: 0 },
+        { name: 'Moving Up',  minPct: 12,  stars: 0 },
+        { name: 'Good',       minPct: 20,  stars: 0 },
+        { name: 'Solid',      minPct: 30,  stars: 1 },
+        { name: 'Nice',       minPct: 42,  stars: 1 },
+        { name: 'Great',      minPct: 55,  stars: 2 },
+        { name: 'Amazing',    minPct: 68,  stars: 2 },
+        { name: 'Genius',     minPct: 80,  stars: 3 },
+        { name: 'Queen Bee',  minPct: 100, stars: 3 },
+      ];
+
+      const PUZZLES = [{"id":1,"center":"o","outer":["d","h","i","l","n","p"],"words":["dodo","doll","dollop","dolphin","hippo","hold","hood","hoodoo","hoop","idol","lion","loin","loll","lollipop","loon","loop","noon","onion","opinion","opioid","pillion","pinion","plod","plop","polio","poll","polo","pond","pool","poplin"],"pangrams":["dolphin"],"maxScore":99},{"id":2,"center":"u","outer":["c","n","o","r","t","y"],"words":["coconut","concur","contour","count","country","county","court","curry","curt","cutout","noun","nutty","occur","outcry","outrun","rout","runny","runt","tour","tout","trout","tryout","tunny","turn","turnout","tutor","tutu","uncut","unto","your"],"pangrams":["country"],"maxScore":131},{"id":3,"center":"c","outer":["a","b","l","n","o","y"],"words":["bacon","balcony","bloc","cabal","cabana","cabby","cacao","call","canal","cancan","cannon","cannonball","canny","canon","canyon","clan","clay","cloy","coal","cocoa","cocoon","cola","colon","colony","cool","coolly","coyly","lacy","local","locally","loco"],"pangrams":["balcony"],"maxScore":138},{"id":4,"center":"t","outer":["a","h","m","n","o","p"],"words":["atom","atop","hath","hoot","mahatma","mammoth","math","matt","moat","month","moot","moth","motto","naphtha","oath","onto","ottoman","pant","path","phantom","photo","photon","pontoon","potato","tamp","tampon","tattoo","than","that","tomato","toot","tooth"],"pangrams":["phantom"],"maxScore":116},{"id":5,"center":"r","outer":["a","b","i","n","o","w"],"words":["abbr","arbor","aria","arrow","barb","barbarian","barn","baron","barrio","barrow","boar","boor","born","boron","borrow","brain","bran","brawn","briar","brow","brown","inborn","iron","narrow","rabbi","rain","rainbow","ribbon","roan","roar","robin","warn","warrior","worn"],"pangrams":["rainbow"],"maxScore":131},{"id":6,"center":"e","outer":["a","c","h","l","m","y"],"words":["ache","acme","ahem","alchemy","alley","cache","came","camel","cell","chem","clayey","cycle","each","emcee","hale","heal","heel","helm","lace","lame","lamely","leach","leech","lemma","lemme","lychee","mace","male","mayhem","meal","mealy","mecca","meme","yeah","yell"],"pangrams":["alchemy"],"maxScore":112},{"id":7,"center":"h","outer":["d","e","n","r","t","u"],"words":["ether","heed","heeded","herd","herded","herder","here","hued","hundred","hundredth","hunt","hunted","hunter","hurt","nether","teeth","teethe","teethed","tenth","tether","tethered","thee","then","there","three","thru","thud","thudded","thunder","thundered","truth","truther","unheeded","unhurt","untruth"],"pangrams":["hundredth","thunder","thundered"],"maxScore":191},{"id":8,"center":"l","outer":["a","d","h","i","o","y"],"words":["allay","alloy","ally","aloha","dahlia","daily","dally","dial","dill","dilly","dillydally","doily","doll","dolly","hail","hall","halo","hill","hilly","hold","holiday","holly","holy","idly","idol","idyl","idyll","lady","laid","lily","load","loll","loyal","loyally","oddly","oily"],"pangrams":["holiday"],"maxScore":121},{"id":9,"center":"w","outer":["e","k","n","o","r","t"],"words":["ewer","knew","know","known","kowtow","network","newer","newt","newton","notwork","owner","renew","renown","retweet","rework","rewrote","rower","tower","town","twee","tweet","tweeter","twerk","week","weer","went","were","wetter","woke","woken","wont","wooer","wore","work","worker","workweek","worn","wren","wrote"],"pangrams":["network"],"maxScore":157},{"id":10,"center":"i","outer":["a","c","n","r","t","u"],"words":["acacia","antarctic","anti","antic","arctic","aria","atria","attain","attic","cacti","cairn","circa","circuit","citric","crania","critic","curtain","incur","intact","intuit","irritant","niacin","nutria","rain","ruin","runic","tacit","taciturn","tactic","tactician","taint","tannin","tiara","tint","titan","titanic","train","trait","tunic","unit","uric"],"pangrams":["curtain","taciturn"],"maxScore":223},{"id":11,"center":"a","outer":["h","m","n","o","r","y"],"words":["ahoy","ammo","annoy","anon","armor","armory","army","aroma","array","arroyo","harm","harmony","harry","hoary","honorary","hoorah","hooray","mama","mamma","mammary","mammon","manna","manor","many","maroon","marry","mayo","mayor","moan","momma","moray","myna","mynah","nanny","nary","rayon","roam","roan","roar","roman","yahoo","yarn"],"pangrams":["harmony"],"maxScore":170},{"id":12,"center":"n","outer":["b","c","e","i","m","o"],"words":["been","bionic","bobbin","bonbon","bone","bonnie","boon","cocoon","coin","combine","commence","common","cone","conic","economic","eminence","icon","imminence","income","innocence","mien","mince","mine","mini","minim","minion","mnemonic","mono","moon","neocon","neon","nice","niece","nimbi","nine","nominee","nonce","noncom","none","noon","omen","once","onion"],"pangrams":["combine"],"maxScore":184},{"id":13,"center":"m","outer":["a","b","c","e","h","r"],"words":["abeam","acme","ahem","amber","ameba","amebae","ameer","beam","became","berm","camber","came","camera","chamber","charm","charmer","chem","cram","cream","creamer","ember","embrace","emcee","hammer","harem","harm","macabre","mace","mama","mamma","maraca","march","marcher","mare","mecca","member","meme","mere","raceme","ream","reamer","rearm","remember"],"pangrams":["chamber"],"maxScore":190},{"id":14,"center":"o","outer":["e","i","l","n","t","u"],"words":["initio","intention","into","intone","intuition","leonine","lion","loin","loll","lone","loon","loonie","loot","lotion","lotto","lout","neon","noel","none","nonunion","noon","note","notion","noun","oleo","onion","online","onto","outlet","outline","tenon","toil","toilet","toilette","toll","tone","tonne","tool","toot","tote","tout","tuition","union","unto"],"pangrams":["outline"],"maxScore":159},{"id":15,"center":"n","outer":["c","e","h","i","k","t"],"words":["cent","chicken","chin","chitin","cinch","entente","entice","ethnic","hence","hint","inch","incite","intent","keen","kinetic","kink","kitchen","kitten","knee","knit","neck","necktie","nice","niche","nick","niece","nine","nineteen","nineteenth","ninetieth","ninth","nite","teen","tenet","tent","tenth","then","thence","thicken","thin","thine","think","tine","tint"],"pangrams":["kitchen","thicken"],"maxScore":189},{"id":16,"center":"h","outer":["a","c","i","o","r","t"],"words":["achoo","arch","archaic","arthritic","attach","cahoot","catarrh","catch","cathartic","chair","chaotic","char","chariot","chart","chat","chic","chichi","chit","chitchat","choir","coach","cohort","crotch","hair","hart","hatch","hath","hitch","hooch","hoorah","hoot","hootch","horror","itch","oath","rich","roach","that","thatch","thoracic","throat","tooth","torch","troth"],"pangrams":["chariot","thoracic"],"maxScore":214},{"id":17,"center":"i","outer":["a","b","c","e","n","t"],"words":["abaci","acacia","acetic","ancient","anti","antic","attain","attic","bait","bani","bite","bitten","cabbie","cabin","cabinet","cacti","canine","ciabatta","cite","entice","inane","incite","initiate","innate","intact","intent","niacin","nice","niece","nine","nineteen","nite","tacit","tactic","tactician","taint","tannin","tibia","tibiae","tine","tint","titan","titanic","titbit"],"pangrams":["cabinet"],"maxScore":222},{"id":18,"center":"u","outer":["c","e","n","r","t","y"],"words":["century","cruet","cure","curer","currency","current","curry","curt","curter","cute","cuter","cutter","ecru","enure","neuter","nunnery","nurture","nutty","recur","recurrence","recurrent","rerun","return","returnee","rune","runner","runny","runt","tenure","truce","true","truer","tune","tuner","tunny","tureen","turn","turner","turret","tutu","uncut","untrue","untruer","utter"],"pangrams":["century"],"maxScore":222},{"id":19,"center":"g","outer":["d","i","k","m","n","o"],"words":["dding","digging","diking","dimming","ding","dinging","dingo","dining","dinning","dodging","dogging","doggoning","doing","doming","donning","dooming","gigging","gingko","ginkgo","ginning","going","gong","gonging","gonk","good","goon","indigo","inking","inning","kidding","king","kingdom","kinking","miking","miming","minding","mining","modding","mooing","mooning","nodding","noggin","oinking","ongoing"],"pangrams":["kingdom"],"maxScore":260},{"id":20,"center":"t","outer":["a","f","i","n","o","u"],"words":["afoot","annotation","anoint","anti","attain","aunt","auto","faint","fiat","font","foot","fount","fountain","futon","infant","initiation","initio","into","intonation","intuit","intuition","iota","nation","nonfat","notation","notion","onto","outfit","taint","tannin","tattoo","taunt","taut","tiff","tint","titan","tofu","toot","tout","tuft","tuition","tuna","tutu","unfit","unit","unto"],"pangrams":["fountain"],"maxScore":195},{"id":21,"center":"c","outer":["e","i","p","r","t","u"],"words":["circuit","cite","citric","creep","creeper","creepier","crepe","crept","crier","critic","critter","cruet","cure","curer","curie","curt","curter","cute","cuter","cutter","cutup","ecru","epic","epicure","erect","eutectic","icier","peptic","picture","piece","pierce","precept","precipice","price","pricier","receipt","recipe","recite","recruit","recruiter","recur","rice","trice","truce","uppercut","uric"],"pangrams":["picture"],"maxScore":248},{"id":22,"center":"b","outer":["a","i","l","o","r","t"],"words":["abattoir","abbot","abbr","abort","alibi","arbitrator","arbor","bail","bait","ball","ballot","baobab","barb","barrio","bill","blab","blat","bloat","blob","blot","boar","boat","bobtail","boil","bola","boll","bolt","boor","boot","brat","briar","broil","labia","labial","labor","obit","orbit","orbital","rabbi","rabbit","robot","taboo","tarball","tibia","titbit","toolbar","tribal"],"pangrams":["orbital"],"maxScore":185},{"id":23,"center":"r","outer":["b","c","e","h","t","u"],"words":["beer","beret","berth","better","breech","brute","burr","butcher","butter","cheer","cherub","church","cruet","crutch","curb","cure","curer","curt","curter","cuter","cutter","ecru","erect","etcher","ether","herb","here","hurt","rebut","recur","retch","rubber","rube","teeter","tether","there","three","thru","tree","truce","true","truer","truth","truther","tuber","turret","utter"],"pangrams":["butcher"],"maxScore":207},{"id":24,"center":"b","outer":["a","e","k","l","n","t"],"words":["abate","abet","able","babble","babe","babel","bake","bale","baleen","balk","ball","ballet","banal","banana","bane","bank","bate","batten","battle","beak","bean","beat","beaten","been","beet","beetle","bell","belle","belt","bent","beta","betake","betaken","blab","blank","blanket","blat","blatant","bleak","bleat","blent","eatable","enable","kebab","label","table","tablet","tenable"],"pangrams":["blanket"],"maxScore":184},{"id":25,"center":"r","outer":["a","c","f","o","t","y"],"words":["actor","afar","affray","aorta","array","arroyo","arty","attar","attract","carat","carrot","carry","cart","cataract","craft","crafty","cray","factor","factory","fora","foray","fort","forty","frat","fray","orator","oratory","racy","raft","ratty","roar","rococo","roof","root","rotary","rotor","taro","tarot","tarry","tart","tartar","tort","tract","tractor","tray","trot","troy","tyro"],"pangrams":["factory"],"maxScore":187},{"id":26,"center":"y","outer":["a","e","h","p","r","t"],"words":["aery","apathy","array","artery","arty","atty","earthy","eatery","eery","eyeteeth","happy","harpy","harry","hearty","hype","hyper","papaya","papery","parry","party","patty","payee","payer","peppery","peppy","petty","pray","prayer","prepay","preppy","pretty","prey","pyre","ratty","repay","retry","retype","tarry","tatty","teary","terry","therapy","they","tray","treaty","type","yeah","year"],"pangrams":["therapy"],"maxScore":215},{"id":27,"center":"a","outer":["c","e","h","i","m","n"],"words":["acacia","ache","acme","acne","ahem","amen","anaemia","anaemic","anemia","anemic","anime","cache","came","cancan","cane","canine","chain","chance","china","cinema","each","enema","enhance","henchman","henna","imam","immanence","inane","mace","machine","maim","main","mama","mamma","mane","mania","maniac","manic","manna","mean","mecca","mechanic","menace","mica","minicam","minima","name","niacin"],"pangrams":["machine","mechanic"],"maxScore":217},{"id":28,"center":"c","outer":["a","h","i","r","t","y"],"words":["acacia","acct","achy","arch","archaic","arctic","arthritic","attach","attic","attract","cacti","carat","carry","cart","cataract","catarrh","catch","catchy","cathartic","catty","chair","char","charity","chart","chary","chat","chatty","chic","chichi","chit","chitchat","circa","citric","city","cray","critic","hatch","hitch","itch","itchy","racy","rich","tacit","tact","tactic","thatch","tract","yacht"],"pangrams":["charity"],"maxScore":223},{"id":29,"center":"f","outer":["e","n","o","r","t","u"],"words":["effete","effort","feet","fern","ferret","fetter","font","foot","footnote","fore","forefeet","forefoot","forefront","forenoon","forerunner","fort","forte","fortune","fount","four","fourteen","free","freer","fret","front","funner","furor","futon","future","offer","often","oftener","reef","reefer","refer","referee","referent","refute","roof","roofer","ruff","runoff","toffee","tofu","tuft","turf","turnoff","unfetter"],"pangrams":["fortune","fourteen"],"maxScore":243},{"id":30,"center":"h","outer":["a","e","n","p","r","t"],"words":["anther","earth","earthen","ether","happen","hare","harp","hart","hate","hater","hath","hatter","heap","hear","hearer","heart","hearten","hearth","heat","heater","heath","heathen","heather","henna","hepper","here","naphtha","neath","nether","panther","path","peahen","preheat","rather","reheat","rhea","teeth","teethe","tenth","tether","than","that","theater","theatre","thee","then","there","theta","threat","threaten","three"],"pangrams":["panther"],"maxScore":237},{"id":31,"center":"g","outer":["a","c","e","i","l","r"],"words":["acreage","agar","agile","agree","alga","algae","allege","allergic","cage","cagier","carriage","cigar","crag","craggier","eager","eagerer","eagle","elegiac","gage","gaggle","gala","gale","gall","garage","gargle","garlic","gear","giggle","giggler","gigglier","gill","girl","glacial","glacier","glare","glee","grace","grail","grill","grille","illegal","lager","large","larger","legal","leggier","liege","raga","rage","regal","regale","regalia","reggae"],"pangrams":["allergic","glacier"],"maxScore":264},{"id":32,"center":"p","outer":["a","c","i","o","r","t"],"words":["airport","apart","apricot","atop","capacitor","captor","carp","carpi","carport","coop","copra","corp","corpora","crop","octopi","optic","pact","pair","papa","parrot","part","patio","patriot","patriotic","pica","pipit","pita","poor","poppa","port","portico","portrait","potato","prior","proctor","prop","protract","protractor","rapport","rapt","rattrap","tapioca","tapir","taproot","tarp","tipi","tiptop","topcoat","topic","torpor","trap","trip","troop","tropic"],"pangrams":["apricot","capacitor","patriotic"],"maxScore":265},{"id":33,"center":"u","outer":["a","c","e","p","r","t"],"words":["accrue","accurate","actuate","acute","acuter","aperture","aura","aurae","capture","creature","cruet","curate","cure","curer","curt","curter","cute","cuter","cutter","cutup","ecru","erupt","pauper","perpetuate","pupa","pupae","puppet","puppeteer","pure","puree","purer","purr","putt","putter","rapture","recapture","recuperate","recur","repute","rupee","rupture","taupe","taut","tauter","teacup","truce","true","truer","turret","tutu","upper","uppercut","urea","utter"],"pangrams":["capture","recapture","recuperate"],"maxScore":289},{"id":34,"center":"p","outer":["c","e","h","i","r","t"],"words":["cheep","chip","chipper","chirp","cipher","creep","creeper","creepier","crepe","crept","epic","epithet","hepper","hipper","hippie","peep","peeper","peer","pepper","peppier","peptic","perch","pert","perter","peter","petite","pettier","piece","pier","pierce","pipe","piper","pipit","pitch","pitcher","pith","pithier","precept","precipice","prep","preppie","preppier","preterit","preterite","prettier","price","pricier","prithee","receipt","recipe","ripe","riper","ripper","teepee","tepee","tipi","tipper","trip","tripe"],"pangrams":["pitcher"],"maxScore":312},{"id":35,"center":"f","outer":["e","i","l","o","p","r"],"words":["feel","feeler","fell","feller","fief","fierier","fife","file","fill","filler","fillip","fire","fireproof","flee","flier","flip","flipper","floe","floor","flop","floppier","foil","folio","fool","foolproof","fore","free","freer","frier","frill","frillier","iffier","lief","liefer","life","lifer","offer","piffle","pilfer","pilferer","prefer","prof","proffer","profile","proof","reef","reefer","refer","referee","refile","refill","relief","reproof","rife","rifer","riff","riffle","rifle","ripoff","roof","roofer"],"pangrams":["floppier","profile"],"maxScore":276},{"id":36,"center":"i","outer":["a","c","e","l","n","p"],"words":["acacia","alien","aline","alliance","alpine","apiece","appliance","calcine","canine","celli","cilia","clii","clinic","clinical","clinician","clip","epic","icecap","icicle","inane","incline","inline","ipecac","lain","lice","licence","lien","lilac","line","lineal","linen","nail","niacin","nice","niece","nine","ninepin","nipple","pail","pain","panic","papilla","papillae","pelican","pencil","penicillin","penile","pica","piccalilli","picnic","piece","pile","pill","pine","pineapple","pinnacle","pipe","pipeline","pippin","plaice","plain"],"pangrams":["appliance","pelican","pinnacle"],"maxScore":324}];
+
+      function getPuzzle(level) {
+        const idx = Math.max(0, Math.min(PUZZLES.length - 1, level - 1));
+        return PUZZLES[idx];
+      }
+
+      function wordPoints(word, puzzle) {
+        const isPangram = puzzle.pangrams.includes(word);
+        if (word.length === 4) return 1;
+        return word.length + (isPangram ? 7 : 0);
+      }
+
+      function getRankForScore(score, maxScore) {
+        const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
+        let currentIdx = 0;
+        for (let i = 0; i < RANKS.length; i++) {
+          if (pct + 1e-9 >= RANKS[i].minPct) currentIdx = i;
+        }
+        const current = RANKS[currentIdx];
+        const next = RANKS[currentIdx + 1] || null;
+        const nextPts = next ? (next.minPct === 100 ? maxScore : Math.ceil((next.minPct / 100) * maxScore)) : maxScore;
+        return {
+          idx: currentIdx,
+          current,
+          next,
+          nextPts,
+          pct: Math.min(100, pct),
+          stars: current.stars,
+        };
+      }
+
+      // ============================================================
+      // 2. Web Audio Synthesizer & Golden Confetti FX
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!state.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          tap: (isCenter) => tone(isCenter ? 587.33 : 440, 0.075, 'triangle', 0.075, 0, isCenter ? 659.25 : 466.16),
+          del: () => tone(240, 0.06, 'sine', 0.055, 0, 185),
+          shuffle: () => [330, 392, 493.88].forEach((f, i) => tone(f, 0.07, 'sine', 0.045, i * 0.03)),
+          word: () => { tone(523.25, 0.11, 'triangle', 0.08, 0); tone(659.25, 0.15, 'triangle', 0.08, 0.055); },
+          pangram: () => [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.095, i * 0.065)),
+          rankUp: () => [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.24, 'triangle', 0.085, i * 0.07)),
+          error: () => tone(175, 0.15, 'sawtooth', 0.05, 0, 128),
+        };
+      })();
+
+      // Lightweight confetti canvas for Pangrams & Milestones
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let confettiParticles = [];
+      let fxAnimId = null;
+
+      function resizeFx() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.floor(window.innerWidth * dpr);
+        fxCanvas.height = Math.floor(window.innerHeight * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeFx);
+      resizeFx();
+
+      function burstConfetti(count = 42, goldOnly = false) {
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight * 0.34;
+        const palette = goldOnly
+          ? ['#FFC61A', '#FFE27A', '#FFA800', '#FFF4C2']
+          : ['#FFC61A', '#5A6AF0', '#34C77B', '#FF6B6B', '#FFE27A'];
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.6 + Math.random() * 5.8;
+          confettiParticles.push({
+            x: cx + (Math.random() - 0.5) * 40,
+            y: cy + (Math.random() - 0.5) * 20,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 3.4,
+            w: 5 + Math.random() * 5,
+            h: 3 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            color: palette[i % palette.length],
+            life: 1,
+          });
+        }
+        if (!fxAnimId) tickFx();
+      }
+
+      function tickFx() {
+        fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        confettiParticles = confettiParticles.filter((p) => p.life > 0.02);
+        confettiParticles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16;
+          p.vx *= 0.985;
+          p.rot += p.vrot;
+          p.life -= 0.017;
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, p.life);
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rot);
+          fxCtx.fillStyle = p.color;
+          fxCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          fxCtx.restore();
+        });
+        if (confettiParticles.length > 0) {
+          fxAnimId = requestAnimationFrame(tickFx);
+        } else {
+          fxAnimId = null;
+          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      // ============================================================
+      // 3. Persistence (`spelling_hive_pwa_state_v1`)
+      // ============================================================
+      const STORAGE_KEY = 'spelling_hive_pwa_state_v1';
+
+      function defaultState() {
+        return {
+          theme: 'dark',
+          sound: true,
+          currentLevel: 1,
+          unlockedLevel: 1,
+          starsByLevel: {},
+          foundByLevel: {},
+          solvedCount: 0,
+          totalWordsFound: 0,
+          totalPangrams: 0,
+          active: {
+            level: 1,
+            found: [],
+            score: 0,
+            finished: false,
+          },
+        };
+      }
+
+      let state = defaultState();
+
+      function recomputeTotals() {
+        let solved = 0;
+        let wordsTotal = 0;
+        let pangramsTotal = 0;
+        for (let lv = 1; lv <= PUZZLES.length; lv++) {
+          const p = getPuzzle(lv);
+          if ((state.starsByLevel[lv] || 0) >= 1) solved++;
+          const list = Array.isArray(state.foundByLevel[lv]) ? state.foundByLevel[lv] : [];
+          wordsTotal += list.length;
+          for (const w of list) {
+            if (p.pangrams.includes(w)) pangramsTotal++;
+          }
+        }
+        state.solvedCount = solved;
+        state.totalWordsFound = wordsTotal;
+        state.totalPangrams = pangramsTotal;
+      }
+
+      function computeScoreForList(list, puzzle) {
+        let s = 0;
+        for (const w of list) s += wordPoints(w, puzzle);
+        return s;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return;
+          if (THEMES[p.theme]) state.theme = p.theme;
+          if (typeof p.sound === 'boolean') state.sound = p.sound;
+          if (Number.isInteger(p.currentLevel) && p.currentLevel >= 1 && p.currentLevel <= PUZZLES.length) {
+            state.currentLevel = p.currentLevel;
+          }
+          if (Number.isInteger(p.unlockedLevel) && p.unlockedLevel >= 1 && p.unlockedLevel <= PUZZLES.length) {
+            state.unlockedLevel = p.unlockedLevel;
+          }
+          if (p.starsByLevel && typeof p.starsByLevel === 'object') {
+            for (const [k, v] of Object.entries(p.starsByLevel)) {
+              const lv = Number(k);
+              if (Number.isInteger(lv) && lv >= 1 && lv <= PUZZLES.length && Number.isInteger(v) && v >= 1 && v <= 3) {
+                state.starsByLevel[lv] = v;
+              }
+            }
+          }
+          if (p.foundByLevel && typeof p.foundByLevel === 'object') {
+            for (const [k, v] of Object.entries(p.foundByLevel)) {
+              const lv = Number(k);
+              if (Number.isInteger(lv) && lv >= 1 && lv <= PUZZLES.length && Array.isArray(v)) {
+                const puz = getPuzzle(lv);
+                const validSet = new Set(puz.words);
+                const dedup = [];
+                for (const w of v) {
+                  if (typeof w === 'string' && validSet.has(w) && !dedup.includes(w)) dedup.push(w);
+                }
+                state.foundByLevel[lv] = dedup;
+              }
+            }
+          }
+          if (p.active && typeof p.active === 'object') {
+            const lv = Number.isInteger(p.active.level) && p.active.level >= 1 && p.active.level <= PUZZLES.length
+              ? p.active.level
+              : state.currentLevel;
+            const puz = getPuzzle(lv);
+            const validSet = new Set(puz.words);
+            const activeFound = Array.isArray(p.active.found)
+              ? [...new Set(p.active.found.filter((w) => typeof w === 'string' && validSet.has(w)))]
+              : (state.foundByLevel[lv] || []);
+            state.foundByLevel[lv] = activeFound;
+            const sc = computeScoreForList(activeFound, puz);
+            state.currentLevel = lv;
+            state.active = {
+              level: lv,
+              found: activeFound,
+              score: sc,
+              finished: sc >= puz.maxScore || Boolean(p.active.finished),
+            };
+          } else {
+            const puz = getPuzzle(state.currentLevel);
+            const fList = state.foundByLevel[state.currentLevel] || [];
+            const sc = computeScoreForList(fList, puz);
+            state.active = {
+              level: state.currentLevel,
+              found: fList,
+              score: sc,
+              finished: sc >= puz.maxScore,
+            };
+          }
+          recomputeTotals();
+        } catch {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      window.addEventListener('pagehide', saveState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState();
+      });
+
+      // ============================================================
+      // 4. DOM References & Runtime Variables
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const hiveSvg = document.getElementById('hive-svg');
+      const wordDisplay = document.getElementById('word-display');
+      const statusSlot = document.getElementById('status-slot');
+      const toastEl = document.getElementById('toast');
+
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const hudRankName = document.getElementById('hud-rank-name');
+      const hudRankStars = document.getElementById('hud-rank-stars');
+      const hudScoreMeta = document.getElementById('hud-score-meta');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+
+      const btnFoundBar = document.getElementById('btn-found-bar');
+      const foundCountPill = document.getElementById('found-count-pill');
+      const foundPreview = document.getElementById('found-preview');
+
+      const btnDelete = document.getElementById('btn-delete');
+      const btnShuffle = document.getElementById('btn-shuffle');
+      const btnHint = document.getElementById('btn-hint');
+      const btnEnter = document.getElementById('btn-enter');
+
+      const modalFound = document.getElementById('modal-found');
+      const modalLevels = document.getElementById('modal-levels');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalVictory = document.getElementById('modal-victory');
+      const toggleSound = document.getElementById('toggle-sound');
+
+      let outerOrder = [];
+      let typed = '';
+      let activeHintWord = null;
+      let toastTimer = null;
+      let resetAllArmed = false;
+
+      function getTheme() {
+        return THEMES[state.theme] || THEMES.dark;
+      }
+
+      function currentPuzzle() {
+        return getPuzzle(state.currentLevel);
+      }
+
+      function showToast(msg, isGold = false, duration = 1550) {
+        toastEl.textContent = msg;
+        toastEl.classList.toggle('gold', Boolean(isGold));
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, duration);
+      }
+
+      // ============================================================
+      // 5. Crisp 7-Hexagon Honeycomb SVG Builder
+      // ============================================================
+      function roundedHexPath(radius, cornerRadius) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const rad = (i * 60 * Math.PI) / 180;
+          pts.push({ x: radius * Math.cos(rad), y: radius * Math.sin(rad) });
+        }
+        let d = '';
+        for (let i = 0; i < 6; i++) {
+          const prev = pts[(i + 5) % 6];
+          const curr = pts[i];
+          const next = pts[(i + 1) % 6];
+          const v1x = prev.x - curr.x;
+          const v1y = prev.y - curr.y;
+          const len1 = Math.hypot(v1x, v1y);
+          const v2x = next.x - curr.x;
+          const v2y = next.y - curr.y;
+          const len2 = Math.hypot(v2x, v2y);
+          const p1x = curr.x + (v1x / len1) * cornerRadius;
+          const p1y = curr.y + (v1y / len1) * cornerRadius;
+          const p2x = curr.x + (v2x / len2) * cornerRadius;
+          const p2y = curr.y + (v2y / len2) * cornerRadius;
+          d += (i === 0 ? `M ${p1x.toFixed(2)} ${p1y.toFixed(2)} ` : `L ${p1x.toFixed(2)} ${p1y.toFixed(2)} `);
+          d += `Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${p2x.toFixed(2)} ${p2y.toFixed(2)} `;
+        }
+        return d + 'Z';
+      }
+
+      const HEX_PATH = roundedHexPath(45.5, 7.5);
+      const HEX_CX = 140;
+      const HEX_CY = 142;
+      const HEX_DIST = 87.5;
+      const OUTER_ANGLES = [-90, -30, 30, 90, 150, 210];
+
+      function buildHoneycombSVG() {
+        const t = getTheme();
+        const puz = currentPuzzle();
+        if (outerOrder.length !== 6) outerOrder = [...puz.outer];
+
+        const cells = [
+          { letter: puz.center, x: HEX_CX, y: HEX_CY, isCenter: true, slot: -1 },
+          ...OUTER_ANGLES.map((deg, idx) => {
+            const rad = (deg * Math.PI) / 180;
+            return {
+              letter: outerOrder[idx],
+              x: HEX_CX + HEX_DIST * Math.cos(rad),
+              y: HEX_CY + HEX_DIST * Math.sin(rad),
+              isCenter: false,
+              slot: idx,
+            };
+          }),
+        ];
+
+        hiveSvg.innerHTML = cells.map((cell) => {
+          const fill = cell.isCenter ? t.hexCenter : t.hexOuter;
+          const stroke = cell.isCenter ? t.hexCenterStroke : t.hexOuterStroke;
+          const txtColor = cell.isCenter ? t.hexCenterText : t.text;
+          const label = cell.letter.toUpperCase();
+          return `<g class="hex-cell" data-letter="${cell.letter}" data-center="${cell.isCenter ? '1' : '0'}" data-slot="${cell.slot}" transform="translate(${cell.x.toFixed(2)},${cell.y.toFixed(2)})" role="button" aria-label="${label}${cell.isCenter ? ' (center letter)' : ''}">`
+            + `<g class="hex-inner">`
+            + `<path d="${HEX_PATH}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`
+            + `<text class="hex-letter" x="0" y="1" fill="${txtColor}">${label}</text>`
+            + `</g></g>`;
+        }).join('');
+
+        hiveSvg.querySelectorAll('.hex-cell').forEach((g) => {
+          const ch = g.dataset.letter;
+          const isCenter = g.dataset.center === '1';
+          g.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            g.classList.add('pressed');
+            setTimeout(() => g.classList.remove('pressed'), 130);
+            appendLetter(ch, isCenter);
+          });
+        });
+      }
+
+      // ============================================================
+      // 6. Gameplay Actions
+      // ============================================================
+      function loadLevel(lv, resetProgress = false) {
+        state.currentLevel = Math.max(1, Math.min(PUZZLES.length, lv));
+        const puz = currentPuzzle();
+        if (resetProgress) {
+          state.foundByLevel[state.currentLevel] = [];
+          delete state.starsByLevel[state.currentLevel];
+        }
+        const foundList = Array.isArray(state.foundByLevel[state.currentLevel])
+          ? [...state.foundByLevel[state.currentLevel]]
+          : [];
+        const score = computeScoreForList(foundList, puz);
+        state.active = {
+          level: state.currentLevel,
+          found: foundList,
+          score,
+          finished: score >= puz.maxScore,
+        };
+        outerOrder = [...puz.outer];
+        typed = '';
+        activeHintWord = null;
+        recomputeTotals();
+        saveState();
+        buildHoneycombSVG();
+        renderAll();
+      }
+
+      function appendLetter(ch, isCenter = null) {
+        const lower = ch.toLowerCase();
+        if (!/^[a-z]$/.test(lower)) return;
+        if (typed.length >= 16) return;
+        const puz = currentPuzzle();
+        const cFlag = isCenter !== null ? isCenter : lower === puz.center;
+        typed += lower;
+        AudioFX.tap(cFlag);
+        renderWordDisplay();
+      }
+
+      function deleteLetter() {
+        if (!typed.length) return;
+        typed = typed.slice(0, -1);
+        AudioFX.del();
+        renderWordDisplay();
+      }
+
+      function clearTyped() {
+        if (!typed.length) return;
+        typed = '';
+        AudioFX.del();
+        renderWordDisplay();
+      }
+
+      function shuffleOuter() {
+        AudioFX.shuffle();
+        const letterEls = hiveSvg.querySelectorAll('.hex-cell[data-center="0"] .hex-letter');
+        letterEls.forEach((el) => el.classList.add('shuffling'));
+        setTimeout(() => {
+          // Fisher-Yates shuffle ensuring order actually changes
+          const prev = outerOrder.join('');
+          for (let tries = 0; tries < 5; tries++) {
+            for (let i = outerOrder.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [outerOrder[i], outerOrder[j]] = [outerOrder[j], outerOrder[i]];
+            }
+            if (outerOrder.join('') !== prev) break;
+          }
+          buildHoneycombSVG();
+        }, 125);
+      }
+
+      function triggerHint() {
+        const puz = currentPuzzle();
+        const foundSet = new Set(state.active.found);
+        const unfound = puz.words.filter((w) => !foundSet.has(w));
+        if (unfound.length === 0) {
+          showToast('All words found — Queen Bee! 👑', true);
+          return;
+        }
+        const foundAnyPangram = puz.pangrams.some((pg) => foundSet.has(pg));
+        const unfoundPangrams = puz.pangrams.filter((pg) => !foundSet.has(pg));
+        let pool = !foundAnyPangram && unfoundPangrams.length > 0 ? unfoundPangrams : unfound;
+        if (pool.length > 1 && activeHintWord) {
+          pool = pool.filter((w) => w !== activeHintWord);
+        }
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        activeHintWord = pick;
+        const isPg = puz.pangrams.includes(pick);
+        const clue = pick.slice(0, 2).toUpperCase() + '·'.repeat(pick.length - 2);
+        AudioFX.tap(true);
+        showToast(`Hint: ${clue} (${pick.length}${isPg ? ' · Pangram!' : ''})`, isPg, 2100);
+        renderStatusSlot();
+      }
+
+      function shakeWord(reason) {
+        AudioFX.error();
+        showToast(reason, false, 1450);
+        wordDisplay.classList.remove('wrong-shake');
+        void wordDisplay.offsetWidth;
+        wordDisplay.classList.add('wrong-shake');
+        setTimeout(() => {
+          wordDisplay.classList.remove('wrong-shake');
+          typed = '';
+          renderWordDisplay();
+        }, 380);
+      }
+
+      function submitWord() {
+        const w = typed.trim().toLowerCase();
+        if (!w) return;
+        const puz = currentPuzzle();
+        const allowed = new Set([puz.center, ...puz.outer]);
+
+        if (w.length < 4) {
+          shakeWord('Too short (min 4 letters)');
+          return;
+        }
+        for (const ch of w) {
+          if (!allowed.has(ch)) {
+            shakeWord(`Letter "${ch.toUpperCase()}" isn't in this hive`);
+            return;
+          }
+        }
+        if (!w.includes(puz.center)) {
+          shakeWord(`Missing center letter "${puz.center.toUpperCase()}"`);
+          return;
+        }
+        if (state.active.found.includes(w)) {
+          shakeWord('Already found');
+          return;
+        }
+        if (!puz.words.includes(w)) {
+          shakeWord('Not in word list');
+          return;
+        }
+
+        // Valid new word!
+        const prevScore = state.active.score;
+        const prevRank = getRankForScore(prevScore, puz.maxScore);
+        const prevStars = state.starsByLevel[state.currentLevel] || 0;
+
+        const pts = wordPoints(w, puz);
+        const isPangram = puz.pangrams.includes(w);
+
+        state.active.found.push(w);
+        state.active.score = prevScore + pts;
+        state.active.finished = state.active.score >= puz.maxScore;
+        state.foundByLevel[state.currentLevel] = [...state.active.found];
+
+        const newRank = getRankForScore(state.active.score, puz.maxScore);
+        const unlockedNextNow = newRank.stars >= 1 && prevStars < 1 && state.currentLevel < PUZZLES.length && state.unlockedLevel === state.currentLevel;
+
+        if (newRank.stars > prevStars) {
+          state.starsByLevel[state.currentLevel] = newRank.stars;
+        }
+        if (newRank.stars >= 1 && state.currentLevel >= state.unlockedLevel && state.currentLevel < PUZZLES.length) {
+          state.unlockedLevel = state.currentLevel + 1;
+        }
+
+        if (activeHintWord === w) activeHintWord = null;
+        recomputeTotals();
+        saveState();
+
+        // Celebrate!
+        wordDisplay.classList.remove('word-pop');
+        void wordDisplay.offsetWidth;
+        wordDisplay.classList.add('word-pop');
+
+        const reachedQueenBee = state.active.score >= puz.maxScore;
+        const reachedStarMilestone = newRank.stars > prevStars;
+
+        if (reachedQueenBee) {
+          AudioFX.pangram();
+          burstConfetti(72, false);
+          showToast(`👑 QUEEN BEE! +${pts}`, true, 2400);
+          setTimeout(() => openVictoryModal(), 650);
+        } else if (isPangram) {
+          AudioFX.pangram();
+          burstConfetti(52, true);
+          showToast(`✦ PANGRAM! +${pts}`, true, 2200);
+        } else if (unlockedNextNow) {
+          AudioFX.rankUp();
+          burstConfetti(36, false);
+          showToast(`★ Solid! Next Hive Unlocked! (+${pts})`, true, 2200);
+        } else if (reachedStarMilestone) {
+          AudioFX.rankUp();
+          burstConfetti(38, false);
+          const starStr = '★'.repeat(newRank.stars);
+          showToast(`${starStr} ${newRank.current.name}! (+${pts})`, true, 2100);
+        } else if (newRank.idx > prevRank.idx) {
+          AudioFX.rankUp();
+          showToast(`${newRank.current.name}! +${pts}`, false, 1750);
+        } else {
+          AudioFX.word();
+          const praise = pts >= 7 ? 'Awesome!' : pts >= 5 ? 'Great!' : 'Nice!';
+          showToast(`${praise} +${pts}`, false, 1250);
+        }
+
+        setTimeout(() => {
+          typed = '';
+          renderAll();
+        }, 170);
+      }
+
+      // ============================================================
+      // 7. Renderers
+      // ============================================================
+      function renderWordDisplay() {
+        const puz = currentPuzzle();
+        const allowed = new Set([puz.center, ...puz.outer]);
+        wordDisplay.classList.remove('long', 'xlong');
+        if (typed.length > 12) wordDisplay.classList.add('xlong');
+        else if (typed.length > 9) wordDisplay.classList.add('long');
+
+        if (!typed) {
+          wordDisplay.innerHTML = `<span class="word-placeholder">Type or tap letters</span>`;
+          return;
+        }
+        const charsHtml = typed.split('').map((ch) => {
+          if (ch === puz.center) return `<span class="word-ch-center">${ch.toUpperCase()}</span>`;
+          if (!allowed.has(ch)) return `<span class="word-ch-invalid">${ch.toUpperCase()}</span>`;
+          return `<span>${ch.toUpperCase()}</span>`;
+        }).join('');
+        wordDisplay.innerHTML = charsHtml + `<span class="word-caret" aria-hidden="true"></span>`;
+      }
+
+      function renderStatusSlot() {
+        const puz = currentPuzzle();
+        if (activeHintWord) {
+          const isPg = puz.pangrams.includes(activeHintWord);
+          const mask = activeHintWord.slice(0, 2).toUpperCase() + '·'.repeat(activeHintWord.length - 2);
+          statusSlot.innerHTML = `<span class="hint-chip">💡 ${mask} · ${activeHintWord.length} letters${isPg ? ' · Pangram!' : ''}</span>`;
+          return;
+        }
+        const rankInfo = getRankForScore(state.active.score, puz.maxScore);
+        if (rankInfo.stars >= 1 && state.currentLevel < PUZZLES.length) {
+          statusSlot.innerHTML = `<button id="btn-quick-next" class="next-hive-chip" type="button">★ Hive ${state.currentLevel + 1} Unlocked · Next →</button>`;
+          document.getElementById('btn-quick-next').addEventListener('click', () => loadLevel(state.currentLevel + 1));
+          return;
+        }
+        statusSlot.innerHTML = `<span class="subtle-cue">Include center "${puz.center.toUpperCase()}" · 4+ letters</span>`;
+      }
+
+      function renderHUD() {
+        const puz = currentPuzzle();
+        const t = getTheme();
+        const score = state.active.score;
+        const rankInfo = getRankForScore(score, puz.maxScore);
+
+        hudLevelLabel.textContent = `Hive ${state.currentLevel}/${PUZZLES.length}`;
+        hudRankName.textContent = rankInfo.current.name;
+        hudRankStars.textContent = rankInfo.current.name === 'Queen Bee'
+          ? '👑'
+          : (rankInfo.stars > 0 ? '★'.repeat(rankInfo.stars) : '');
+
+        hudScoreMeta.textContent = rankInfo.next
+          ? `${score} / ${puz.maxScore} pts · ${rankInfo.next.name} at ${rankInfo.nextPts}`
+          : `${score} / ${puz.maxScore} pts · Complete!`;
+
+        progressFill.style.width = rankInfo.pct.toFixed(1) + '%';
+
+        // Found words compact bar
+        const found = state.active.found;
+        const foundPgCount = found.filter((w) => puz.pangrams.includes(w)).length;
+        foundCountPill.textContent = `${found.length}/${puz.words.length}${foundPgCount > 0 ? ' ✦' : ''}`;
+        foundCountPill.style.backgroundColor = t.pillBg;
+        foundCountPill.style.color = foundPgCount > 0 ? '#FFC61A' : t.pillText;
+
+        if (found.length === 0) {
+          foundPreview.className = 'found-preview found-preview-empty';
+          foundPreview.textContent = 'Found words appear here…';
+        } else {
+          foundPreview.className = 'found-preview';
+          const recent = [...found].reverse().slice(0, 7);
+          foundPreview.innerHTML = recent.map((w) => {
+            const up = w.toUpperCase();
+            return puz.pangrams.includes(w)
+              ? `<span class="found-word-pg">✦${up}</span>`
+              : up;
+          }).join(' · ');
+        }
+
+        toggleSound.checked = state.sound;
+        document.getElementById('settings-sub').textContent = `Hive ${state.currentLevel} of ${PUZZLES.length} · ${state.solvedCount} cleared`;
+      }
+
+      function renderAll() {
+        renderHUD();
+        renderStatusSlot();
+        renderWordDisplay();
+      }
+
+      function applyTheme() {
+        const t = getTheme();
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        document.body.style.color = t.text;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', t.bg);
+
+        const btnHub = document.getElementById('btn-hub');
+        btnHub.style.backgroundColor = t.surfaceAlt;
+        btnHub.style.color = t.text;
+
+        const btnLevels = document.getElementById('btn-levels');
+        btnLevels.style.backgroundColor = t.pillBg;
+        btnLevels.style.color = t.pillText;
+
+        ['btn-rules', 'btn-palette', 'btn-settings'].forEach((id) => {
+          document.getElementById(id).style.color = t.icon;
+        });
+
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+
+        btnFoundBar.style.backgroundColor = t.surface;
+        btnFoundBar.style.borderColor = t.border;
+
+        toastEl.style.backgroundColor = t.text;
+        toastEl.style.color = t.bg;
+
+        document.querySelectorAll('.tool-btn:not(.tool-btn-primary)').forEach((el) => {
+          el.style.backgroundColor = t.surface;
+          el.style.borderColor = t.border;
+          el.style.color = t.text;
+        });
+
+        ['found-card', 'levels-card', 'palette-card', 'settings-card', 'victory-card'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.style.backgroundColor = t.surface;
+          el.style.color = t.text;
+          el.style.border = '1px solid ' + t.border;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((el) => {
+          el.style.backgroundColor = t.surfaceAlt;
+        });
+
+        document.querySelectorAll('.action-btn:not(.action-btn-primary):not(.action-btn-gold)').forEach((el) => {
+          el.style.backgroundColor = t.surfaceAlt;
+          el.style.color = t.text;
+        });
+
+        buildHoneycombSVG();
+        renderThemeGrid();
+        renderAll();
+      }
+
+      function renderThemeGrid() {
+        const grid = document.getElementById('theme-grid');
+        grid.innerHTML = '';
+        const curT = getTheme();
+        Object.entries(THEMES).forEach(([key, t]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          const active = key === state.theme;
+          btn.style.backgroundColor = active ? curT.pillBg : curT.surfaceAlt;
+          btn.style.color = curT.text;
+          btn.style.border = active ? '2px solid #FFC61A' : '1px solid ' + curT.border;
+          btn.innerHTML = `<span class="theme-swatch" style="background:${t.bg}; color:${t.hexCenter}; border:1px solid ${t.border};">⬡</span><span>${t.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.theme = key;
+            saveState();
+            applyTheme();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      // ============================================================
+      // 8. Modals (Found Words, 36 Hives, Palette, Settings, Victory)
+      // ============================================================
+      function closeAllModals() {
+        [modalFound, modalLevels, modalPalette, modalSettings, modalVictory].forEach((m) => m.classList.remove('open'));
+        resetAllArmed = false;
+        const btnResetAll = document.getElementById('btn-reset-all');
+        if (btnResetAll) btnResetAll.textContent = 'Reset All';
+      }
+
+      function openFoundModal() {
+        const t = getTheme();
+        const puz = currentPuzzle();
+        const found = state.active.found;
+        const foundSet = new Set(found);
+        const foundPgs = found.filter((w) => puz.pangrams.includes(w)).length;
+
+        document.getElementById('found-modal-title').textContent = `Hive ${puz.id} · Found Words`;
+        document.getElementById('found-modal-sub').textContent = `${found.length} of ${puz.words.length} words · ✦ ${foundPgs}/${puz.pangrams.length} Pangram${puz.pangrams.length === 1 ? '' : 's'} · ${state.active.score}/${puz.maxScore} pts`;
+
+        // Remaining count by starting letter
+        const letters = [puz.center, ...puz.outer].sort();
+        const countsHtml = letters.map((ch) => {
+          const totalForCh = puz.words.filter((w) => w[0] === ch).length;
+          if (totalForCh === 0) return '';
+          const rem = puz.words.filter((w) => w[0] === ch && !foundSet.has(w)).length;
+          const isC = ch === puz.center;
+          const borderStyle = isC ? 'border-color:rgba(255,198,26,0.55);' : '';
+          return `<span class="letter-count-chip${rem === 0 ? ' done' : ''}" style="background:${t.surfaceAlt}; ${borderStyle}">`
+            + `<span style="color:${isC ? '#FFC61A' : 'inherit'};">${ch.toUpperCase()}</span>`
+            + `<span style="opacity:0.78;">${rem === 0 ? '✓' : rem}</span>`
+            + `</span>`;
+        }).join('');
+        document.getElementById('letter-counts-grid').innerHTML = countsHtml;
+
+        // Alphabetical found words
+        const sortedFound = [...found].sort();
+        const gridEl = document.getElementById('found-words-grid');
+        document.getElementById('found-list-label').textContent = `Discovered (${sortedFound.length})`;
+        if (sortedFound.length === 0) {
+          gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px 8px; opacity:0.6; font-size:13px;">No words found yet in this hive. Start spelling!</div>`;
+        } else {
+          gridEl.innerHTML = sortedFound.map((w) => {
+            const isPg = puz.pangrams.includes(w);
+            const pts = wordPoints(w, puz);
+            return `<div class="found-word-pill${isPg ? ' pangram' : ''}" style="background:${t.surfaceAlt};">`
+              + `<span>${isPg ? '✦ ' : ''}${w}</span>`
+              + `<span class="found-word-pts">+${pts}</span>`
+              + `</div>`;
+          }).join('');
+        }
+
+        closeAllModals();
+        modalFound.classList.add('open');
+      }
+
+      function openLevelsModal() {
+        const t = getTheme();
+        recomputeTotals();
+
+        document.getElementById('levels-stats').innerHTML = [
+          [`${state.solvedCount}/${PUZZLES.length}`, 'Cleared'],
+          [state.totalWordsFound, 'Words'],
+          [state.totalPangrams, 'Pangrams'],
+        ].map(([val, lbl]) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${val}</div>
+            <div class="stat-lbl">${lbl}</div>
+          </div>
+        `).join('');
+
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        PUZZLES.forEach((puz) => {
+          const unlocked = puz.id <= state.unlockedLevel;
+          const isCurrent = puz.id === state.currentLevel;
+          const savedFound = Array.isArray(state.foundByLevel[puz.id]) ? state.foundByLevel[puz.id] : [];
+          const sc = computeScoreForList(savedFound, puz);
+          const rInfo = getRankForScore(sc, puz.maxScore);
+          const stars = Math.max(state.starsByLevel[puz.id] || 0, rInfo.stars);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hive-tile';
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = isCurrent ? t.pillBg : t.surfaceAlt;
+          btn.style.borderColor = isCurrent ? '#FFC61A' : (stars >= 1 ? 'rgba(52, 199, 123, 0.35)' : t.border);
+
+          const starStr = !unlocked
+            ? '🔒'
+            : (rInfo.current.name === 'Queen Bee'
+              ? '👑'
+              : (stars > 0 ? `<span style="color:#FFC61A;">${'★'.repeat(stars)}</span><span style="opacity:0.25;">${'★'.repeat(3 - stars)}</span>` : `<span style="opacity:0.25;">★★★</span>`));
+
+          const lettersHtml = `<span class="hive-tile-center">${puz.center.toUpperCase()}</span>${puz.outer.join('').toUpperCase()}`;
+          const subText = !unlocked
+            ? 'Locked'
+            : `${rInfo.current.name} · ${savedFound.length}/${puz.words.length}`;
+
+          btn.innerHTML = `
+            <div class="hive-tile-top">
+              <span>Hive ${puz.id}</span>
+              <span>${starStr}</span>
+            </div>
+            <div class="hive-tile-letters">${lettersHtml}</div>
+            <div class="hive-tile-rank">${subText}</div>
+          `;
+          if (unlocked) {
+            btn.addEventListener('click', () => {
+              closeAllModals();
+              if (puz.id !== state.currentLevel) {
+                loadLevel(puz.id);
+              }
+            });
+          }
+          grid.appendChild(btn);
+        });
+
+        closeAllModals();
+        modalLevels.classList.add('open');
+      }
+
+      function openVictoryModal() {
+        const t = getTheme();
+        const puz = currentPuzzle();
+        const hasNext = state.currentLevel < PUZZLES.length;
+        document.getElementById('victory-badge').textContent = '👑';
+        document.getElementById('victory-title').textContent = `Queen Bee — Hive ${puz.id}!`;
+        document.getElementById('victory-sub').textContent = `You discovered every single word in Hive ${puz.id}!`;
+        document.getElementById('victory-stats').innerHTML = [
+          [state.active.score, 'Score'],
+          [`${state.active.found.length}/${puz.words.length}`, 'Words'],
+          [puz.pangrams.length, 'Pangrams'],
+        ].map(([val, lbl]) => `
+          <div class="stat-box" style="background:${t.surfaceAlt};">
+            <div class="stat-val">${val}</div>
+            <div class="stat-lbl">${lbl}</div>
+          </div>
+        `).join('');
+
+        const btnNext = document.getElementById('btn-victory-next');
+        btnNext.textContent = hasNext ? `Next Hive (${state.currentLevel + 1}) →` : 'All 36 Hives';
+
+        closeAllModals();
+        modalVictory.classList.add('open');
+      }
+
+      // ============================================================
+      // 9. Event Listeners & Keyboard Support
+      // ============================================================
+      btnDelete.addEventListener('click', deleteLetter);
+      btnShuffle.addEventListener('click', shuffleOuter);
+      btnHint.addEventListener('click', triggerHint);
+      btnEnter.addEventListener('click', submitWord);
+
+      btnFoundBar.addEventListener('click', openFoundModal);
+      document.getElementById('btn-levels').addEventListener('click', openLevelsModal);
+      document.getElementById('btn-palette').addEventListener('click', () => {
+        closeAllModals();
+        renderThemeGrid();
+        modalPalette.classList.add('open');
+      });
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        closeAllModals();
+        renderHUD();
+        modalSettings.classList.add('open');
+      });
+
+      document.getElementById('close-found').addEventListener('click', closeAllModals);
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+
+      [modalFound, modalLevels, modalPalette, modalSettings, modalVictory].forEach((b) => {
+        b.addEventListener('click', (e) => {
+          if (e.target === b) closeAllModals();
+        });
+      });
+
+      toggleSound.addEventListener('change', () => {
+        state.sound = toggleSound.checked;
+        saveState();
+      });
+
+      document.getElementById('btn-reset-hive').addEventListener('click', () => {
+        closeAllModals();
+        loadLevel(state.currentLevel, true);
+        showToast(`Hive ${state.currentLevel} reset`);
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        const btn = document.getElementById('btn-reset-all');
+        if (!resetAllArmed) {
+          resetAllArmed = true;
+          btn.textContent = 'Tap again to confirm';
+          return;
+        }
+        const keepTheme = state.theme;
+        const keepSound = state.sound;
+        state = defaultState();
+        state.theme = keepTheme;
+        state.sound = keepSound;
+        saveState();
+        closeAllModals();
+        loadLevel(1);
+        showToast('All progress reset');
+      });
+
+      document.getElementById('btn-victory-words').addEventListener('click', openFoundModal);
+      document.getElementById('btn-victory-next').addEventListener('click', () => {
+        closeAllModals();
+        if (state.currentLevel < PUZZLES.length) {
+          loadLevel(state.currentLevel + 1);
+        } else {
+          openLevelsModal();
+        }
+      });
+
+      // Physical keyboard controls
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const anyOpen = [modalFound, modalLevels, modalPalette, modalSettings, modalVictory].some((m) => m.classList.contains('open'));
+        if (e.key === 'Escape') {
+          if (anyOpen) closeAllModals();
+          else clearTyped();
+          return;
+        }
+        if (anyOpen) return;
+
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          if (e.shiftKey) clearTyped();
+          else deleteLetter();
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitWord();
+          return;
+        }
+        if (e.key === ' ') {
+          e.preventDefault();
+          shuffleOuter();
+          return;
+        }
+        if (/^[a-zA-Z]$/.test(e.key)) {
+          e.preventDefault();
+          appendLetter(e.key);
+        }
+      });
+
+      // ============================================================
+      // 10. Boot
+      // ============================================================
+      loadState();
+      outerOrder = [...currentPuzzle().outer];
+      applyTheme();
+    })();
+  </script>
+</body>
+</html>
