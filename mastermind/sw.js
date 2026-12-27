@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mastermind-pwa-v2';
+const CACHE_NAME = 'mastermind-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

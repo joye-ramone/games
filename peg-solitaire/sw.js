@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peg-solitaire-pwa-v4';
+const CACHE_NAME = 'peg-solitaire-pwa-v5';
 const ASSETS = [
   './',
   './index.html',

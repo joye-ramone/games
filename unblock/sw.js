@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unblock-pwa-v2';
+const CACHE_NAME = 'unblock-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

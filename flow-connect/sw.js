@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flow-connect-pwa-v5';
+const CACHE_NAME = 'flow-connect-pwa-v6';
 const ASSETS = [
   './',
   './index.html',

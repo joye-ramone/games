@@ -1,4 +1,4 @@
-const CACHE_NAME = 'word-groups-pwa-v1';
+const CACHE_NAME = 'word-groups-pwa-v2';
 const ASSETS = [
   './',
   './index.html',

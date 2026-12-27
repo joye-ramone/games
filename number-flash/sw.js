@@ -1,4 +1,4 @@
-const CACHE_NAME = 'number-flash-pwa-v1';
+const CACHE_NAME = 'number-flash-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
