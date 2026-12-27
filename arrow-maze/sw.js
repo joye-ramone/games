@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arrow-maze-pwa-v7';
+const CACHE_NAME = 'arrow-maze-pwa-v8';
 const ASSETS = [
   './',
   './index.html',

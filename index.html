@@ -657,10 +657,15 @@
       });
     });
 
+    const ALL_BACKUP_KEYS = [
+      ...SAVE_KEYS,
+      ...SAVE_KEYS.map((k) => k + '__slots_v1'),
+    ];
+
     document.getElementById('btn-export').addEventListener('click', () => {
       const data = {};
       let count = 0;
-      SAVE_KEYS.forEach((k) => {
+      ALL_BACKUP_KEYS.forEach((k) => {
         const v = localStorage.getItem(k);
         if (v !== null) { data[k] = v; count++; }
       });
@@ -689,7 +694,7 @@
           const parsed = JSON.parse(String(reader.result || '{}'));
           const data = parsed.data || parsed;
           let restored = 0;
-          SAVE_KEYS.forEach((k) => {
+          ALL_BACKUP_KEYS.forEach((k) => {
             if (typeof data[k] === 'string') {
               localStorage.setItem(k, data[k]);
               restored++;

@@ -622,6 +622,115 @@
       .top-icon-btn { width: 44px; height: 44px; }
     }
 
+  
+    /* === SAVE_LOAD_SLOTS_V1 === */
+    .cp-box {
+      margin: 0 0 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(128, 144, 192, 0.12);
+      border: 1px solid rgba(128, 144, 192, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .cp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .cp-meta {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.72;
+    }
+    .cp-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .cp-slot-btn {
+      min-height: 40px;
+      padding: 6px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 144, 192, 0.28);
+      background: rgba(128, 144, 192, 0.10);
+      color: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .cp-slot-btn:active { transform: scale(0.95); }
+    .cp-slot-btn.active {
+      background: rgba(90, 106, 240, 0.26);
+      border-color: #5A6AF0;
+    }
+    .cp-slot-time {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.75;
+    }
+    .cp-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .cp-btn {
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(128, 144, 192, 0.28);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .cp-btn:active:not(:disabled) { transform: scale(0.96); }
+    .cp-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .cp-btn-save {
+      background: #5A6AF0;
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+    .cp-btn-load {
+      background: rgba(54, 206, 148, 0.18);
+      color: inherit;
+      border-color: rgba(54, 206, 148, 0.48);
+    }
+    .endless-continue-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 14px 20px;
+      border-radius: 15px;
+      border: none;
+      background: linear-gradient(135deg, #27C281 0%, #19A26B 100%);
+      color: #FFFFFF;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(25, 162, 107, 0.34);
+      transition: transform 0.13s ease, filter 0.15s ease;
+    }
+    .endless-continue-btn:active { transform: scale(0.96); }
+    .endless-continue-btn.hidden { display: none !important; }
+
   </style>
 </head>
 <body>
@@ -734,6 +843,23 @@
           </svg>
         </button>
       </div>
+      <!-- === SAVE_LOAD_SLOTS_HTML_V1 === -->
+      <div class="cp-box" id="cp-box">
+        <div class="cp-head">
+          <span>Save / Load State</span>
+          <span class="cp-meta" id="cp-meta">Save or restore anytime</span>
+        </div>
+        <div class="cp-slots" id="cp-slots">
+          <button type="button" class="cp-slot-btn active" data-slot="1"><span>Slot 1</span><span class="cp-slot-time" id="cp-t1">Empty</span></button>
+          <button type="button" class="cp-slot-btn" data-slot="2"><span>Slot 2</span><span class="cp-slot-time" id="cp-t2">Empty</span></button>
+          <button type="button" class="cp-slot-btn" data-slot="3"><span>Slot 3</span><span class="cp-slot-time" id="cp-t3">Empty</span></button>
+        </div>
+        <div class="cp-actions">
+          <button type="button" class="cp-btn cp-btn-save" id="cp-btn-save">Save State</button>
+          <button type="button" class="cp-btn cp-btn-load" id="cp-btn-load" disabled>Load State</button>
+        </div>
+      </div>
+
 
       <div class="stack-md">
         <div class="stack-sm">
@@ -794,6 +920,7 @@
       <div id="result-answer" class="answer-pill"></div>
       <div id="result-recap" class="mini-recap"></div>
       <div id="result-stats" class="grid-4" style="margin-bottom:16px;"></div>
+      <button id="btn-endless-continue" class="endless-continue-btn hidden" type="button" style="margin-bottom:10px;">♾️ Continue (+6 Guesses)</button>
       <div class="grid-2">
         <button id="btn-result-share" class="action-btn">Copy Grid</button>
         <button id="btn-result-next" class="action-btn action-btn-primary">Next Word →</button>
@@ -1102,6 +1229,7 @@
             status: 'playing', // 'playing' | 'won' | 'lost'
             hintUsed: false,
             hintedIndex: -1,
+            priorKeyStates: {},
           },
         };
       }
@@ -1127,6 +1255,14 @@
           if (Number.isInteger(parsed.lastWinRow)) state.lastWinRow = parsed.lastWinRow;
           if (parsed.active && typeof parsed.active === 'object') {
             const a = parsed.active;
+            const cleanPrior = {};
+            if (a.priorKeyStates && typeof a.priorKeyStates === 'object') {
+              Object.entries(a.priorKeyStates).forEach(([ch, st]) => {
+                if (/^[A-Z]$/.test(ch) && (st === 'absent' || st === 'present' || st === 'correct')) {
+                  cleanPrior[ch] = st;
+                }
+              });
+            }
             state.active = {
               wordNumber: Number.isInteger(a.wordNumber) && a.wordNumber >= 1 ? a.wordNumber : state.wordNumber,
               guesses: Array.isArray(a.guesses) ? a.guesses.filter((g) => typeof g === 'string' && /^[A-Z]{5}$/.test(g)).slice(0, 6) : [],
@@ -1134,6 +1270,7 @@
               status: a.status === 'won' || a.status === 'lost' ? a.status : 'playing',
               hintUsed: Boolean(a.hintUsed),
               hintedIndex: Number.isInteger(a.hintedIndex) && a.hintedIndex >= 0 && a.hintedIndex < 5 ? a.hintedIndex : -1,
+              priorKeyStates: cleanPrior,
             };
           }
         } catch {}
@@ -1414,7 +1551,7 @@
       function computeKeyStates() {
         const target = getTargetWord();
         const prio = { unused: 0, absent: 1, present: 2, correct: 3 };
-        const map = {};
+        const map = { ...(state.active.priorKeyStates || {}) };
         state.active.guesses.forEach((guess) => {
           const evals = evaluateGuess(guess, target);
           for (let i = 0; i < 5; i++) {
@@ -1630,7 +1767,7 @@
             setTimeout(() => openResultModal(true, row), 760);
           } else if (isLoss) {
             AudioFX.lose();
-            showToast(`Word was ${target}`, 2200);
+            showToast('Out of guesses!', 1800);
             setTimeout(() => openResultModal(false, 6), 650);
           } else {
             renderBoard();
@@ -1677,10 +1814,26 @@
           status: 'playing',
           hintUsed: false,
           hintedIndex: -1,
+          priorKeyStates: {},
         };
         saveState();
         renderBoard();
         renderKeyboard();
+      }
+
+      function continueWordle() {
+        const a = state.active;
+        if (a.status !== 'lost') return;
+        a.priorKeyStates = computeKeyStates();
+        a.guesses = [];
+        a.currentInput = '';
+        a.status = 'playing';
+        if (state.played > 0) state.played--;
+        closeAllModals();
+        saveState();
+        renderBoard();
+        renderKeyboard();
+        showToast('+6 more guesses on this word!');
       }
 
       // ============================================================
@@ -1738,12 +1891,34 @@
         document.getElementById('result-title').textContent = won ? (WIN_PHRASES[rowIdx] || 'Solved!') : 'Out of Tries';
         document.getElementById('result-sub').textContent = won
           ? `Word #${state.active.wordNumber} solved in ${rowIdx + 1} / 6`
-          : `Word #${state.active.wordNumber} — better luck on the next one!`;
+          : `Word #${state.active.wordNumber} — continue with 6 more guesses, or tap boxes to reveal!`;
 
         const ansEl = document.getElementById('result-answer');
-        ansEl.innerHTML = target.split('').map((ch) =>
-          `<span class="answer-char" style="background:${won ? t.correctBg : '#5A6AF0'};">${ch}</span>`
-        ).join('');
+        if (won) {
+          ansEl.style.cursor = 'default';
+          ansEl.title = '';
+          ansEl.onclick = null;
+          ansEl.innerHTML = target.split('').map((ch) =>
+            `<span class="answer-char" style="background:${t.correctBg};">${ch}</span>`
+          ).join('');
+        } else {
+          ansEl.style.cursor = 'pointer';
+          ansEl.title = 'Tap to reveal secret word';
+          ansEl.innerHTML = target.split('').map(() =>
+            `<span class="answer-char" style="background:#5A6AF0;">?</span>`
+          ).join('');
+          ansEl.onclick = () => {
+            ansEl.style.cursor = 'default';
+            ansEl.title = '';
+            ansEl.onclick = null;
+            ansEl.innerHTML = target.split('').map((ch) =>
+              `<span class="answer-char" style="background:#5A6AF0;">${ch}</span>`
+            ).join('');
+          };
+        }
+
+        const btnContinue = document.getElementById('btn-endless-continue');
+        if (btnContinue) btnContinue.classList.toggle('hidden', Boolean(won));
 
         const recapEl = document.getElementById('result-recap');
         recapEl.innerHTML = state.active.guesses.map((g) => {
@@ -1790,6 +1965,7 @@
       document.getElementById('btn-stats').addEventListener('click', openStatsModal);
       document.getElementById('btn-modal-stats').addEventListener('click', openStatsModal);
       document.getElementById('btn-hint').addEventListener('click', useHint);
+      document.getElementById('btn-endless-continue').addEventListener('click', continueWordle);
       document.getElementById('btn-result-next').addEventListener('click', startNextWord);
       document.getElementById('btn-result-share').addEventListener('click', copyShareGrid);
       document.getElementById('btn-modal-skip').addEventListener('click', () => {
@@ -1853,5 +2029,151 @@
       }
     })();
   </script>
+
+  <!-- === SAVE_LOAD_SLOTS_JS_V1 === -->
+  <script>
+    (function initSaveLoadCheckpoints() {
+      const KEYS = ["wordle_pwa_state_v1"];
+      const SLOTS_KEY = "wordle_pwa_state_v1__slots_v1";
+      let activeSlot = 1;
+
+      function readSlots() {
+        try {
+          const raw = localStorage.getItem(SLOTS_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function writeSlots(slots) {
+        try { localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); } catch (_) {}
+      }
+
+      function fmtTime(ts) {
+        if (!ts) return 'Empty';
+        try {
+          const d = new Date(ts);
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+          return 'Saved';
+        }
+      }
+
+      function cpToast(msg) {
+        const el = document.getElementById('toast');
+        if (el) {
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(window.__cpToastTimer);
+          window.__cpToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+      }
+
+      function refreshUI() {
+        const slots = readSlots();
+        for (let s = 1; s <= 3; s++) {
+          const tEl = document.getElementById('cp-t' + s);
+          const bEl = document.querySelector('#cp-slots .cp-slot-btn[data-slot="' + s + '"]');
+          if (tEl) tEl.textContent = slots[s] ? fmtTime(slots[s].savedAt) : 'Empty';
+          if (bEl) bEl.classList.toggle('active', s === activeSlot);
+        }
+        const cur = slots[activeSlot];
+        const loadBtn = document.getElementById('cp-btn-load');
+        const metaEl = document.getElementById('cp-meta');
+        if (loadBtn) {
+          loadBtn.disabled = !cur;
+          loadBtn.textContent = cur ? ('Load Slot ' + activeSlot) : 'Load State';
+        }
+        if (metaEl) {
+          metaEl.textContent = cur ? ('Slot ' + activeSlot + ' · ' + fmtTime(cur.savedAt)) : 'Slot ' + activeSlot + ' empty';
+        }
+      }
+
+      function saveSlot(slotNum) {
+        const s = slotNum || activeSlot;
+        try { window.dispatchEvent(new Event('pagehide')); } catch (_) {}
+        const snap = {};
+        KEYS.forEach((k) => {
+          snap[k] = localStorage.getItem(k);
+        });
+        const slots = readSlots();
+        slots[s] = { savedAt: Date.now(), keys: snap };
+        writeSlots(slots);
+        activeSlot = s;
+        refreshUI();
+        cpToast('Saved to Slot ' + s + ' (' + fmtTime(slots[s].savedAt) + ')');
+        return true;
+      }
+
+      function loadSlot(slotNum) {
+        const s = slotNum || activeSlot;
+        const slots = readSlots();
+        const entry = slots[s];
+        if (!entry || !entry.keys) {
+          cpToast('Slot ' + s + ' is empty');
+          return false;
+        }
+        KEYS.forEach((k) => {
+          const v = entry.keys[k];
+          if (typeof v === 'string') localStorage.setItem(k, v);
+          else localStorage.removeItem(k);
+        });
+        // Prevent pagehide/visibilitychange handlers from overwriting restored keys during reload
+        const keySet = new Set(KEYS);
+        const origSet = Storage.prototype.setItem;
+        const origRem = Storage.prototype.removeItem;
+        Storage.prototype.setItem = function(k, v) {
+          if (this === localStorage && keySet.has(k)) return;
+          return origSet.apply(this, arguments);
+        };
+        Storage.prototype.removeItem = function(k) {
+          if (this === localStorage && keySet.has(k)) return;
+          return origRem.apply(this, arguments);
+        };
+        location.reload();
+        return true;
+      }
+
+      document.querySelectorAll('#cp-slots .cp-slot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeSlot = Number(btn.dataset.slot) || 1;
+          refreshUI();
+        });
+      });
+
+      const saveBtn = document.getElementById('cp-btn-save');
+      const loadBtn = document.getElementById('cp-btn-load');
+      if (saveBtn) saveBtn.addEventListener('click', () => saveSlot(activeSlot));
+      if (loadBtn) loadBtn.addEventListener('click', () => loadSlot(activeSlot));
+
+      // Refresh timestamps whenever Settings modal opens
+      const settingsModal = document.getElementById('modal-settings');
+      if (settingsModal && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(refreshUI).observe(settingsModal, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+      refreshUI();
+
+      window.__gameCheckpoint = {
+        save: saveSlot,
+        load: loadSlot,
+        refresh: refreshUI,
+        hasAny: () => {
+          const sl = readSlots();
+          return !!(sl[1] || sl[2] || sl[3]);
+        },
+        latestSlot: () => {
+          const sl = readSlots();
+          let best = 0, bestTs = -1;
+          for (let s = 1; s <= 3; s++) {
+            if (sl[s] && sl[s].savedAt > bestTs) { bestTs = sl[s].savedAt; best = s; }
+          }
+          return best;
+        },
+      };
+    })();
+  </script>
+
 </body>
 </html>

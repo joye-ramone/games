@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nonogram-pwa-v7';
+const CACHE_NAME = 'nonogram-pwa-v8';
 const ASSETS = [
   './',
   './index.html',

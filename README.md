@@ -9,7 +9,8 @@ A collection of **24 lightweight, offline-ready puzzle and arcade web games** (6
 - **100% Offline-Ready PWAs** — Every game has its own `manifest.json`, custom icons, and offline-first service worker (`sw.js`), so you can install any single game or the entire hub onto your phone's home screen.
 - **Zero External Dependencies** — Pure vanilla HTML, CSS, Canvas, and Web Audio API (no CDNs, no tracking, no ads, instant loads).
 - **Consistent Look & 6 Color Themes** — Midnight (default), Daylight, Nordic, Warm Paper, Emerald, and Rose Dusk across all 24 games, plus a persistent **Colorize** mode on monochrome-board games and forgiving **best-case nearby tap assist** on dense touch boards.
-- **Browser Storage Saves & Backup** — All level progress, stars, high scores, streaks, settings, and active mid-game boards auto-save locally in `localStorage` (with Export/Import JSON backup on the Hub).
+- **Browser Storage Saves, 3-Slot Checkpoints & Backup** — All level progress, stars, high scores, streaks, settings, and active mid-game boards auto-save locally in `localStorage`, plus **3 manual Save/Load slots** anytime inside Settings (included in Hub Export/Import JSON backup).
+- **Endless Continues** — All 15 games with loss/game-over states include an unlimited **♾️ Continue** button on Game Over to keep playing without losing your run or score.
 - **Quick Rules for Every Game** — Each game includes a short, theme-synced `rules.html` page linked from both the Hub cards and in-game Settings.
 
 ---
