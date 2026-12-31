@@ -60,6 +60,16 @@
     "tags": ["Spatial", "Closed Loops", "Offline PWA"]
   },
   {
+    "id": "paint-maze",
+    "title": "Paint Maze",
+    "subtitle": "Sliding Ball Painter",
+    "category": "Spatial",
+    "description": "Swipe to slide the paint ball wall-to-wall until 100% of the maze floor is painted in par moves.",
+    "path": "./paint-maze/",
+    "icon": "./paint-maze/icons/icon-192.png",
+    "tags": ["Spatial", "BFS Par Moves", "Offline PWA"]
+  },
+  {
     "id": "sudoku",
     "title": "Sudoku",
     "subtitle": "Progressive Levels",
@@ -192,12 +202,12 @@
   {
     "id": "block-fit",
     "title": "Block Fit",
-    "subtitle": "8×8 Line Clearer",
+    "subtitle": "8×8 & 9×9 Blockudoku",
     "category": "Arcade",
-    "description": "Drag polyomino blocks onto an 8×8 board to clear full rows and columns for combo streaks.",
+    "description": "Drag polyomino blocks onto 8×8 Classic or 9×9 Blockudoku grids to clear rows, columns, and 3×3 boxes.",
     "path": "./block-fit/",
     "icon": "./block-fit/icons/icon-192.png",
-    "tags": ["Arcade", "Combos & Ranks", "Offline PWA"]
+    "tags": ["Arcade", "8×8 & 9×9 Box", "Offline PWA"]
   },
   {
     "id": "falling-blocks",

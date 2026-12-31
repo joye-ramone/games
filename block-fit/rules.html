@@ -104,12 +104,13 @@
       line-height: 1.48;
     }
     .step-badge {
-      width: 24px;
+      min-width: 26px;
       height: 24px;
+      padding: 0 5px;
       border-radius: 8px;
       background: #5A6AF0;
       color: #FFFFFF;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -181,25 +182,42 @@
       <img src="./icons/icon-192.png" alt="Block Fit icon" />
       <div>
         <h1>Block Fit</h1>
-        <p>Place polyomino pieces onto the 8×8 board to clear complete rows and columns for high scores and ranks.</p>
+        <p>Play <strong>8×8 Classic</strong> (rows &amp; columns) or <strong>9×9 Blockudoku</strong> (rows, columns &amp; 3×3 boxes) for combos, high scores, and ranks.</p>
       </div>
+    </section>
+
+    <section class="card" id="modes-card">
+      <h2>Two Board Modes</h2>
+      <ul class="rule-list">
+        <li class="rule-item">
+          <span class="step-badge">8×8</span>
+          <div><strong>8×8 Classic Mode</strong><span class="rule-desc">Tight 8×8 grid where completing any full horizontal row or vertical column clears it immediately.</span></div>
+        </li>
+        <li class="rule-item">
+          <span class="step-badge">9×9</span>
+          <div><strong>9×9 Blockudoku Mode</strong><span class="rule-desc">Sudoku-style 9×9 grid with nine shaded 3×3 boxes. Clear complete rows, complete columns, OR any full 3×3 box — even all at once!</span></div>
+        </li>
+        <li class="rule-item">
+          <span class="tip-badge">⇄</span>
+          <div><strong>Switch Anytime Without Losing Progress</strong><span class="rule-desc">Use the compact <strong>8×8 / 9×9 Box</strong> toggle in the HUD or inside Settings. Each mode keeps its own independent active run and best score.</span></div>
+        </li>
+      </ul>
     </section>
 
     <section class="card" id="rules-card">
       <h2>How to Play</h2>
       <ol class="rule-list">
-        
         <li class="rule-item">
           <span class="step-badge">1</span>
-          <div><strong>Place all 3 pieces</strong><span class="rule-desc">Drag pieces from the bottom tray onto the 8×8 grid (or tap a piece, then tap the board).</span></div>
+          <div><strong>Place all 3 pieces</strong><span class="rule-desc">Drag pieces from the bottom tray onto the 8×8 or 9×9 board (or tap a piece, then tap any open spot on the board).</span></div>
         </li>
         <li class="rule-item">
           <span class="step-badge">2</span>
-          <div><strong>Clear full lines</strong><span class="rule-desc">Completing any full horizontal row or vertical column clears it immediately and awards points.</span></div>
+          <div><strong>Clear lines &amp; 3×3 boxes</strong><span class="rule-desc">Complete any full row or column — plus any 3×3 box in 9×9 Blockudoku — to clear them simultaneously and score bonus points.</span></div>
         </li>
         <li class="rule-item">
           <span class="step-badge">3</span>
-          <div><strong>Game over</strong><span class="rule-desc">A new 3-piece tray deals once all three are placed. The run ends when no remaining piece can fit.</span></div>
+          <div><strong>Keep the run alive</strong><span class="rule-desc">A new 3-piece tray deals once all three are placed. When no piece fits, use <strong>Swap Tray</strong>, <strong>Clear Center &amp; Continue</strong>, or start fresh.</span></div>
         </li>
       </ol>
     </section>
@@ -207,18 +225,17 @@
     <section class="card" id="tips-card">
       <h2>Controls &amp; Tips</h2>
       <ul class="rule-list">
-        
         <li class="rule-item">
           <span class="tip-badge">★</span>
-          <div><strong>Multi-line combos</strong><span class="rule-desc">Clearing multiple rows/columns in one move or consecutive turns multiplies your score and XP.</span></div>
+          <div><strong>Multi-clear combos</strong><span class="rule-desc">Clearing multiple rows, columns, and 3×3 boxes in one drop — or on consecutive turns — multiplies your score and XP. Clearing 3+ at once earns a bonus Tray Swap!</span></div>
         </li>
         <li class="rule-item">
           <span class="tip-badge">★</span>
-          <div><strong>Watch the glow preview</strong><span class="rule-desc">Hovering a piece lights up every row and column that will clear when you drop it.</span></div>
+          <div><strong>Watch the glow preview</strong><span class="rule-desc">Hovering a piece lights up every row, column, and 3×3 box that will clear when you drop it.</span></div>
         </li>
         <li class="rule-item">
           <span class="tip-badge">★</span>
-          <div><strong>Keep space for 3×3s</strong><span class="rule-desc">Avoid scattering 1-cell holes so larger blocks always have room — or use Swap Tray when stuck.</span></div>
+          <div><strong>Keep space &amp; save checkpoints</strong><span class="rule-desc">Leave open room for 3×3 squares and 5-long bars. Open Settings anytime to save or restore across 3 checkpoint slots.</span></div>
         </li>
       </ul>
     </section>
@@ -250,8 +267,9 @@
       document.body.style.color = t.text;
       const meta = document.getElementById('meta-theme-color');
       if (meta) meta.setAttribute('content', t.bg);
-      ['hero-card', 'rules-card', 'tips-card'].forEach((id) => {
+      ['hero-card', 'modes-card', 'rules-card', 'tips-card'].forEach((id) => {
         const el = document.getElementById(id);
+        if (!el) return;
         el.style.backgroundColor = t.surface;
         el.style.border = '1px solid ' + t.border;
       });

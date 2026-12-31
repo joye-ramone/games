@@ -348,7 +348,7 @@
         <img src="./icons/icon-192.png" alt="Games icon" />
         <div>
           <h1>Games</h1>
-          <p id="hub-subtitle">24 lightweight offline-ready web games</p>
+          <p id="hub-subtitle">25 lightweight offline-ready web games</p>
         </div>
       </div>
       <button id="btn-install" class="install-btn hidden">
@@ -360,7 +360,7 @@
     </header>
 
     <nav class="filter-strip" id="filter-strip" aria-label="Game categories">
-      <button class="filter-pill active" data-cat="All">All (24)</button>
+      <button class="filter-pill active" data-cat="All">All (25)</button>
       <button class="filter-pill" data-cat="Spatial">Spatial</button>
       <button class="filter-pill" data-cat="Logic">Logic</button>
       <button class="filter-pill" data-cat="Word & Memory">Word &amp; Memory</button>
@@ -372,7 +372,7 @@
 
       <div class="footer-card">
         <div>
-          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 24 games.
+          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 25 games.
         </div>
         <div class="backup-actions">
           <button id="btn-export" class="subtle-btn">Export Backup</button>
@@ -431,6 +431,7 @@
       'unblock_pwa_state_v1',
       'zip_pwa_state_v1',
       'pipes_pwa_state_v1',
+      'paint_maze_pwa_state_v1',
       'sudoku_progression_v1',
       'queens_pwa_state_v1',
       'nonogram_pwa_state_v1',
@@ -510,6 +511,7 @@
       if (gameId === 'unblock') return levelBadgeFromKey('unblock_pwa_state_v1');
       if (gameId === 'zip') return levelBadgeFromKey('zip_pwa_state_v1');
       if (gameId === 'pipes') return levelBadgeFromKey('pipes_pwa_state_v1');
+      if (gameId === 'paint-maze') return levelBadgeFromKey('paint_maze_pwa_state_v1');
       if (gameId === 'sudoku') return levelBadgeFromKey('sudoku_progression_v1');
       if (gameId === 'queens') return levelBadgeFromKey('queens_pwa_state_v1');
       if (gameId === 'nonogram') return levelBadgeFromKey('nonogram_pwa_state_v1');
@@ -572,8 +574,9 @@
       if (gameId === 'block-fit') {
         const d = readJSON('block_fit_pwa_state_v1');
         if (!d || !d.stats) return null;
-        if ((d.stats.bestScore || 0) > 0 || (d.stats.xp || 0) > 0) {
-          return `Best ${(d.stats.bestScore || 0).toLocaleString()} · ${d.stats.totalLines || 0} lines`;
+        const best = Math.max(d.stats.bestScore || 0, d.stats.bestScore9 || 0);
+        if (best > 0 || (d.stats.xp || 0) > 0) {
+          return `Best ${best.toLocaleString()} · ${d.stats.totalLines || 0} clears`;
         }
         return null;
       }

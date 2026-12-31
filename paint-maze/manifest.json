@@ -1,0 +1,32 @@
+{
+  "name": "Paint Maze — Sliding Ball Painter",
+  "short_name": "Paint Maze",
+  "description": "Offline-ready ice-sliding paint-ball maze puzzle with 40 BFS-verified levels, endless procedural mazes, optimal hints, star ratings, and 6 color themes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#151724",
+  "theme_color": "#151724",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
