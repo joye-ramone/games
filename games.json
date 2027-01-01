@@ -70,6 +70,16 @@
     "tags": ["Spatial", "BFS Par Moves", "Offline PWA"]
   },
   {
+    "id": "color-escape",
+    "title": "Color Escape",
+    "subtitle": "2D Gate Block Jam",
+    "category": "Spatial",
+    "description": "Slide colorful blocks freely in 2D to maneuver every piece out through matching colored border gates.",
+    "path": "./color-escape/",
+    "icon": "./color-escape/icons/icon-192.png",
+    "tags": ["Spatial", "40+ Levels", "Offline PWA"]
+  },
+  {
     "id": "sudoku",
     "title": "Sudoku",
     "subtitle": "Progressive Levels",

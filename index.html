@@ -348,7 +348,7 @@
         <img src="./icons/icon-192.png" alt="Games icon" />
         <div>
           <h1>Games</h1>
-          <p id="hub-subtitle">25 lightweight offline-ready web games</p>
+          <p id="hub-subtitle">26 lightweight offline-ready web games</p>
         </div>
       </div>
       <button id="btn-install" class="install-btn hidden">
@@ -360,7 +360,7 @@
     </header>
 
     <nav class="filter-strip" id="filter-strip" aria-label="Game categories">
-      <button class="filter-pill active" data-cat="All">All (25)</button>
+      <button class="filter-pill active" data-cat="All">All (26)</button>
       <button class="filter-pill" data-cat="Spatial">Spatial</button>
       <button class="filter-pill" data-cat="Logic">Logic</button>
       <button class="filter-pill" data-cat="Word & Memory">Word &amp; Memory</button>
@@ -372,7 +372,7 @@
 
       <div class="footer-card">
         <div>
-          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 25 games.
+          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 26 games.
         </div>
         <div class="backup-actions">
           <button id="btn-export" class="subtle-btn">Export Backup</button>
@@ -432,6 +432,7 @@
       'zip_pwa_state_v1',
       'pipes_pwa_state_v1',
       'paint_maze_pwa_state_v1',
+      'color_escape_pwa_state_v1',
       'sudoku_progression_v1',
       'queens_pwa_state_v1',
       'nonogram_pwa_state_v1',
@@ -512,6 +513,7 @@
       if (gameId === 'zip') return levelBadgeFromKey('zip_pwa_state_v1');
       if (gameId === 'pipes') return levelBadgeFromKey('pipes_pwa_state_v1');
       if (gameId === 'paint-maze') return levelBadgeFromKey('paint_maze_pwa_state_v1');
+      if (gameId === 'color-escape') return levelBadgeFromKey('color_escape_pwa_state_v1');
       if (gameId === 'sudoku') return levelBadgeFromKey('sudoku_progression_v1');
       if (gameId === 'queens') return levelBadgeFromKey('queens_pwa_state_v1');
       if (gameId === 'nonogram') return levelBadgeFromKey('nonogram_pwa_state_v1');

@@ -1,0 +1,3702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Color Escape — 2D Gate Jam</title>
+  <meta name="description" content="Offline-ready 2D free-sliding color-gate escape puzzle with 40 verified solvable levels, endless procedural puzzles, smart hints, star ratings, and 6 color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Color Escape" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top HUD */
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 12px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hub-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: inherit;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hub-link:active { transform: scale(0.95); }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      text-decoration: none;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+    .top-icon-btn { width: 40px; height: 40px; border-radius: 12px; }
+    .rules-q-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      margin-right: 1px;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .moves-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .moves-badge.warn {
+      border-color: rgba(244, 78, 130, 0.65) !important;
+      color: #FF7A9E !important;
+    }
+    .moves-sep { opacity: 0.35; }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .star-pill { display: inline-flex; align-items: center; gap: 3px; }
+    .cov-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .cov-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    }
+
+    /* Main Board Area */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board-frame {
+      position: relative;
+      border-radius: 22px;
+      padding: 6px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    #game-canvas {
+      display: block;
+      border-radius: 16px;
+      touch-action: none;
+      cursor: grab;
+    }
+    #game-canvas:active { cursor: grabbing; }
+
+    .fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Controls Footer */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 4px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 6px;
+      border-radius: 15px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 6px;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 14px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 45;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 800; margin: 0; }
+    .modal-sub { font-size: 12.5px; opacity: 0.72; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .lvl-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 9px 4px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14px;
+      transition: transform 0.12s ease;
+    }
+    .lvl-tile:active:not(:disabled) { transform: scale(0.93); }
+    .lvl-tile:disabled { opacity: 0.34; cursor: not-allowed; }
+    .lvl-stars { font-size: 10px; letter-spacing: 1px; line-height: 1; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+    .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #5A6AF0; }
+
+    .action-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box { border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 15.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .result-stars { font-size: 34px; letter-spacing: 6px; margin-bottom: 6px; line-height: 1; }
+    .rank-bar-wrap { padding: 12px; border-radius: 14px; }
+
+    /* === LARGE_BUTTONS_30PCT === */
+    .top-icon-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+    }
+    .top-icon-btn svg {
+      transform: scale(1.22);
+    }
+    .rules-q-btn {
+      width: 42px;
+      height: 42px;
+      font-size: 18px;
+    }
+    .hub-link {
+      min-height: 42px;
+      height: auto;
+      padding: 8px 14px;
+      font-size: 15px;
+    }
+    .level-pill {
+      min-height: 42px;
+      height: auto;
+      padding: 7px 14px;
+      font-size: 15px;
+    }
+    .install-chip {
+      min-height: 36px;
+      padding: 7px 14px;
+      font-size: 14.5px;
+    }
+    .tool-btn {
+      min-height: 56px;
+      height: auto;
+      padding: 11px 6px;
+      font-size: 14.5px;
+      border-radius: 15px;
+    }
+    .tool-btn svg {
+      transform: scale(1.2);
+    }
+    .badge-pill {
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      font-size: 13px;
+    }
+    .action-btn {
+      min-height: 56px;
+      padding: 14px 20px;
+      font-size: 17px;
+      border-radius: 15px;
+    }
+    .close-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+    }
+    .close-btn svg {
+      transform: scale(1.22);
+    }
+
+    @media (max-width: 380px) {
+      .top-icon-btn { width: 46px; height: 46px; }
+      .rules-q-btn { width: 40px; height: 40px; font-size: 17px; }
+      .hub-link { min-height: 40px; padding: 7px 10px; font-size: 13.5px; }
+      .level-pill { min-height: 40px; padding: 6px 11px; font-size: 13.5px; }
+      .tool-btn { min-height: 52px; padding: 9px 4px; font-size: 13px; }
+      .moves-badge { padding: 4px 9px; font-size: 12px; }
+    }
+    @media (max-height: 670px) {
+      .hud-header { padding: 5px 10px 2px; gap: 5px; }
+      .top-icon-btn { width: 46px; height: 46px; }
+      .rules-q-btn { width: 38px; height: 38px; }
+      .hub-link, .level-pill { min-height: 38px; padding: 6px 11px; font-size: 13.5px; }
+      .moves-badge { padding: 4px 9px; font-size: 12px; }
+      .cov-pill { padding: 3px 9px; font-size: 12px; }
+      .board-wrap { padding: 4px 10px; }
+      .board-frame { padding: 5px; border-radius: 18px; }
+      .controls-area { padding: 3px 10px 8px; }
+      .tool-btn { min-height: 48px; padding: 8px 4px; font-size: 13px; gap: 2px; }
+      .action-btn { min-height: 50px; padding: 12px 16px; font-size: 16px; }
+      .endless-continue-btn { min-height: 50px; padding: 12px 16px; font-size: 16px; }
+    }
+
+    /* === SAVE_LOAD_SLOTS_V1 === */
+    .cp-box {
+      margin: 0 0 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(128, 144, 192, 0.12);
+      border: 1px solid rgba(128, 144, 192, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .cp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .cp-meta {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.72;
+    }
+    .cp-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .cp-slot-btn {
+      min-height: 40px;
+      padding: 6px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 144, 192, 0.28);
+      background: rgba(128, 144, 192, 0.10);
+      color: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .cp-slot-btn:active { transform: scale(0.95); }
+    .cp-slot-btn.active {
+      background: rgba(90, 106, 240, 0.26);
+      border-color: #5A6AF0;
+    }
+    .cp-slot-time {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.75;
+    }
+    .cp-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .cp-btn {
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(128, 144, 192, 0.28);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .cp-btn:active:not(:disabled) { transform: scale(0.96); }
+    .cp-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .cp-btn-save {
+      background: #5A6AF0;
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+    .cp-btn-load {
+      background: rgba(54, 206, 148, 0.18);
+      color: inherit;
+      border-color: rgba(54, 206, 148, 0.48);
+    }
+
+    .endless-continue-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 14px 20px;
+      border-radius: 15px;
+      border: none;
+      background: linear-gradient(135deg, #27C281 0%, #19A26B 100%);
+      color: #FFFFFF;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(25, 162, 107, 0.34);
+      transition: transform 0.13s ease, filter 0.15s ease;
+    }
+    .endless-continue-btn:active { transform: scale(0.96); }
+    .endless-continue-btn.hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas" class="fx-canvas"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <a href="../" id="btn-hub" class="hub-link" aria-label="Back to Game Hub">← Hub</a>
+
+        <button id="btn-levels" class="level-pill" type="button" title="Select Level">
+          <span id="hud-level-label">Lv 1 · Warm-Up</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="hud-actions">
+          <a href="./rules.html" id="btn-rules" class="icon-btn rules-q-btn" aria-label="How to Play" title="Rules">?</a>
+          <button id="btn-palette" class="icon-btn top-icon-btn" type="button" aria-label="Color Themes" title="Color Themes">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+              <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+              <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+              <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+            </svg>
+          </button>
+          <button id="btn-settings" class="icon-btn top-icon-btn" type="button" aria-label="Settings" title="Settings">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+              <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-meta-row">
+        <div id="moves-badge" class="moves-badge" aria-live="polite">
+          <span>Moves <strong id="hud-moves">0</strong>/<strong id="hud-limit">13</strong></span>
+          <span class="moves-sep">·</span>
+          <span>Par <strong id="hud-par">5</strong></span>
+        </div>
+
+        <div class="meta-right">
+          <span class="star-pill" title="Total stars earned">
+            <span style="color:#FFC61A;">★</span>
+            <span id="hud-stars">0</span>
+          </span>
+          <span id="cov-pill" class="cov-pill" title="Blocks remaining on board">
+            <span id="cov-dot" class="cov-dot"></span>
+            <span id="hud-left">4 Left</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Blocks escaped">
+        <div class="progress-fill" id="progress-fill" style="width:4%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main Color Escape Canvas Board -->
+    <main class="board-wrap" id="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" type="button" title="Install Color Escape as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <div id="board-frame" class="board-frame">
+        <canvas id="game-canvas" role="application" aria-label="Color Escape 2D sliding block puzzle board"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-undo" class="tool-btn" type="button" title="Undo (Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="btn-restart" class="tool-btn" type="button" title="Restart (R)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12a8 8 0 1 1 2.3 5.65" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M4 7v5h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Restart</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" type="button" title="Smart Move Hint (H)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3a6.5 6.5 0 0 0-3.5 12v2a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5v-2A6.5 6.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 21h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Hint</span>
+          <span id="hint-badge" class="badge-pill" style="background:#5A6AF0; color:#fff;">3</span>
+        </button>
+
+        <button id="btn-tool-levels" class="tool-btn" type="button" title="Level Map (L)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>Levels</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Level Progression Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Map">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Level Map</h2>
+          <p class="modal-sub" id="journey-rank-sub">Warm-Up · Level 1</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="journey-stats"></div>
+
+        <div class="rank-bar-wrap" id="rank-bar-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
+            <span id="rank-current-label">Warm-Up</span>
+            <span id="rank-next-label" style="opacity:0.72;">Next: Studio</span>
+          </div>
+          <div class="progress-track" id="rank-track">
+            <div class="progress-fill" id="rank-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            40 Curated Levels + Endless (41+)
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Color Escape</h2>
+          <p class="modal-sub" id="settings-sub">Level 1 · Warm-Up</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <!-- === SAVE_LOAD_SLOTS_HTML_V1 === -->
+      <div class="cp-box" id="cp-box">
+        <div class="cp-head">
+          <span>Save / Load State</span>
+          <span class="cp-meta" id="cp-meta">Save or restore anytime</span>
+        </div>
+        <div class="cp-slots" id="cp-slots">
+          <button type="button" class="cp-slot-btn active" data-slot="1"><span>Slot 1</span><span class="cp-slot-time" id="cp-t1">Empty</span></button>
+          <button type="button" class="cp-slot-btn" data-slot="2"><span>Slot 2</span><span class="cp-slot-time" id="cp-t2">Empty</span></button>
+          <button type="button" class="cp-slot-btn" data-slot="3"><span>Slot 3</span><span class="cp-slot-time" id="cp-t3">Empty</span></button>
+        </div>
+        <div class="cp-actions">
+          <button type="button" class="cp-btn cp-btn-save" id="cp-btn-save">Save State</button>
+          <button type="button" class="cp-btn cp-btn-load" id="cp-btn-load" disabled>Load State</button>
+        </div>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Colorblind Symbols (A–F)</span>
+            <input id="toggle-colorblind" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn" type="button">Restart Level</button>
+          <button id="btn-modal-journey" class="action-btn action-btn-primary" type="button">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden" type="button">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="opacity:0.9; border:1px solid rgba(148,163,214,0.22); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="opacity:0.9; border:1px solid rgba(148,163,214,0.22); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.65; text-align:center;">
+          Drag blocks in 2D or Tap + Arrows/WASD · Z undo · R restart · H hint
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result / Out-of-Moves Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Result">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:22px;">Level Escaped!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:16px;"></div>
+      <button id="btn-endless-continue" class="endless-continue-btn hidden" type="button" style="margin-bottom:10px;">♾️ Continue (+10 Moves)</button>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn" type="button">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary" type="button">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Color Escape installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes, Block Colors & Chapters
+      // ============================================================
+      const STORAGE_KEY = 'color_escape_pwa_state_v1';
+
+      const THEMES = {
+        dark: {
+          name: 'Midnight',
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          trayOuter: '#252B42',
+          trayInner: '#121625',
+          tileBg: '#191E32',
+          tileStroke: 'rgba(148, 163, 214, 0.10)',
+          wallTop: '#333B59',
+          wallSide: '#1C2238',
+          wallHighlight: 'rgba(186, 202, 255, 0.18)',
+          frameBorder: 'rgba(148, 163, 214, 0.26)',
+          border: 'rgba(148, 163, 214, 0.17)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#8A96BD',
+          pillBg: '#252B42',
+          pillText: '#C5D1F7',
+          accent: '#5A6AF0',
+        },
+        light: {
+          name: 'Daylight',
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          trayOuter: '#CFD8EA',
+          trayInner: '#DCE3F1',
+          tileBg: '#E9EEF8',
+          tileStroke: 'rgba(30, 41, 66, 0.09)',
+          wallTop: '#7B8AA8',
+          wallSide: '#566480',
+          wallHighlight: 'rgba(255, 255, 255, 0.35)',
+          frameBorder: 'rgba(30, 41, 66, 0.18)',
+          border: 'rgba(30, 41, 66, 0.13)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          accent: '#4B5EE6',
+        },
+        nordic: {
+          name: 'Nordic',
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          trayOuter: '#1D333F',
+          trayInner: '#0C171D',
+          tileBg: '#12222B',
+          tileStroke: 'rgba(140, 210, 215, 0.10)',
+          wallTop: '#2B4957',
+          wallSide: '#172B35',
+          wallHighlight: 'rgba(150, 230, 235, 0.18)',
+          frameBorder: 'rgba(140, 210, 215, 0.26)',
+          border: 'rgba(140, 210, 215, 0.17)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#78A6AE',
+          pillBg: '#1B313C',
+          pillText: '#97DFDA',
+          accent: '#2AA6A0',
+        },
+        paper: {
+          name: 'Warm Paper',
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          trayOuter: '#D5C5AC',
+          trayInner: '#E4D8C5',
+          tileBg: '#EFE5D4',
+          tileStroke: 'rgba(65, 50, 35, 0.10)',
+          wallTop: '#8C7B68',
+          wallSide: '#645646',
+          wallHighlight: 'rgba(255, 250, 240, 0.35)',
+          frameBorder: 'rgba(65, 50, 35, 0.20)',
+          border: 'rgba(65, 50, 35, 0.14)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          accent: '#D97736',
+        },
+        emerald: {
+          name: 'Emerald',
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          trayOuter: '#1A3027',
+          trayInner: '#0A130F',
+          tileBg: '#101F19',
+          tileStroke: 'rgba(120, 224, 175, 0.10)',
+          wallTop: '#264438',
+          wallSide: '#152921',
+          wallHighlight: 'rgba(140, 240, 190, 0.18)',
+          frameBorder: 'rgba(120, 224, 175, 0.25)',
+          border: 'rgba(120, 224, 175, 0.17)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#6B9B84',
+          pillBg: '#1A2E25',
+          pillText: '#8CE5B7',
+          accent: '#28A973',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          trayOuter: '#312532',
+          trayInner: '#130E14',
+          tileBg: '#1D151E',
+          tileStroke: 'rgba(235, 175, 195, 0.10)',
+          wallTop: '#4A364B',
+          wallSide: '#2C1F2D',
+          wallHighlight: 'rgba(245, 190, 215, 0.18)',
+          frameBorder: 'rgba(235, 175, 195, 0.25)',
+          border: 'rgba(235, 175, 195, 0.17)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#9C808F',
+          pillBg: '#302431',
+          pillText: '#E8B2C8',
+          accent: '#D95D89',
+        },
+      };
+
+      const BLOCK_COLORS = [
+        { name: 'Emerald',    sym: 'A', main: '#28C97E', bright: '#7AF2B8', dark: '#138B53', glow: 'rgba(40, 201, 126, 0.52)' },
+        { name: 'Coral Pink', sym: 'B', main: '#F44E82', bright: '#FF9AB9', dark: '#B32250', glow: 'rgba(244, 78, 130, 0.52)' },
+        { name: 'Amber Gold', sym: 'C', main: '#F5B724', bright: '#FFE28A', dark: '#B67B05', glow: 'rgba(245, 183, 36, 0.52)' },
+        { name: 'Violet',     sym: 'D', main: '#9E63FF', bright: '#D4B8FF', dark: '#632EC8', glow: 'rgba(158, 99, 255, 0.52)' },
+        { name: 'Cyan',       sym: 'E', main: '#28B8F6', bright: '#94E1FF', dark: '#0B7BB0', glow: 'rgba(40, 184, 246, 0.52)' },
+        { name: 'Tangerine',  sym: 'F', main: '#FF7A3D', bright: '#FFBA96', dark: '#C04710', glow: 'rgba(255, 122, 61, 0.52)' },
+      ];
+
+      const CHAPTERS = [
+        { name: 'Warm-Up',     min: 1,  max: 8  },
+        { name: 'Studio',      min: 9,  max: 16 },
+        { name: 'Workshop',    min: 17, max: 24 },
+        { name: 'Vault',       min: 25, max: 32 },
+        { name: 'Masterpiece', min: 33, max: 40 },
+        { name: 'Endless',     min: 41, max: 9999 },
+      ];
+
+      function getChapterSpec(level) {
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const ch = CHAPTERS[i];
+          if (level >= ch.min && level <= ch.max) {
+            return {
+              chapter: ch.name,
+              index: i,
+              nextChapter: CHAPTERS[i + 1] ? CHAPTERS[i + 1].name : null,
+              min: ch.min,
+              max: ch.max,
+            };
+          }
+        }
+        return { chapter: 'Endless', index: 5, nextChapter: null, min: 41, max: 9999 };
+      }
+
+      const SHAPES_LIB = {
+        '1x1': [[0,0]],
+        '1x2': [[0,0],[0,1]],
+        '2x1': [[0,0],[1,0]],
+        '1x3': [[0,0],[0,1],[0,2]],
+        '3x1': [[0,0],[1,0],[2,0]],
+        '2x2': [[0,0],[0,1],[1,0],[1,1]],
+        'L0':  [[0,0],[1,0],[1,1]],
+        'L1':  [[0,0],[0,1],[1,0]],
+        'L2':  [[0,0],[0,1],[1,1]],
+        'L3':  [[0,1],[1,0],[1,1]],
+      };
+
+      // ============================================================
+      // 2. 40 Mathematically Verified Solvable Curated Levels
+      // ============================================================
+      const CURATED_LEVELS = [
+        {"w":5,"h":5,"par":5,"walls":[],"gates":[{"side":"left","start":1,"len":2,"color":0},{"side":"top","start":1,"len":2,"color":2},{"side":"right","start":0,"len":2,"color":1}],"blocks":[{"color":0,"cells":[[0,0],[1,0]],"r":1,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":3,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":1,"c":1,"axis":null},{"color":1,"cells":[[0,0]],"r":0,"c":4,"axis":null}],"sol":[[3,"E",2,0,4],[0,"M",2,4],[2,"E",2,0,3],[0,"E",0,1,0],[1,"E",1,0,1]]},
+        {"w":5,"h":5,"par":6,"walls":[],"gates":[{"side":"left","start":1,"len":1,"color":0},{"side":"top","start":1,"len":2,"color":1},{"side":"left","start":3,"len":2,"color":2}],"blocks":[{"color":0,"cells":[[0,0]],"r":0,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":2,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":2,"c":3,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":1,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":0,"axis":null}],"sol":[[2,"E",2,4,0],[1,"M",3,3],[3,"E",2,3,0],[4,"E",1,0,1],[0,"E",0,1,0],[1,"E",1,0,1]]},
+        {"w":5,"h":5,"par":7,"walls":[],"gates":[{"side":"bottom","start":2,"len":2,"color":0},{"side":"top","start":0,"len":2,"color":1},{"side":"bottom","start":0,"len":2,"color":2},{"side":"bottom","start":4,"len":1,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":2,"axis":null},{"color":1,"cells":[[0,0]],"r":3,"c":2,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":0,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":2,"c":1,"axis":null},{"color":1,"cells":[[0,0],[1,0]],"r":2,"c":4,"axis":null}],"sol":[[1,"M",4,2],[4,"M",1,4],[3,"E",3,3,4],[2,"E",2,3,0],[1,"E",1,0,1],[0,"E",0,3,2],[4,"E",1,0,1]]},
+        {"w":5,"h":5,"par":8,"walls":[],"gates":[{"side":"bottom","start":1,"len":3,"color":0},{"side":"right","start":4,"len":1,"color":1},{"side":"left","start":1,"len":2,"color":2},{"side":"right","start":2,"len":1,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[0,2]],"r":1,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":2,"axis":null},{"color":2,"cells":[[0,0],[1,0],[1,1]],"r":2,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":4,"c":2,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":3,"c":0,"axis":null},{"color":0,"cells":[[0,1],[1,0],[1,1]],"r":0,"c":0,"axis":null}],"sol":[[4,"M",4,0],[2,"M",2,0],[3,"E",3,2,2],[4,"E",0,4,1],[0,"E",0,4,1],[1,"E",1,4,3],[5,"E",0,3,2],[2,"E",2,1,0]]},
+        {"w":5,"h":5,"par":9,"walls":[],"gates":[{"side":"left","start":0,"len":2,"color":0},{"side":"right","start":2,"len":2,"color":1},{"side":"bottom","start":2,"len":2,"color":2},{"side":"left","start":4,"len":1,"color":3}],"blocks":[{"color":0,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":1,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0],[1,1]],"r":3,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":3,"c":1,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":3,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":3,"axis":null}],"sol":[[5,"M",0,0],[0,"M",0,3],[1,"E",1,2,3],[5,"E",1,2,3],[0,"E",0,0,0],[3,"M",2,1],[4,"E",1,2,3],[2,"E",2,3,2],[3,"E",3,4,0]]},
+        {"w":5,"h":5,"par":12,"walls":[[3,1]],"gates":[{"side":"top","start":0,"len":2,"color":0},{"side":"left","start":0,"len":3,"color":1},{"side":"top","start":2,"len":2,"color":2},{"side":"right","start":1,"len":1,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[0,1]],"r":1,"c":0,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":1,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":4,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":0,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,1]],"r":2,"c":3,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":0,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,1]],"r":2,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":0,"axis":null}],"sol":[[4,"M",3,3],[1,"M",2,3],[0,"M",1,3],[3,"M",1,0],[5,"E",0,0,0],[0,"E",0,0,0],[1,"E",1,0,0],[3,"E",3,1,2],[4,"E",1,0,0],[2,"E",2,0,2],[6,"E",1,0,0],[7,"E",2,0,2]]},
+        {"w":5,"h":5,"par":12,"walls":[[3,2]],"gates":[{"side":"top","start":2,"len":2,"color":0},{"side":"left","start":2,"len":3,"color":1},{"side":"top","start":0,"len":2,"color":2},{"side":"left","start":0,"len":2,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":3,"axis":null},{"color":1,"cells":[[0,0],[1,0],[2,0]],"r":0,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0],[1,1]],"r":1,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":4,"c":1,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":3,"c":4,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":3,"c":3,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":3,"c":0,"axis":null}],"sol":[[1,"M",0,0],[2,"M",1,1],[0,"E",0,0,2],[4,"E",0,0,3],[5,"M",0,4],[3,"M",3,3],[2,"M",1,3],[6,"E",0,0,2],[1,"E",1,2,0],[2,"E",2,0,0],[3,"E",3,1,0],[5,"E",3,0,0]]},
+        {"w":5,"h":5,"par":12,"walls":[[1,1]],"gates":[{"side":"right","start":2,"len":2,"color":0},{"side":"right","start":0,"len":2,"color":1},{"side":"top","start":4,"len":1,"color":2},{"side":"bottom","start":1,"len":2,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[1,0],[1,1]],"r":2,"c":2,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":0,"c":2,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":2,"c":1,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":1,"c":4,"axis":null},{"color":1,"cells":[[0,0],[1,0]],"r":1,"c":0,"axis":null},{"color":1,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":0,"axis":null},{"color":3,"cells":[[0,1],[1,0],[1,1]],"r":3,"c":3,"axis":null}],"sol":[[2,"M",3,0],[0,"M",3,1],[1,"M",2,2],[5,"E",1,0,2],[3,"M",0,2],[1,"E",1,0,3],[6,"M",0,3],[0,"E",0,2,3],[3,"E",3,3,2],[6,"E",3,3,1],[2,"E",2,0,4],[4,"E",1,0,4]]},
+        {"w":5,"h":6,"par":11,"walls":[],"gates":[{"side":"left","start":2,"len":2,"color":0},{"side":"top","start":2,"len":2,"color":1},{"side":"bottom","start":0,"len":2,"color":2},{"side":"right","start":3,"len":3,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[1,0]],"r":3,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":1,"axis":null},{"color":2,"cells":[[0,1],[1,0],[1,1]],"r":4,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":1,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":1,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":2,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":0,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":1,"c":2,"axis":null}],"sol":[[2,"E",2,4,0],[1,"M",0,0],[4,"E",1,0,2],[5,"M",0,3],[0,"M",1,3],[3,"E",3,3,3],[6,"E",3,3,4],[0,"E",0,2,0],[5,"E",2,4,0],[7,"E",3,3,4],[1,"E",1,0,2]]},
+        {"w":5,"h":6,"par":11,"walls":[[1,2]],"gates":[{"side":"right","start":3,"len":2,"color":0},{"side":"bottom","start":0,"len":2,"color":1},{"side":"top","start":2,"len":2,"color":2},{"side":"left","start":2,"len":2,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":2,"c":2,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":1,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":0,"c":2,"axis":null},{"color":0,"cells":[[0,0],[1,0],[1,1]],"r":4,"c":0,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":1,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":0,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":3,"axis":null}],"sol":[[2,"M",0,0],[6,"E",3,2,0],[1,"M",2,0],[7,"M",2,1],[0,"E",0,3,3],[4,"E",0,3,3],[5,"E",0,3,3],[7,"E",1,4,0],[1,"E",1,4,0],[3,"E",3,2,0],[2,"E",2,0,2]]},
+        {"w":5,"h":6,"par":13,"walls":[[3,1]],"gates":[{"side":"right","start":1,"len":2,"color":0},{"side":"right","start":3,"len":1,"color":1},{"side":"top","start":0,"len":2,"color":2},{"side":"top","start":3,"len":1,"color":3},{"side":"left","start":4,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[0,2]],"r":2,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1],[0,2]],"r":5,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0]],"r":3,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":3,"c":2,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":2,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":2,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":1,"c":0,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":0,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":5,"c":3,"axis":null}],"sol":[[0,"E",0,2,2],[4,"M",3,0],[6,"M",2,2],[7,"M",2,0],[5,"E",2,0,0],[7,"E",0,1,3],[6,"M",2,1],[2,"E",2,0,0],[3,"E",3,0,3],[8,"E",2,0,0],[1,"E",1,3,2],[4,"E",4,4,0],[6,"E",4,4,0]]},
+        {"w":5,"h":6,"par":15,"walls":[[1,1]],"gates":[{"side":"bottom","start":3,"len":2,"color":0},{"side":"left","start":2,"len":1,"color":1},{"side":"bottom","start":0,"len":1,"color":2},{"side":"right","start":2,"len":3,"color":3},{"side":"top","start":3,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[1,0],[1,1]],"r":4,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":0,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":3,"c":3,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,1]],"r":1,"c":2,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":3,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":0,"c":4,"axis":null},{"color":4,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":4,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null}],"sol":[[2,"E",2,3,0],[5,"M",3,0],[8,"M",1,0],[0,"M",4,0],[3,"M",4,2],[1,"M",0,0],[4,"M",2,1],[7,"E",4,0,3],[3,"E",3,3,4],[0,"E",0,4,3],[5,"E",0,5,3],[6,"E",2,4,0],[4,"E",4,0,3],[8,"E",4,0,3],[1,"E",1,2,0]]},
+        {"w":6,"h":6,"par":15,"walls":[[1,1],[1,3]],"gates":[{"side":"bottom","start":0,"len":2,"color":0},{"side":"left","start":1,"len":2,"color":1},{"side":"right","start":2,"len":2,"color":2},{"side":"top","start":4,"len":2,"color":3},{"side":"bottom","start":2,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":1,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":4,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":4,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":2,"c":4,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":2,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":3,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":0,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":3,"c":4,"axis":null},{"color":3,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":2,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":0,"c":0,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,1]],"r":4,"c":4,"axis":null}],"sol":[[5,"M",1,0],[0,"E",0,4,0],[1,"M",4,0],[10,"E",4,4,2],[7,"M",5,4],[3,"M",4,4],[2,"E",2,2,4],[3,"E",3,0,4],[6,"E",3,0,4],[8,"E",3,0,4],[4,"E",4,5,2],[5,"E",2,2,5],[1,"E",1,1,0],[7,"E",1,2,0],[9,"E",2,2,4]]},
+        {"w":6,"h":6,"par":15,"walls":[[3,1]],"gates":[{"side":"left","start":3,"len":3,"color":0},{"side":"top","start":0,"len":2,"color":1},{"side":"right","start":0,"len":3,"color":2},{"side":"right","start":3,"len":2,"color":3},{"side":"left","start":0,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":3,"c":3,"axis":null},{"color":1,"cells":[[0,0],[1,0]],"r":4,"c":2,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":2,"axis":null},{"color":3,"cells":[[0,0],[1,0],[1,1]],"r":1,"c":1,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":4,"axis":null},{"color":2,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":5,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":3,"c":0,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":5,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":0,"c":0,"axis":null}],"sol":[[0,"M",4,3],[3,"M",1,0],[2,"M",2,3],[4,"M",0,3],[5,"E",2,0,5],[2,"E",2,1,4],[0,"M",1,4],[3,"E",3,3,4],[7,"E",4,1,0],[0,"M",3,4],[8,"E",2,2,4],[1,"E",1,0,1],[4,"E",4,0,0],[6,"E",1,0,0],[0,"E",0,4,0]]},
+        {"w":6,"h":6,"par":16,"walls":[[4,2],[1,1]],"gates":[{"side":"top","start":2,"len":3,"color":0},{"side":"right","start":0,"len":3,"color":1},{"side":"bottom","start":3,"len":2,"color":2},{"side":"right","start":3,"len":3,"color":3},{"side":"bottom","start":0,"len":3,"color":4}],"blocks":[{"color":0,"cells":[[0,1],[1,0],[1,1]],"r":4,"c":3,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":3,"axis":null},{"color":2,"cells":[[0,0],[1,0],[1,1]],"r":2,"c":1,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":4,"c":0,"axis":null},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":4,"axis":null},{"color":0,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":0,"axis":null},{"color":1,"cells":[[0,0],[1,0]],"r":3,"c":3,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":0,"c":5,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":2,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0]],"r":1,"c":2,"axis":null}],"sol":[[5,"E",0,0,2],[9,"M",0,2],[1,"M",1,2],[7,"E",0,0,4],[1,"E",1,0,4],[6,"E",1,0,5],[4,"M",0,3],[0,"M",1,4],[2,"E",2,4,3],[3,"E",3,3,5],[8,"E",3,3,5],[0,"M",2,4],[4,"E",4,4,0],[0,"M",0,4],[9,"E",2,4,3],[0,"E",0,0,3]]},
+        {"w":6,"h":6,"par":17,"walls":[[1,3]],"gates":[{"side":"top","start":1,"len":3,"color":0},{"side":"right","start":4,"len":2,"color":1},{"side":"left","start":4,"len":2,"color":2},{"side":"bottom","start":0,"len":3,"color":3},{"side":"bottom","start":4,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,1]],"r":4,"c":0,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0]],"r":2,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":4,"c":4,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":0,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":1,"c":5,"axis":null},{"color":0,"cells":[[0,0],[1,0],[2,0]],"r":0,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":3,"c":3,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":1,"c":4,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":4,"c":2,"axis":null}],"sol":[[3,"M",5,4],[9,"M",5,2],[7,"M",4,2],[5,"M",0,5],[8,"M",3,5],[2,"M",2,4],[1,"M",2,2],[6,"E",0,0,1],[0,"E",0,0,1],[9,"E",0,0,1],[3,"E",3,5,1],[4,"E",4,5,4],[7,"E",3,5,0],[8,"E",0,0,1],[1,"E",1,4,4],[2,"E",2,4,0],[5,"E",3,4,2]]},
+        {"w":6,"h":6,"par":14,"walls":[[3,3]],"gates":[{"side":"right","start":2,"len":3,"color":0},{"side":"right","start":0,"len":2,"color":1},{"side":"top","start":0,"len":2,"color":2},{"side":"top","start":3,"len":3,"color":3},{"side":"left","start":3,"len":3,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[1,0],[1,1]],"r":1,"c":0,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,1]],"r":0,"c":1,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0]],"r":2,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":4,"c":2,"axis":null},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":4,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0],[1,1]],"r":4,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":3,"c":0,"axis":"v"},{"color":2,"cells":[[0,0],[1,0]],"r":1,"c":4,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":5,"c":1,"axis":"h"}],"sol":[[9,"E",4,5,0],[3,"M",5,0],[6,"M",4,2],[4,"M",4,4],[8,"M",2,4],[5,"E",1,0,4],[1,"E",1,0,4],[8,"E",2,0,1],[0,"E",0,2,4],[2,"E",2,0,0],[7,"E",2,0,0],[3,"E",3,0,3],[4,"E",4,3,0],[6,"E",3,0,4]]},
+        {"w":6,"h":6,"par":14,"walls":[[4,3]],"gates":[{"side":"left","start":0,"len":2,"color":0},{"side":"right","start":0,"len":4,"color":1},{"side":"bottom","start":4,"len":2,"color":2},{"side":"top","start":3,"len":3,"color":3}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,1]],"r":0,"c":0,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":1,"c":5,"axis":"v"},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":5,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":3,"c":4,"axis":null},{"color":1,"cells":[[0,0],[1,0],[2,0]],"r":1,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":1,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":3,"axis":"h"},{"color":2,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":3,"axis":null}],"sol":[[7,"E",1,0,4],[5,"M",2,0],[0,"E",0,0,0],[1,"M",0,0],[3,"M",5,0],[8,"M",1,1],[2,"M",0,5],[4,"E",3,0,3],[2,"E",2,4,5],[8,"E",2,4,4],[1,"E",1,0,4],[5,"E",1,0,5],[6,"E",2,4,4],[3,"E",3,0,3]]},
+        {"w":6,"h":6,"par":15,"walls":[[3,2],[4,1]],"gates":[{"side":"top","start":2,"len":2,"color":0},{"side":"top","start":0,"len":2,"color":1},{"side":"left","start":0,"len":2,"color":2},{"side":"bottom","start":0,"len":1,"color":3},{"side":"bottom","start":3,"len":3,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,1]],"r":0,"c":1,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":4,"c":2,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":3,"axis":"h"},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":0,"axis":"v"},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":4,"c":4,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":0,"c":5,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":2,"c":1,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":2,"c":2,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null}],"sol":[[3,"E",3,3,0],[6,"M",2,5],[9,"M",3,0],[2,"M",0,4],[0,"E",0,0,2],[2,"E",2,0,0],[6,"E",0,0,3],[4,"M",0,4],[8,"M",0,3],[5,"E",2,0,0],[1,"E",1,0,0],[4,"E",4,4,4],[7,"E",4,4,3],[8,"E",4,5,3],[9,"E",4,4,3]]},
+        {"w":6,"h":6,"par":16,"walls":[[3,1],[4,4]],"gates":[{"side":"bottom","start":0,"len":2,"color":0},{"side":"bottom","start":3,"len":3,"color":1},{"side":"top","start":3,"len":3,"color":2},{"side":"left","start":0,"len":3,"color":3},{"side":"right","start":2,"len":1,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":2,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":1,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":2,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":0,"c":5,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":2,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":3,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":1,"c":1,"axis":null},{"color":1,"cells":[[0,0],[1,0],[2,0]],"r":3,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":0,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":5,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":2,"c":5,"axis":"v"}],"sol":[[10,"M",4,5],[4,"E",4,2,4],[3,"M",1,4],[2,"E",2,0,3],[8,"E",2,0,3],[6,"E",3,0,0],[10,"E",2,0,5],[3,"M",3,5],[0,"M",0,5],[5,"M",1,4],[9,"E",2,0,3],[1,"E",1,4,3],[5,"E",3,0,0],[7,"E",1,3,3],[0,"E",0,3,0],[3,"E",3,1,0]]},
+        {"w":6,"h":6,"par":17,"walls":[[4,2],[2,2]],"gates":[{"side":"right","start":4,"len":2,"color":0},{"side":"top","start":3,"len":3,"color":1},{"side":"left","start":3,"len":2,"color":2},{"side":"right","start":1,"len":3,"color":3},{"side":"top","start":0,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[1,0],[1,1]],"r":0,"c":0,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":3,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":1,"c":5,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":3,"c":0,"axis":null},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":3,"axis":null},{"color":0,"cells":[[0,0],[0,1],[0,2]],"r":5,"c":0,"axis":"h"},{"color":2,"cells":[[0,0],[0,1]],"r":5,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":3,"c":5,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":0,"c":2,"axis":null}],"sol":[[1,"E",1,0,3],[4,"M",0,3],[5,"M",2,3],[7,"M",4,3],[6,"M",5,2],[3,"M",4,1],[0,"M",2,1],[9,"E",2,3,0],[4,"E",4,0,0],[2,"E",2,3,0],[3,"E",3,1,5],[8,"E",3,1,5],[6,"E",0,5,3],[7,"E",2,4,0],[5,"M",0,4],[0,"E",0,4,4],[5,"E",2,3,0]]},
+        {"w":6,"h":6,"par":18,"walls":[[3,4],[2,3]],"gates":[{"side":"left","start":1,"len":1,"color":0},{"side":"bottom","start":2,"len":2,"color":0},{"side":"left","start":4,"len":2,"color":1},{"side":"right","start":3,"len":2,"color":2},{"side":"bottom","start":1,"len":1,"color":3},{"side":"right","start":0,"len":2,"color":4},{"side":"top","start":0,"len":3,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":2,"axis":"v"},{"color":1,"cells":[[0,0],[1,0]],"r":4,"c":4,"axis":null},{"color":2,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":4,"axis":null},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":1,"axis":"v"},{"color":4,"cells":[[0,0],[1,0]],"r":0,"c":2,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":2,"c":0,"axis":"v"},{"color":2,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":0,"c":3,"axis":"h"},{"color":4,"cells":[[0,0],[1,0]],"r":4,"c":5,"axis":null},{"color":5,"cells":[[0,0],[0,1],[0,2]],"r":5,"c":1,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":1,"c":3,"axis":"h"}],"sol":[[7,"E",5,0,4],[6,"M",0,1],[5,"E",6,0,0],[6,"M",4,0],[4,"M",2,0],[10,"E",0,1,0],[2,"M",0,3],[8,"E",5,0,5],[1,"M",1,5],[9,"M",5,3],[0,"E",1,3,2],[3,"E",4,3,1],[9,"M",3,1],[6,"E",3,3,5],[1,"E",2,4,0],[4,"E",5,0,5],[9,"E",6,0,0],[2,"E",3,3,4]]},
+        {"w":6,"h":6,"par":19,"walls":[[2,2],[3,4]],"gates":[{"side":"right","start":3,"len":2,"color":0},{"side":"bottom","start":0,"len":2,"color":1},{"side":"top","start":0,"len":2,"color":2},{"side":"left","start":4,"len":2,"color":3},{"side":"left","start":2,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[1,0]],"r":4,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":1,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":4,"c":1,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":4,"axis":null},{"color":4,"cells":[[0,0],[0,1],[0,2]],"r":3,"c":1,"axis":"h"},{"color":1,"cells":[[0,0],[0,1],[1,1]],"r":1,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":0,"c":3,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":2,"c":0,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":1,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":1,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":5,"c":0,"axis":"h"}],"sol":[[10,"E",3,5,0],[9,"M",0,0],[6,"M",0,4],[8,"M",0,2],[7,"M",4,0],[4,"E",4,3,0],[0,"M",1,3],[2,"M",3,2],[7,"M",4,2],[5,"E",1,4,0],[9,"E",1,5,0],[8,"E",4,2,0],[6,"E",3,4,0],[7,"M",0,2],[2,"E",2,0,0],[3,"E",3,4,0],[0,"E",0,3,5],[7,"E",0,3,5],[1,"E",1,4,0]]},
+        {"w":6,"h":6,"par":20,"walls":[[2,4],[3,3]],"gates":[{"side":"top","start":3,"len":2,"color":0},{"side":"left","start":4,"len":2,"color":1},{"side":"bottom","start":3,"len":3,"color":2},{"side":"left","start":1,"len":2,"color":3},{"side":"right","start":4,"len":1,"color":4},{"side":"top","start":0,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,1]],"r":2,"c":0,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":4,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":1,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":1,"c":2,"axis":"h"},{"color":4,"cells":[[0,0],[0,1]],"r":4,"c":4,"axis":"h"},{"color":5,"cells":[[0,0],[1,0]],"r":4,"c":0,"axis":"v"},{"color":3,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":1,"axis":null},{"color":5,"cells":[[0,0]],"r":2,"c":5,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":0,"c":5,"axis":null},{"color":1,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":2,"c":2,"axis":"h"},{"color":0,"cells":[[0,0]],"r":3,"c":0,"axis":null}],"sol":[[4,"E",4,4,4],[7,"M",5,5],[8,"M",3,4],[9,"M",0,3],[2,"M",0,1],[3,"E",3,1,0],[7,"E",5,0,0],[2,"M",1,3],[0,"M",0,1],[10,"E",3,2,0],[11,"M",2,3],[5,"E",5,0,0],[6,"E",3,1,0],[1,"E",1,4,0],[8,"E",5,0,0],[0,"M",4,4],[2,"E",2,5,3],[9,"E",1,4,0],[0,"E",0,0,3],[11,"E",0,0,3]]},
+        {"w":6,"h":7,"par":17,"walls":[[5,1],[4,2]],"gates":[{"side":"left","start":0,"len":3,"color":0},{"side":"bottom","start":3,"len":2,"color":1},{"side":"right","start":0,"len":3,"color":2},{"side":"top","start":3,"len":2,"color":3},{"side":"right","start":5,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[1,0]],"r":0,"c":4,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":5,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":0,"axis":"h"},{"color":3,"cells":[[0,0],[1,0]],"r":5,"c":0,"axis":null},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":4,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":3,"c":5,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":2,"c":2,"axis":"h"},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":5,"c":2,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":3,"c":2,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":0,"c":3,"axis":"v"},{"color":0,"cells":[[0,0],[1,0]],"r":3,"c":4,"axis":null}],"sol":[[9,"E",3,0,3],[0,"M",0,3],[4,"M",0,4],[6,"E",2,2,4],[2,"M",0,1],[8,"M",4,0],[0,"E",0,1,0],[10,"E",0,1,0],[4,"M",2,2],[2,"E",2,0,4],[5,"E",2,1,5],[1,"M",0,2],[4,"E",4,5,4],[7,"E",2,1,4],[1,"E",1,5,3],[8,"E",4,5,4],[3,"E",3,0,3]]},
+        {"w":6,"h":7,"par":18,"walls":[[1,1],[5,3]],"gates":[{"side":"bottom","start":3,"len":3,"color":0},{"side":"top","start":3,"len":3,"color":1},{"side":"left","start":0,"len":1,"color":2},{"side":"left","start":3,"len":3,"color":3},{"side":"right","start":0,"len":2,"color":4}],"blocks":[{"color":0,"cells":[[0,0],[0,1]],"r":1,"c":4,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":5,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":1,"axis":"h"},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":4,"axis":null},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":3,"c":1,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":2,"c":5,"axis":"v"},{"color":1,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":2,"c":0,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":5,"c":1,"axis":null},{"color":3,"cells":[[0,0]],"r":2,"c":2,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":1,"c":2,"axis":"h"},{"color":0,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null},{"color":1,"cells":[[0,0]],"r":0,"c":4,"axis":null}],"sol":[[11,"E",1,0,4],[4,"M",3,2],[6,"M",3,0],[10,"M",1,0],[2,"E",2,0,0],[0,"M",0,0],[9,"E",4,1,4],[8,"M",2,1],[4,"E",4,0,4],[6,"E",1,0,3],[7,"E",4,0,4],[3,"E",3,3,0],[8,"E",3,3,0],[5,"M",1,5],[1,"E",1,0,3],[0,"E",0,6,4],[5,"E",0,5,5],[10,"E",0,5,4]]},
+        {"w":6,"h":7,"par":20,"walls":[[3,3],[5,2]],"gates":[{"side":"top","start":3,"len":3,"color":0},{"side":"left","start":3,"len":3,"color":1},{"side":"left","start":0,"len":2,"color":2},{"side":"right","start":3,"len":3,"color":3},{"side":"right","start":0,"len":2,"color":4},{"side":"bottom","start":0,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[1,0],[1,1]],"r":0,"c":2,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":4,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0]],"r":1,"c":0,"axis":null},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":2,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":0,"axis":null},{"color":5,"cells":[[0,1],[1,0],[1,1]],"r":5,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":0,"c":0,"axis":null},{"color":1,"cells":[[0,0],[1,0]],"r":1,"c":4,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":5,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":0,"c":4,"axis":"h"},{"color":5,"cells":[[0,0],[1,0]],"r":1,"c":5,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":3,"c":4,"axis":null}],"sol":[[1,"M",5,4],[11,"M",3,5],[7,"M",4,4],[0,"M",1,3],[6,"M",0,2],[2,"E",2,0,0],[6,"M",1,1],[9,"E",2,0,0],[0,"E",0,0,3],[10,"M",1,3],[11,"E",4,0,5],[6,"E",3,3,4],[10,"M",2,4],[4,"E",4,0,4],[8,"E",2,0,0],[10,"E",5,5,1],[7,"E",1,3,0],[1,"E",1,3,0],[3,"E",3,3,5],[5,"E",5,5,0]]},
+        {"w":6,"h":7,"par":21,"walls":[[3,2],[2,3],[4,1]],"gates":[{"side":"left","start":0,"len":3,"color":0},{"side":"top","start":1,"len":2,"color":0},{"side":"bottom","start":2,"len":2,"color":1},{"side":"left","start":5,"len":2,"color":2},{"side":"right","start":6,"len":1,"color":3},{"side":"right","start":3,"len":3,"color":4},{"side":"top","start":4,"len":1,"color":4},{"side":"right","start":0,"len":1,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":2,"axis":"h"},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":4,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":5,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":6,"c":1,"axis":"h"},{"color":4,"cells":[[0,0],[1,0]],"r":2,"c":4,"axis":"v"},{"color":5,"cells":[[0,0],[0,1]],"r":5,"c":4,"axis":null},{"color":4,"cells":[[0,0],[0,1],[0,2]],"r":5,"c":0,"axis":"h"},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":0,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":3,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":6,"c":4,"axis":null},{"color":0,"cells":[[0,0]],"r":2,"c":2,"axis":"h"},{"color":2,"cells":[[0,0],[1,0]],"r":3,"c":5,"axis":null},{"color":0,"cells":[[0,0],[1,0],[2,0]],"r":1,"c":1,"axis":"v"}],"sol":[[4,"M",3,4],[1,"M",2,4],[0,"M",0,4],[7,"M",1,2],[12,"E",1,0,1],[10,"E",0,2,0],[7,"M",3,0],[0,"E",0,0,0],[1,"M",2,0],[4,"E",6,0,4],[8,"E",6,0,4],[2,"M",3,3],[11,"M",0,3],[5,"E",7,0,4],[6,"E",5,5,3],[9,"E",3,5,0],[3,"E",4,6,4],[2,"E",3,5,0],[11,"E",3,5,0],[1,"E",2,6,2],[7,"E",2,6,2]]},
+        {"w":7,"h":7,"par":19,"walls":[[2,2],[3,1]],"gates":[{"side":"top","start":5,"len":2,"color":0},{"side":"top","start":3,"len":1,"color":1},{"side":"top","start":1,"len":2,"color":2},{"side":"bottom","start":3,"len":1,"color":3},{"side":"left","start":3,"len":3,"color":4},{"side":"right","start":3,"len":3,"color":5}],"blocks":[{"color":0,"cells":[[0,1],[1,0],[1,1]],"r":5,"c":1,"axis":null},{"color":1,"cells":[[0,0]],"r":1,"c":4,"axis":null},{"color":2,"cells":[[0,0],[1,0],[2,0]],"r":2,"c":6,"axis":null},{"color":3,"cells":[[0,0]],"r":0,"c":3,"axis":"v"},{"color":4,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":5,"axis":null},{"color":5,"cells":[[0,0],[1,0],[2,0]],"r":4,"c":4,"axis":null},{"color":1,"cells":[[0,0],[1,0]],"r":0,"c":2,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":2,"c":5,"axis":"v"},{"color":5,"cells":[[0,0],[1,0],[2,0]],"r":4,"c":0,"axis":null},{"color":4,"cells":[[0,0]],"r":0,"c":4,"axis":null},{"color":5,"cells":[[0,0],[0,1],[0,2]],"r":3,"c":2,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":5,"c":3,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":1,"c":3,"axis":null}],"sol":[[2,"M",4,6],[7,"M",4,5],[10,"E",5,3,4],[12,"M",2,6],[11,"M",3,2],[3,"E",3,6,3],[1,"E",1,0,3],[6,"E",1,0,3],[9,"E",4,3,0],[11,"E",2,0,2],[12,"E",2,0,2],[4,"M",0,3],[0,"E",0,0,5],[7,"E",0,0,5],[2,"M",0,6],[5,"E",5,3,6],[8,"E",5,3,6],[2,"E",2,0,1],[4,"E",4,4,0]]},
+        {"w":7,"h":7,"par":22,"walls":[[1,5],[5,4],[4,2]],"gates":[{"side":"right","start":3,"len":2,"color":0},{"side":"left","start":3,"len":1,"color":1},{"side":"bottom","start":3,"len":1,"color":2},{"side":"left","start":4,"len":2,"color":3},{"side":"left","start":2,"len":1,"color":4},{"side":"top","start":1,"len":2,"color":4},{"side":"bottom","start":4,"len":3,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":4,"axis":null},{"color":1,"cells":[[0,0],[0,1],[0,2]],"r":3,"c":0,"axis":"h"},{"color":2,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null},{"color":3,"cells":[[0,1],[1,0],[1,1]],"r":0,"c":1,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":4,"c":1,"axis":"v"},{"color":5,"cells":[[0,0],[0,1],[1,1]],"r":2,"c":3,"axis":null},{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":5,"c":5,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":2,"c":0,"axis":"h"},{"color":3,"cells":[[0,0],[0,1],[1,0]],"r":2,"c":5,"axis":null},{"color":0,"cells":[[0,0],[0,1]],"r":4,"c":4,"axis":"h"},{"color":5,"cells":[[0,0],[1,0]],"r":3,"c":3,"axis":null},{"color":5,"cells":[[0,0],[0,1],[1,0]],"r":5,"c":2,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":0,"c":3,"axis":"v"},{"color":2,"cells":[[0,0],[1,0]],"r":3,"c":6,"axis":null}],"sol":[[1,"E",1,3,0],[7,"E",4,2,0],[4,"M",3,1],[11,"M",5,0],[10,"M",5,2],[5,"M",2,1],[12,"E",2,5,3],[8,"M",2,3],[13,"M",0,6],[9,"E",0,4,5],[6,"E",0,3,5],[8,"M",4,3],[0,"E",0,3,5],[5,"E",6,5,5],[3,"M",0,2],[4,"E",5,0,1],[11,"E",6,5,5],[3,"E",3,4,0],[8,"E",3,4,0],[2,"E",2,5,3],[10,"E",6,5,5],[13,"E",2,5,3]]},
+        {"w":7,"h":7,"par":23,"walls":[[2,3],[4,5]],"gates":[{"side":"left","start":5,"len":2,"color":0},{"side":"top","start":4,"len":3,"color":1},{"side":"bottom","start":2,"len":2,"color":2},{"side":"right","start":5,"len":2,"color":3},{"side":"top","start":0,"len":2,"color":4},{"side":"bottom","start":4,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,1],[1,0],[1,1]],"r":4,"c":1,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":3,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":0,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0],[1,1]],"r":5,"c":3,"axis":null},{"color":4,"cells":[[0,0]],"r":5,"c":6,"axis":null},{"color":5,"cells":[[0,0],[0,1]],"r":2,"c":0,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":0,"axis":null},{"color":5,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":5,"axis":null},{"color":1,"cells":[[0,0]],"r":0,"c":6,"axis":"v"},{"color":2,"cells":[[0,0]],"r":1,"c":2,"axis":"v"},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":1,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":0,"c":0,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":5,"c":0,"axis":"v"},{"color":0,"cells":[[0,0]],"r":6,"c":2,"axis":"h"}],"sol":[[8,"E",1,0,6],[4,"M",4,4],[3,"E",3,5,5],[12,"M",4,0],[13,"E",0,6,0],[0,"M",5,3],[9,"E",2,6,2],[6,"M",3,1],[12,"M",3,0],[0,"E",0,5,0],[6,"M",5,5],[5,"E",5,6,4],[11,"M",0,1],[4,"E",4,0,0],[12,"E",4,0,0],[11,"M",5,1],[1,"M",4,0],[6,"E",4,0,0],[11,"E",3,5,5],[2,"E",2,6,2],[10,"E",2,5,2],[1,"E",1,0,4],[7,"E",5,5,4]]},
+        {"w":7,"h":7,"par":24,"walls":[[1,2],[2,3],[5,4]],"gates":[{"side":"right","start":1,"len":1,"color":0},{"side":"top","start":0,"len":2,"color":1},{"side":"bottom","start":6,"len":1,"color":2},{"side":"right","start":2,"len":3,"color":3},{"side":"left","start":3,"len":3,"color":4},{"side":"top","start":5,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1]],"r":5,"c":0,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":5,"c":5,"axis":null},{"color":2,"cells":[[0,0],[1,0],[2,0]],"r":3,"c":6,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":1,"c":0,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,1]],"r":0,"c":4,"axis":null},{"color":5,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":2,"c":1,"axis":null},{"color":5,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":4,"axis":null},{"color":1,"cells":[[0,0]],"r":0,"c":0,"axis":null},{"color":0,"cells":[[0,0]],"r":1,"c":3,"axis":"h"},{"color":4,"cells":[[0,0],[1,0],[2,0]],"r":4,"c":2,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":0,"c":1,"axis":null},{"color":5,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":5,"axis":null},{"color":4,"cells":[[0,0]],"r":5,"c":3,"axis":null}],"sol":[[7,"E",1,0,0],[4,"M",0,3],[11,"E",5,0,5],[6,"M",3,3],[4,"M",2,4],[8,"E",0,1,6],[4,"M",1,3],[10,"E",3,2,5],[4,"M",0,2],[6,"E",5,0,5],[2,"M",1,6],[1,"M",1,4],[2,"E",2,4,6],[12,"M",0,4],[9,"M",3,3],[12,"E",4,4,0],[0,"M",6,4],[9,"E",4,3,0],[3,"E",3,3,6],[5,"M",5,1],[1,"E",1,0,0],[0,"E",0,1,5],[4,"E",4,3,0],[5,"E",5,0,5]]},
+        {"w":7,"h":7,"par":22,"walls":[[1,2],[4,5],[3,2]],"gates":[{"side":"bottom","start":3,"len":2,"color":0},{"side":"right","start":0,"len":2,"color":1},{"side":"left","start":5,"len":2,"color":2},{"side":"left","start":0,"len":2,"color":3},{"side":"top","start":1,"len":3,"color":3},{"side":"top","start":4,"len":3,"color":4},{"side":"left","start":2,"len":3,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":1,"c":3,"axis":"v"},{"color":1,"cells":[[0,0],[1,0]],"r":1,"c":0,"axis":null},{"color":2,"cells":[[0,0],[1,0],[1,1]],"r":5,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":1,"axis":null},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":0,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":2,"c":6,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,1]],"r":5,"c":5,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":5,"c":0,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,0]],"r":1,"c":5,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":0,"c":0,"axis":null},{"color":3,"cells":[[0,0]],"r":1,"c":1,"axis":"v"},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":5,"axis":"h"},{"color":3,"cells":[[0,0]],"r":0,"c":4,"axis":"h"},{"color":0,"cells":[[0,0],[1,0],[2,0]],"r":3,"c":4,"axis":"v"}],"sol":[[11,"E",1,0,5],[8,"E",1,0,5],[12,"M",0,6],[9,"E",5,0,4],[10,"E",4,0,1],[12,"E",3,0,0],[2,"M",5,2],[13,"E",0,4,4],[0,"M",0,3],[5,"M",1,6],[2,"M",2,5],[0,"E",0,5,3],[6,"E",4,0,2],[3,"M",5,5],[7,"M",0,3],[2,"E",2,5,0],[4,"M",3,2],[5,"E",6,3,0],[1,"E",1,0,6],[3,"E",3,0,0],[4,"E",5,0,5],[7,"E",1,0,5]]},
+        {"w":7,"h":7,"par":23,"walls":[[4,5],[1,1],[4,1],[2,5]],"gates":[{"side":"left","start":4,"len":3,"color":0},{"side":"left","start":1,"len":3,"color":1},{"side":"bottom","start":4,"len":2,"color":2},{"side":"top","start":0,"len":1,"color":3},{"side":"right","start":5,"len":1,"color":4},{"side":"right","start":0,"len":3,"color":5},{"side":"top","start":6,"len":1,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,1]],"r":2,"c":0,"axis":null},{"color":2,"cells":[[0,1],[1,0],[1,1]],"r":5,"c":0,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":3,"c":6,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":1,"c":3,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":1,"c":6,"axis":"v"},{"color":5,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":2,"axis":"h"},{"color":5,"cells":[[0,0],[1,0]],"r":5,"c":2,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":5,"c":6,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":"v"},{"color":2,"cells":[[0,0],[1,0],[2,0]],"r":1,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1],[0,2]],"r":6,"c":3,"axis":null},{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":5,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":2,"c":4,"axis":null}],"sol":[[1,"E",1,2,0],[9,"E",3,0,0],[6,"M",0,0],[4,"M",0,3],[10,"M",1,3],[7,"M",4,0],[10,"M",4,2],[13,"E",1,2,0],[4,"M",2,0],[0,"M",1,2],[10,"M",0,4],[11,"E",1,3,0],[2,"E",2,5,4],[10,"E",2,4,4],[7,"M",3,0],[0,"E",0,5,0],[8,"E",0,5,0],[4,"E",4,5,5],[12,"E",0,5,0],[5,"E",6,0,6],[6,"E",5,0,4],[7,"E",5,0,6],[3,"E",3,0,0]]},
+        {"w":7,"h":7,"par":24,"walls":[[4,4],[4,1],[3,2]],"gates":[{"side":"top","start":5,"len":2,"color":0},{"side":"top","start":0,"len":2,"color":1},{"side":"right","start":3,"len":2,"color":2},{"side":"left","start":0,"len":3,"color":3},{"side":"bottom","start":3,"len":3,"color":4},{"side":"bottom","start":0,"len":1,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1]],"r":4,"c":5,"axis":null},{"color":1,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":3,"axis":null},{"color":2,"cells":[[0,0]],"r":6,"c":1,"axis":null},{"color":3,"cells":[[0,0],[1,0],[1,1]],"r":5,"c":3,"axis":null},{"color":4,"cells":[[0,1],[1,0],[1,1]],"r":1,"c":5,"axis":null},{"color":5,"cells":[[0,0]],"r":1,"c":0,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":0,"c":2,"axis":null},{"color":2,"cells":[[0,0],[1,0],[1,1]],"r":2,"c":0,"axis":null},{"color":3,"cells":[[0,0]],"r":0,"c":6,"axis":"h"},{"color":3,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":2,"axis":null},{"color":2,"cells":[[0,0]],"r":3,"c":5,"axis":"h"},{"color":1,"cells":[[0,0],[0,1],[1,1]],"r":0,"c":0,"axis":null},{"color":0,"cells":[[0,0],[0,1],[1,1]],"r":5,"c":4,"axis":null},{"color":0,"cells":[[0,0],[1,0]],"r":5,"c":6,"axis":"v"}],"sol":[[11,"E",2,3,6],[12,"E",1,0,0],[6,"M",1,1],[9,"M",1,2],[8,"E",3,0,0],[1,"M",2,3],[9,"M",0,2],[4,"M",0,3],[0,"E",0,0,5],[14,"E",0,0,6],[13,"E",0,0,5],[3,"M",0,5],[2,"E",2,4,6],[1,"M",5,2],[4,"E",4,5,4],[9,"M",5,5],[6,"E",2,3,6],[5,"M",0,0],[7,"E",2,3,5],[3,"E",3,1,0],[5,"E",5,6,0],[9,"E",3,1,0],[1,"E",1,0,0],[10,"E",3,1,0]]},
+        {"w":7,"h":7,"par":24,"walls":[[4,2],[4,4],[5,1],[4,3]],"gates":[{"side":"right","start":0,"len":1,"color":0},{"side":"right","start":1,"len":1,"color":1},{"side":"bottom","start":5,"len":2,"color":2},{"side":"left","start":4,"len":2,"color":3},{"side":"bottom","start":0,"len":2,"color":4},{"side":"top","start":5,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1]],"r":6,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":1,"c":4,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":5,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,0]],"r":2,"c":5,"axis":null},{"color":4,"cells":[[0,0],[0,1]],"r":6,"c":4,"axis":null},{"color":5,"cells":[[0,1],[1,0],[1,1]],"r":2,"c":1,"axis":null},{"color":1,"cells":[[0,0]],"r":0,"c":2,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":3,"c":0,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":1,"c":3,"axis":null},{"color":2,"cells":[[0,0],[1,0],[2,0]],"r":3,"c":6,"axis":"v"},{"color":3,"cells":[[0,0]],"r":1,"c":1,"axis":null},{"color":0,"cells":[[0,0]],"r":0,"c":3,"axis":"h"},{"color":5,"cells":[[0,0],[1,0]],"r":4,"c":5,"axis":"v"},{"color":2,"cells":[[0,0],[0,1],[1,1]],"r":0,"c":5,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null}],"sol":[[9,"E",2,4,6],[5,"M",1,1],[7,"M",3,1],[14,"E",3,4,0],[10,"E",3,4,0],[5,"M",0,0],[6,"M",2,0],[7,"M",0,2],[8,"E",3,4,0],[3,"E",3,4,0],[1,"M",2,4],[13,"M",1,5],[11,"E",0,0,6],[13,"M",0,3],[1,"E",1,1,5],[6,"E",1,1,6],[5,"E",5,0,5],[7,"E",5,0,5],[12,"E",5,0,5],[2,"M",3,3],[0,"E",0,0,5],[4,"E",4,6,0],[2,"E",2,6,5],[13,"E",2,5,5]]},
+        {"w":7,"h":7,"par":25,"walls":[[4,4],[5,3],[2,1]],"gates":[{"side":"top","start":5,"len":1,"color":0},{"side":"right","start":1,"len":3,"color":1},{"side":"bottom","start":5,"len":2,"color":2},{"side":"top","start":2,"len":3,"color":3},{"side":"bottom","start":0,"len":3,"color":4},{"side":"right","start":5,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[1,0]],"r":5,"c":5,"axis":null},{"color":1,"cells":[[0,0],[1,0],[2,0]],"r":0,"c":0,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":1,"c":6,"axis":"v"},{"color":3,"cells":[[0,0],[0,1],[1,1]],"r":3,"c":4,"axis":null},{"color":4,"cells":[[0,0],[0,1],[0,2]],"r":0,"c":2,"axis":null},{"color":5,"cells":[[0,0],[0,1]],"r":6,"c":3,"axis":"h"},{"color":4,"cells":[[0,0],[1,0],[1,1]],"r":1,"c":3,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":2,"axis":null},{"color":4,"cells":[[0,0],[0,1],[1,0]],"r":0,"c":5,"axis":null},{"color":1,"cells":[[0,0]],"r":1,"c":2,"axis":null},{"color":1,"cells":[[0,0],[1,0],[1,1]],"r":3,"c":0,"axis":null},{"color":2,"cells":[[0,0]],"r":2,"c":2,"axis":null},{"color":1,"cells":[[0,0]],"r":3,"c":3,"axis":"h"},{"color":5,"cells":[[0,0],[1,0]],"r":5,"c":6,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":5,"c":0,"axis":null}],"sol":[[13,"E",5,5,6],[2,"E",2,5,6],[0,"M",1,6],[5,"E",5,6,5],[3,"M",5,4],[12,"E",1,3,6],[11,"E",2,6,6],[9,"E",1,3,6],[6,"M",2,5],[4,"M",3,1],[6,"M",0,1],[3,"E",3,0,3],[8,"M",0,3],[0,"E",0,0,5],[4,"M",1,4],[7,"M",5,5],[10,"E",1,2,5],[14,"M",3,5],[4,"E",4,6,0],[8,"E",4,5,1],[6,"E",4,5,1],[14,"M",0,5],[7,"E",4,5,1],[14,"E",2,5,5],[1,"E",1,1,6]]},
+        {"w":7,"h":7,"par":26,"walls":[[3,4],[4,2],[5,3]],"gates":[{"side":"top","start":0,"len":2,"color":0},{"side":"left","start":2,"len":2,"color":1},{"side":"top","start":3,"len":2,"color":2},{"side":"bottom","start":1,"len":4,"color":3},{"side":"right","start":2,"len":2,"color":4},{"side":"top","start":5,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,0]],"r":5,"c":6,"axis":null},{"color":1,"cells":[[0,0],[0,1],[1,1]],"r":1,"c":5,"axis":null},{"color":2,"cells":[[0,1],[1,0],[1,1]],"r":3,"c":0,"axis":null},{"color":3,"cells":[[0,0],[0,1],[1,1]],"r":1,"c":0,"axis":null},{"color":4,"cells":[[0,0]],"r":2,"c":2,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":0,"c":3,"axis":null},{"color":0,"cells":[[0,0],[0,1],[1,0]],"r":2,"c":3,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":3,"c":6,"axis":null},{"color":3,"cells":[[0,0],[0,1],[0,2]],"r":6,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":4,"c":3,"axis":null},{"color":3,"cells":[[0,0],[0,1]],"r":5,"c":1,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":4,"c":5,"axis":"v"},{"color":4,"cells":[[0,0],[1,0]],"r":2,"c":5,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":0,"c":2,"axis":null},{"color":3,"cells":[[0,0]],"r":0,"c":1,"axis":"v"}],"sol":[[8,"E",3,6,2],[10,"E",3,6,1],[5,"M",0,4],[13,"E",2,0,3],[0,"M",6,5],[7,"M",5,6],[1,"M",0,5],[12,"E",4,2,6],[1,"M",3,5],[5,"E",5,0,5],[4,"E",4,2,6],[1,"M",0,3],[11,"E",5,0,5],[0,"M",6,3],[7,"E",3,5,4],[1,"M",5,5],[9,"E",2,0,3],[3,"M",2,1],[0,"E",0,0,0],[6,"M",1,5],[3,"M",3,2],[2,"E",2,0,3],[3,"E",3,5,1],[14,"E",3,6,1],[6,"E",0,0,0],[1,"E",1,2,0]]},
+        {"w":7,"h":7,"par":26,"walls":[[2,5],[1,2],[4,3]],"gates":[{"side":"right","start":3,"len":2,"color":0},{"side":"bottom","start":1,"len":2,"color":1},{"side":"right","start":0,"len":2,"color":2},{"side":"top","start":0,"len":1,"color":3},{"side":"left","start":5,"len":2,"color":4},{"side":"bottom","start":6,"len":1,"color":4},{"side":"top","start":3,"len":2,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1],[0,2]],"r":2,"c":2,"axis":null},{"color":1,"cells":[[0,0],[0,1]],"r":6,"c":0,"axis":null},{"color":2,"cells":[[0,0],[0,1],[1,0]],"r":4,"c":5,"axis":null},{"color":3,"cells":[[0,0],[1,0],[2,0]],"r":3,"c":0,"axis":null},{"color":4,"cells":[[0,0],[0,1],[0,2]],"r":5,"c":1,"axis":"h"},{"color":5,"cells":[[0,0],[1,0],[1,1]],"r":0,"c":5,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":0,"c":3,"axis":null},{"color":5,"cells":[[0,1],[1,0],[1,1]],"r":3,"c":1,"axis":null},{"color":3,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null},{"color":5,"cells":[[0,0],[0,1]],"r":2,"c":0,"axis":null},{"color":5,"cells":[[0,0]],"r":6,"c":2,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":2,"c":6,"axis":"v"},{"color":0,"cells":[[0,0],[1,0]],"r":0,"c":1,"axis":null},{"color":1,"cells":[[0,0]],"r":5,"c":6,"axis":null}],"sol":[[8,"E",3,0,0],[10,"M",3,3],[1,"E",1,6,1],[13,"E",1,6,2],[2,"M",3,4],[11,"E",5,5,6],[3,"M",4,0],[9,"M",3,0],[0,"M",2,0],[10,"E",6,0,4],[2,"M",3,5],[6,"E",5,5,6],[5,"E",6,0,3],[4,"M",5,3],[7,"M",4,1],[9,"E",6,0,3],[0,"M",2,1],[3,"E",3,0,0],[7,"M",3,1],[4,"E",4,5,0],[2,"M",5,5],[12,"E",0,3,6],[7,"M",4,1],[0,"E",0,3,4],[7,"E",6,0,3],[2,"E",2,0,5]]},
+        {"w":7,"h":7,"par":26,"walls":[[5,1],[4,5],[2,4]],"gates":[{"side":"right","start":0,"len":2,"color":0},{"side":"top","start":2,"len":3,"color":1},{"side":"left","start":2,"len":2,"color":2},{"side":"top","start":0,"len":2,"color":3},{"side":"bottom","start":0,"len":1,"color":4},{"side":"right","start":3,"len":3,"color":5}],"blocks":[{"color":0,"cells":[[0,0],[0,1]],"r":1,"c":3,"axis":null},{"color":1,"cells":[[0,0],[0,1],[0,2]],"r":6,"c":3,"axis":null},{"color":2,"cells":[[0,0],[0,1]],"r":3,"c":3,"axis":"h"},{"color":3,"cells":[[0,0],[0,1],[1,1]],"r":0,"c":4,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":0,"c":0,"axis":null},{"color":5,"cells":[[0,0],[1,0]],"r":4,"c":0,"axis":null},{"color":0,"cells":[[0,0],[1,0],[1,1]],"r":2,"c":1,"axis":null},{"color":5,"cells":[[0,0],[0,1]],"r":5,"c":4,"axis":"h"},{"color":1,"cells":[[0,0],[0,1]],"r":0,"c":1,"axis":null},{"color":2,"cells":[[0,0],[1,0]],"r":1,"c":2,"axis":null},{"color":5,"cells":[[0,1],[1,0],[1,1]],"r":4,"c":2,"axis":null},{"color":0,"cells":[[0,0],[0,1],[1,0],[1,1]],"r":2,"c":5,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":5,"c":6,"axis":null},{"color":4,"cells":[[0,0],[1,0]],"r":2,"c":0,"axis":"v"}],"sol":[[8,"E",1,0,2],[9,"M",0,1],[0,"M",2,2],[3,"M",0,3],[11,"E",0,0,5],[12,"M",2,6],[7,"E",5,5,5],[1,"M",6,0],[10,"E",5,4,5],[12,"M",4,6],[3,"M",2,5],[0,"E",0,1,5],[2,"M",3,4],[6,"E",0,0,5],[9,"M",5,5],[1,"E",1,0,2],[4,"M",2,2],[3,"E",3,0,0],[13,"M",0,0],[9,"E",2,2,0],[5,"M",3,1],[13,"E",4,5,0],[4,"E",4,5,0],[12,"E",4,5,0],[5,"E",5,4,6],[2,"E",2,3,0]]}
+      ];
+
+      // ============================================================
+      // 3. Persistent Progress & State
+      // ============================================================
+      const DEFAULT_PROGRESS = {
+        theme: 'dark',
+        sound: true,
+        colorblind: false,
+        currentLevel: 1,
+        unlockedLevel: 1,
+        solvedCount: 0,
+        starsByLevel: {},
+        bestMovesByLevel: {},
+        active: null,
+      };
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...DEFAULT_PROGRESS, starsByLevel: {}, bestMovesByLevel: {} };
+          const p = JSON.parse(raw);
+          const theme = THEMES[p.theme] ? p.theme : 'dark';
+          return {
+            theme,
+            sound: p.sound !== false,
+            colorblind: !!p.colorblind,
+            currentLevel: Math.max(1, Number(p.currentLevel) || 1),
+            unlockedLevel: Math.max(1, Number(p.unlockedLevel) || 1),
+            solvedCount: Math.max(0, Number(p.solvedCount) || 0),
+            starsByLevel: (p.starsByLevel && typeof p.starsByLevel === 'object') ? p.starsByLevel : {},
+            bestMovesByLevel: (p.bestMovesByLevel && typeof p.bestMovesByLevel === 'object') ? p.bestMovesByLevel : {},
+            active: (p.active && typeof p.active === 'object') ? p.active : null,
+          };
+        } catch {
+          return { ...DEFAULT_PROGRESS, starsByLevel: {}, bestMovesByLevel: {} };
+        }
+      }
+
+      const progress = loadProgress();
+
+      function getTotalStars() {
+        let sum = 0;
+        for (const k in progress.starsByLevel) sum += (Number(progress.starsByLevel[k]) || 0);
+        return sum;
+      }
+
+      // ============================================================
+      // 4. Web Audio SFX Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!progress.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+        function tone(freq, dur, type, vol, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          const t0 = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+          g.gain.setValueAtTime(0.0008, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return {
+          pickup: () => tone(410, 0.055, 'sine', 0.055, 0, 560),
+          slideTick: () => tone(310, 0.032, 'triangle', 0.034, 0, 385),
+          blocked: () => tone(135, 0.07, 'triangle', 0.075, 0, 76),
+          exitGate: (streak = 0) => {
+            const lift = Math.min(streak, 6) * 42;
+            tone(280 + lift, 0.13, 'sine', 0.065, 0, 620 + lift);
+            tone(523.25 + lift, 0.12, 'triangle', 0.07, 0.04, 783.99 + lift);
+            tone(783.99 + lift, 0.18, 'sine', 0.075, 0.095);
+          },
+          undo: () => tone(360, 0.08, 'sine', 0.06, 0, 230),
+          hint: () => {
+            tone(587.33, 0.11, 'sine', 0.075, 0);
+            tone(880, 0.16, 'sine', 0.08, 0.065);
+          },
+          win: () => {
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+            notes.forEach((f, i) => tone(f, 0.28, 'triangle', 0.095, i * 0.075));
+          },
+          lose: () => {
+            tone(320, 0.16, 'triangle', 0.08, 0, 240);
+            tone(240, 0.24, 'triangle', 0.08, 0.14, 155);
+          },
+          cont: () => {
+            [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.18, 'sine', 0.075, i * 0.055));
+          },
+        };
+      })();
+
+      // ============================================================
+      // 5. Core Physics, Bitmask Solver & Endless Generator (Lv 41+)
+      // ============================================================
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function shuffleRng(rng, arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function bitLo(i) { return i < 25 ? (1 << i) : 0; }
+      function bitHi(i) { return i >= 25 ? (1 << (i - 25)) : 0; }
+
+      function prepareSolverLevel(lvl) {
+        const { w, h, walls, gates, blocks } = lvl;
+        const wh = w * h;
+        let wLo = 0, wHi = 0;
+        for (let i = 0; i < walls.length; i++) {
+          const idx = walls[i][0] * w + walls[i][1];
+          wLo |= bitLo(idx); wHi |= bitHi(idx);
+        }
+        const n = blocks.length;
+        const bLo = [], bHi = [], bExits = [], bDirs = [];
+        for (let i = 0; i < n; i++) {
+          const b = blocks[i];
+          const cells = b.cells;
+          let maxDr = 0, maxDc = 0;
+          for (let k = 0; k < cells.length; k++) {
+            if (cells[k][0] > maxDr) maxDr = cells[k][0];
+            if (cells[k][1] > maxDc) maxDc = cells[k][1];
+          }
+          const mLo = new Int32Array(wh);
+          const mHi = new Int32Array(wh);
+          const exits = new Array(wh).fill(null);
+          for (let r = 0; r < h - maxDr; r++) {
+            for (let c = 0; c < w - maxDc; c++) {
+              let lo = 0, hi = 0;
+              for (let k = 0; k < cells.length; k++) {
+                const id = (r + cells[k][0]) * w + (c + cells[k][1]);
+                lo |= bitLo(id); hi |= bitHi(id);
+              }
+              if ((lo & wLo) || (hi & wHi)) continue;
+              const idx = r * w + c;
+              mLo[idx] = lo; mHi[idx] = hi;
+              const minR = r, maxR = r + maxDr, minC = c, maxC = c + maxDc;
+              const elist = [];
+              for (let gi = 0; gi < gates.length; gi++) {
+                const g = gates[gi];
+                if (g.color !== b.color) continue;
+                const side = g.side;
+                if ((side === 'top' || side === 'bottom') && b.axis === 'h') continue;
+                if ((side === 'left' || side === 'right') && b.axis === 'v') continue;
+                let sLo = 0, sHi = 0;
+                if (side === 'top') {
+                  if (minR !== 0 || minC < g.start || maxC >= g.start + g.len) continue;
+                  for (const [dr, dc] of cells) for (let kk = 0; kk < r + dr; kk++) { const id = kk * w + c + dc; sLo |= bitLo(id); sHi |= bitHi(id); }
+                } else if (side === 'bottom') {
+                  if (maxR !== h - 1 || minC < g.start || maxC >= g.start + g.len) continue;
+                  for (const [dr, dc] of cells) for (let kk = r + dr + 1; kk < h; kk++) { const id = kk * w + c + dc; sLo |= bitLo(id); sHi |= bitHi(id); }
+                } else if (side === 'left') {
+                  if (minC !== 0 || minR < g.start || maxR >= g.start + g.len) continue;
+                  for (const [dr, dc] of cells) for (let kk = 0; kk < c + dc; kk++) { const id = (r + dr) * w + kk; sLo |= bitLo(id); sHi |= bitHi(id); }
+                } else if (side === 'right') {
+                  if (maxC !== w - 1 || minR < g.start || maxR >= g.start + g.len) continue;
+                  for (const [dr, dc] of cells) for (let kk = c + dc + 1; kk < w; kk++) { const id = (r + dr) * w + kk; sLo |= bitLo(id); sHi |= bitHi(id); }
+                }
+                sLo &= ~lo; sHi &= ~hi;
+                if ((sLo & wLo) === 0 && (sHi & wHi) === 0) elist.push([gi, sLo, sHi]);
+              }
+              if (elist.length) exits[idx] = elist;
+            }
+          }
+          bLo.push(mLo); bHi.push(mHi); bExits.push(exits);
+          if (b.axis === 'h') bDirs.push([[0, -1], [0, 1]]);
+          else if (b.axis === 'v') bDirs.push([[-1, 0], [1, 0]]);
+          else bDirs.push([[-1, 0], [1, 0], [0, -1], [0, 1]]);
+        }
+        return { w, h, wh, n, bLo, bHi, bExits, bDirs };
+      }
+
+      const solverQ = new Int32Array(64);
+      function reachBlockFast(w, h, mLo, mHi, exits, dirs, startIdx, oLo, oHi, outReach) {
+        const ex0 = exits[startIdx];
+        if (ex0) {
+          for (let k = 0; k < ex0.length; k++) {
+            if ((ex0[k][1] & oLo) === 0 && (ex0[k][2] & oHi) === 0) return [ex0[k][0], startIdx];
+          }
+        }
+        let vLo = bitLo(startIdx), vHi = bitHi(startIdx);
+        let head = 0, tail = 0;
+        solverQ[tail++] = startIdx;
+        if (outReach) outReach.length = 0;
+        while (head < tail) {
+          const cur = solverQ[head++];
+          const r = (cur / w) | 0, c = cur - r * w;
+          for (let d = 0; d < dirs.length; d++) {
+            const nr = r + dirs[d][0], nc = c + dirs[d][1];
+            if (nr < 0 || nr >= h || nc < 0 || nc >= w) continue;
+            const nidx = nr * w + nc;
+            const bl = bitLo(nidx), bh = bitHi(nidx);
+            if ((vLo & bl) || (vHi & bh)) continue;
+            const ml = mLo[nidx], mh = mHi[nidx];
+            if ((ml | mh) === 0 || (ml & oLo) || (mh & oHi)) continue;
+            vLo |= bl; vHi |= bh;
+            const ex = exits[nidx];
+            if (ex) {
+              for (let k = 0; k < ex.length; k++) {
+                if ((ex[k][1] & oLo) === 0 && (ex[k][2] & oHi) === 0) return [ex[k][0], nidx];
+              }
+            }
+            if (outReach) outReach.push(nidx);
+            solverQ[tail++] = nidx;
+          }
+        }
+        return null;
+      }
+
+      function reduceStateFast(prep, state) {
+        const { w, h, n, bLo, bHi, bExits, bDirs } = prep;
+        const pos = state.slice();
+        let allLo = 0, allHi = 0;
+        for (let i = 0; i < n; i++) {
+          const p = pos[i];
+          if (p !== -1) { allLo |= bLo[i][p]; allHi |= bHi[i][p]; }
+        }
+        const auto = [];
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (let i = 0; i < n; i++) {
+            const p = pos[i];
+            if (p === -1) continue;
+            const oLo = allLo ^ bLo[i][p], oHi = allHi ^ bHi[i][p];
+            const ex = reachBlockFast(w, h, bLo[i], bHi[i], bExits[i], bDirs[i], p, oLo, oHi, null);
+            if (ex) {
+              allLo = oLo; allHi = oHi;
+              pos[i] = -1;
+              const er = (ex[1] / w) | 0, ec = ex[1] - er * w;
+              auto.push([i, 'E', ex[0], er, ec]);
+              changed = true;
+              break;
+            }
+          }
+        }
+        return { pos, auto };
+      }
+
+      function solveInBrowser(prep, initPos, maxStates = 4000, timeLimitMs = 35, weighted = 1.4) {
+        const tStart = performance.now();
+        const { w, h, n, bLo, bHi, bExits, bDirs } = prep;
+        const r0 = reduceStateFast(prep, initPos);
+        if (r0.auto.length > 0) {
+          // Safe immediate exit theorem: exiting any reachable block right now is ALWAYS optimal!
+          return { firstMove: r0.auto[0], fullSol: r0.pos.every((p) => p === -1) ? r0.auto : null };
+        }
+        let rem0 = 0;
+        for (let i = 0; i < n; i++) if (r0.pos[i] !== -1) rem0++;
+        if (rem0 === 0) return null;
+
+        const heap = [];
+        const pushH = (x) => {
+          heap.push(x);
+          let i = heap.length - 1;
+          while (i > 0) {
+            const p = (i - 1) >> 1;
+            if (heap[p].f <= heap[i].f) break;
+            const t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p;
+          }
+        };
+        const popH = () => {
+          const top = heap[0], last = heap.pop();
+          if (heap.length) {
+            heap[0] = last;
+            let i = 0;
+            const len = heap.length;
+            while (true) {
+              let l = (i << 1) + 1, r = l + 1, s = i;
+              if (l < len && heap[l].f < heap[s].f) s = l;
+              if (r < len && heap[r].f < heap[s].f) s = r;
+              if (s === i) break;
+              const t = heap[i]; heap[i] = heap[s]; heap[s] = t; i = s;
+            }
+          }
+          return top;
+        };
+
+        const k0 = r0.pos.join(',');
+        const bestG = new Map([[k0, 0]]);
+        const parent = new Map([[k0, { prev: null, step: [] }]]);
+        pushH({ f: weighted * (rem0 + 1), g: 0, key: k0, pos: r0.pos });
+
+        let expanded = 0;
+        const reachBuf = [];
+        while (heap.length > 0) {
+          if ((expanded & 63) === 0 && (performance.now() - tStart) > timeLimitMs) break;
+          const cur = popH();
+          if (cur.g > bestG.get(cur.key)) continue;
+          expanded++;
+          if (expanded > maxStates) break;
+
+          const state = cur.pos;
+          let allLo = 0, allHi = 0;
+          for (let i = 0; i < n; i++) {
+            const p = state[i];
+            if (p !== -1) { allLo |= bLo[i][p]; allHi |= bHi[i][p]; }
+          }
+
+          for (let i = 0; i < n; i++) {
+            const p = state[i];
+            if (p === -1) continue;
+            const oLo = allLo ^ bLo[i][p], oHi = allHi ^ bHi[i][p];
+            reachBlockFast(w, h, bLo[i], bHi[i], bExits[i], bDirs[i], p, oLo, oHi, reachBuf);
+            for (let ri = 0; ri < reachBuf.length; ri++) {
+              const nidx = reachBuf[ri];
+              const nxt = state.slice();
+              nxt[i] = nidx;
+              const rn = reduceStateFast(prep, nxt);
+              const ng = cur.g + 1 + rn.auto.length;
+              const nr = (nidx / w) | 0, nc = nidx - nr * w;
+              let rem = 0;
+              for (let j = 0; j < n; j++) if (rn.pos[j] !== -1) rem++;
+              const stepMoves = [[i, 'M', nr, nc], ...rn.auto];
+              if (rem === 0) {
+                const chunks = [stepMoves];
+                let ck = cur.key;
+                while (ck !== null) {
+                  const pr = parent.get(ck);
+                  chunks.push(pr.step);
+                  ck = pr.prev;
+                }
+                chunks.reverse();
+                const fullSol = chunks.flat();
+                return { firstMove: fullSol[0], fullSol };
+              }
+              const nk = rn.pos.join(',');
+              const prevG = bestG.get(nk);
+              if (prevG === undefined || ng < prevG) {
+                bestG.set(nk, ng);
+                parent.set(nk, { prev: cur.key, step: stepMoves });
+                pushH({ f: ng + weighted * (rem + 1), g: ng, key: nk, pos: rn.pos });
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      // Deterministic Endless Level Generator (Lv 41+): reverse-inserted through matching gates -> 100% solvable!
+      const endlessCache = new Map();
+      function generateEndlessLevel(levelNum) {
+        if (endlessCache.has(levelNum)) return endlessCache.get(levelNum);
+        const rng = mulberry32((levelNum * 2654435761) >>> 0);
+        const shapes = ['1x2', '2x1', '1x2', '2x1', '1x3', '3x1', '2x2', 'L0', 'L1', 'L2', 'L3', '1x1'];
+        const w = (levelNum % 3 === 0) ? 6 : 7;
+        const h = 7;
+        const targetBlocks = w === 6 ? 12 : 14;
+        const targetWalls = w === 6 ? 2 : 3;
+        const colors = 6;
+        const axisProb = 0.42;
+
+        let bestCand = null;
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const walls = [];
+          const wallSet = new Set();
+          const wcands = [];
+          for (let r = 1; r < h - 1; r++) for (let c = 1; c < w - 1; c++) wcands.push([r, c]);
+          shuffleRng(rng, wcands);
+          for (const [r, c] of wcands) {
+            if (walls.length >= targetWalls) break;
+            if (walls.some(([wr, wc]) => Math.abs(wr - r) + Math.abs(wc - c) === 1) && rng() < 0.7) continue;
+            walls.push([r, c]);
+            wallSet.add(r * w + c);
+          }
+
+          const gates = [];
+          const usedEdges = new Set();
+          const sides = ['top', 'bottom', 'left', 'right'];
+          const gColors = [0, 1, 2, 3, 4, 5, Math.floor(rng() * colors)];
+          shuffleRng(rng, gColors);
+          let gOk = true;
+          for (const col of gColors) {
+            const sOrd = shuffleRng(rng, sides.slice());
+            let placed = false;
+            for (const side of sOrd) {
+              const lim = (side === 'top' || side === 'bottom') ? w : h;
+              const gLen = rng() < 0.65 ? 2 : 3;
+              const starts = [];
+              for (let st = 0; st <= lim - gLen; st++) starts.push(st);
+              shuffleRng(rng, starts);
+              for (const st of starts) {
+                let ok = true;
+                for (let k = st; k < st + gLen; k++) if (usedEdges.has(`${side}:${k}`)) { ok = false; break; }
+                if (ok) {
+                  for (let k = st; k < st + gLen; k++) usedEdges.add(`${side}:${k}`);
+                  gates.push({ side, start: st, len: gLen, color: col });
+                  placed = true; break;
+                }
+              }
+              if (placed) break;
+            }
+            if (!placed) { gOk = false; break; }
+          }
+          if (!gOk) continue;
+
+          const blocks = [];
+          // Record exact reverse operations so we ALWAYS have a verified forward solution!
+          const revHistory = [];
+
+          const occSet = (skipIdx = -1) => {
+            const s = new Set(wallSet);
+            for (let j = 0; j < blocks.length; j++) {
+              if (j === skipIdx) continue;
+              const b = blocks[j];
+              for (const [dr, dc] of b.cells) s.add((b.r + dr) * w + (b.c + dc));
+            }
+            return s;
+          };
+
+          const randomSlide = (iters) => {
+            for (let it = 0; it < iters; it++) {
+              if (!blocks.length) break;
+              const bi = Math.floor(rng() * blocks.length);
+              const b = blocks[bi];
+              const occ = occSet(bi);
+              const dirs = b.axis === 'h' ? [[0,-1],[0,1]] : b.axis === 'v' ? [[-1,0],[1,0]] : [[-1,0],[1,0],[0,-1],[0,1]];
+              const vis = new Set([b.r * w + b.c]);
+              const q = [[b.r, b.c]];
+              const reach = [];
+              for (let qh = 0; qh < q.length; qh++) {
+                const [r, c] = q[qh];
+                for (const [dr, dc] of dirs) {
+                  const nr = r + dr, nc = c + dc;
+                  if (nr < 0 || nr >= h || nc < 0 || nc >= w) continue;
+                  const nid = nr * w + nc;
+                  if (vis.has(nid)) continue;
+                  let ok = true;
+                  for (const [cdr, cdc] of b.cells) {
+                    const rr = nr + cdr, cc = nc + cdc;
+                    if (rr < 0 || rr >= h || cc < 0 || cc >= w || occ.has(rr * w + cc)) { ok = false; break; }
+                  }
+                  if (ok) { vis.add(nid); reach.push([nr, nc]); q.push([nr, nc]); }
+                }
+              }
+              if (reach.length) {
+                const prevR = b.r, prevC = b.c;
+                const pick = reach[Math.floor(rng() * reach.length)];
+                b.r = pick[0]; b.c = pick[1];
+                revHistory.push([bi, 'M', prevR, prevC]);
+              }
+            }
+          };
+
+          for (let bi = 0; bi < targetBlocks; bi++) {
+            randomSlide(3);
+            const occ = occSet(-1);
+            let inserted = false;
+            const gOrder = bi < gates.length ? [gates[bi], ...shuffleRng(rng, gates.slice())] : shuffleRng(rng, gates.slice());
+            for (let gIdxLoop = 0; gIdxLoop < gOrder.length; gIdxLoop++) {
+              const g = gOrder[gIdxLoop];
+              const gi = gates.indexOf(g);
+              const shOrd = shuffleRng(rng, shapes.slice());
+              for (const shName of shOrd) {
+                const cells = SHAPES_LIB[shName];
+                let maxDr = 0, maxDc = 0;
+                for (const [dr, dc] of cells) { if (dr > maxDr) maxDr = dr; if (dc > maxDc) maxDc = dc; }
+                const bw = maxDc + 1, bh = maxDr + 1;
+                if ((g.side === 'top' || g.side === 'bottom') && bw > g.len) continue;
+                if ((g.side === 'left' || g.side === 'right') && bh > g.len) continue;
+
+                const positions = [];
+                if (g.side === 'top') for (let c = g.start; c <= g.start + g.len - bw; c++) positions.push([0, c]);
+                else if (g.side === 'bottom') for (let c = g.start; c <= g.start + g.len - bw; c++) positions.push([h - bh, c]);
+                else if (g.side === 'left') for (let r = g.start; r <= g.start + g.len - bh; r++) positions.push([r, 0]);
+                else if (g.side === 'right') for (let r = g.start; r <= g.start + g.len - bh; r++) positions.push([r, w - bw]);
+                shuffleRng(rng, positions);
+
+                for (const [r, c] of positions) {
+                  let ok = true;
+                  for (const [dr, dc] of cells) if (occ.has((r + dr) * w + (c + dc))) { ok = false; break; }
+                  if (!ok) continue;
+                  if (g.side === 'top') for (const [dr, dc] of cells) for (let k = 0; k < r + dr; k++) if (occ.has(k * w + c + dc)) ok = false;
+                  else if (g.side === 'bottom') for (const [dr, dc] of cells) for (let k = r + dr + 1; k < h; k++) if (occ.has(k * w + c + dc)) ok = false;
+                  else if (g.side === 'left') for (const [dr, dc] of cells) for (let k = 0; k < c + dc; k++) if (occ.has((r + dr) * w + k)) ok = false;
+                  else if (g.side === 'right') for (const [dr, dc] of cells) for (let k = c + dc + 1; k < w; k++) if (occ.has((r + dr) * w + k)) ok = false;
+                  if (!ok) continue;
+
+                  let axis = null;
+                  if (rng() < axisProb) axis = (g.side === 'left' || g.side === 'right') ? 'h' : 'v';
+                  const newId = blocks.length;
+                  const nb = { color: g.color, cells: cells.map((p) => p.slice()), r, c, axis };
+                  blocks.push(nb);
+                  // Forward move to undo insertion is EXIT at (r, c) through gate gi!
+                  revHistory.push([newId, 'E', gi, r, c]);
+
+                  // Slide newly inserted block deeper away from gate
+                  const dirs = axis === 'h' ? [[0,-1],[0,1]] : axis === 'v' ? [[-1,0],[1,0]] : [[-1,0],[1,0],[0,-1],[0,1]];
+                  const vis = new Set([r * w + c]);
+                  const q = [[r, c]];
+                  const reach = [];
+                  for (let qh = 0; qh < q.length; qh++) {
+                    const [cr, cc] = q[qh];
+                    for (const [dr, dc] of dirs) {
+                      const nr = cr + dr, nc = cc + dc;
+                      if (nr < 0 || nr >= h || nc < 0 || nc >= w) continue;
+                      const nid = nr * w + nc;
+                      if (vis.has(nid)) continue;
+                      let cok = true;
+                      for (const [cdr, cdc] of cells) {
+                        const rr = nr + cdr, cc2 = nc + cdc;
+                        if (rr < 0 || rr >= h || cc2 < 0 || cc2 >= w || occ.has(rr * w + cc2)) { cok = false; break; }
+                      }
+                      if (cok) { vis.add(nid); reach.push([nr, nc]); q.push([nr, nc]); }
+                    }
+                  }
+                  if (reach.length) {
+                    reach.sort((a, b2) => (Math.abs(b2[0] - r) + Math.abs(b2[1] - c)) - (Math.abs(a[0] - r) + Math.abs(a[1] - c)));
+                    const pick = reach[Math.floor(rng() * Math.min(4, reach.length))];
+                    nb.r = pick[0]; nb.c = pick[1];
+                    // Note: forward exit can directly slide from (nb.r, nb.c) to (r, c) and exit in 1 move!
+                  }
+                  inserted = true;
+                  break;
+                }
+                if (inserted) break;
+              }
+              if (inserted) break;
+            }
+            if (!inserted) break;
+          }
+
+          if (blocks.length < 10) continue;
+          randomSlide(6);
+          const usedColors = new Set(blocks.map((b) => b.color));
+          const activeGates = [];
+          const gateRemap = new Map();
+          gates.forEach((g, idx) => {
+            if (usedColors.has(g.color)) {
+              gateRemap.set(idx, activeGates.length);
+              activeGates.push(g);
+            }
+          });
+          const cand = { w, h, walls, gates: activeGates, blocks };
+          const prep = prepareSolverLevel(cand);
+          const initPos = blocks.map((b) => b.r * w + b.c);
+          const solved = solveInBrowser(prep, initPos, 2400, 40, 1.8);
+          if (solved && solved.fullSol) {
+            cand.par = solved.fullSol.length;
+            cand.sol = solved.fullSol;
+            bestCand = cand;
+            if (cand.par >= blocks.length + 5) break;
+          } else if (!bestCand) {
+            // Guaranteed valid fallback solution by reversing revHistory!
+            const fwdSol = revHistory.slice().reverse().map((mv) =>
+              mv[1] === 'E' ? [mv[0], 'E', gateRemap.get(mv[2]), mv[3], mv[4]] : mv
+            );
+            cand.par = Math.max(blocks.length + 4, Math.min(28, Math.round(fwdSol.length * 0.72)));
+            cand.sol = fwdSol;
+            bestCand = cand;
+          }
+        }
+        if (!bestCand) {
+          // Ultra-safe fallback: reuse a curated Masterpiece level
+          bestCand = CURATED_LEVELS[35 + (levelNum % 5)];
+        }
+        endlessCache.set(levelNum, bestCand);
+        return bestCand;
+      }
+
+      function getLevelData(level) {
+        const raw = level <= CURATED_LEVELS.length ? CURATED_LEVELS[level - 1] : generateEndlessLevel(level);
+        const prep = prepareSolverLevel(raw);
+        return {
+          w: raw.w,
+          h: raw.h,
+          par: raw.par,
+          walls: raw.walls,
+          gates: raw.gates,
+          blocks: raw.blocks,
+          sol: raw.sol || [],
+          prep,
+        };
+      }
+
+      // ============================================================
+      // 6. Game State & DOM References
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const metaThemeColor = document.getElementById('meta-theme-color');
+      const btnHub = document.getElementById('btn-hub');
+      const btnLevels = document.getElementById('btn-levels');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const btnRules = document.getElementById('btn-rules');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnSettings = document.getElementById('btn-settings');
+      const movesBadge = document.getElementById('moves-badge');
+      const hudMoves = document.getElementById('hud-moves');
+      const hudLimit = document.getElementById('hud-limit');
+      const hudPar = document.getElementById('hud-par');
+      const hudStars = document.getElementById('hud-stars');
+      const covPill = document.getElementById('cov-pill');
+      const covDot = document.getElementById('cov-dot');
+      const hudLeft = document.getElementById('hud-left');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+      const boardWrap = document.getElementById('board-wrap');
+      const boardFrame = document.getElementById('board-frame');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const toastEl = document.getElementById('toast');
+
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnHint = document.getElementById('btn-hint');
+      const hintBadge = document.getElementById('hint-badge');
+      const btnToolLevels = document.getElementById('btn-tool-levels');
+
+      const modalLevels = document.getElementById('modal-levels');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+      const levelsCard = document.getElementById('levels-card');
+      const settingsCard = document.getElementById('settings-card');
+      const paletteCard = document.getElementById('palette-card');
+      const resultCard = document.getElementById('result-card');
+      const themeGrid = document.getElementById('theme-grid');
+      const btnEndlessContinue = document.getElementById('btn-endless-continue');
+
+      const game = {
+        level: 1,
+        chapter: getChapterSpec(1),
+        data: null,
+        wallSet: new Set(),
+        blocks: [],       // runtime copies: { id, color, cells, r, c, axis, exited, vr, vc }
+        moves: 0,
+        moveLimit: 13,
+        hintsLeft: 3,
+        history: [],      // undo stack
+        finished: false,
+        lost: false,
+        selectedBlock: null,
+        lastKeyBlock: null,
+        drag: null,
+        exitingAnims: [], // blocks zipping out of gates
+        particles: [],
+        activeHint: null, // { bi, kind, gi, tr, tc, path }
+        hintPulseT: 0,
+        pulseT: 0,
+        exitStreak: 0,
+        lastExitTime: 0,
+        bumpShake: { bi: -1, x: 0, y: 0, t: 0 },
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
+      }
+
+      // Confetti Overlay Canvas
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let confetti = [];
+      let fxAnim = null;
+
+      function launchConfetti() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = window.innerWidth * dpr;
+        fxCanvas.height = window.innerHeight * dpr;
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const colors = BLOCK_COLORS.map((c) => c.main).concat(['#FFC61A', '#5A6AF0']);
+        confetti = [];
+        const cx = window.innerWidth * 0.5;
+        const cy = window.innerHeight * 0.44;
+        for (let i = 0; i < 76; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 3 + Math.random() * 8.5;
+          confetti.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 3.8,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            color: colors[i % colors.length],
+            life: 1,
+          });
+        }
+        if (fxAnim) cancelAnimationFrame(fxAnim);
+        function step() {
+          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          let alive = false;
+          for (const p of confetti) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.22;
+            p.vx *= 0.985;
+            p.rot += p.vr;
+            p.life -= 0.015;
+            if (p.life > 0) {
+              alive = true;
+              fxCtx.save();
+              fxCtx.globalAlpha = Math.max(0, p.life);
+              fxCtx.translate(p.x, p.y);
+              fxCtx.rotate(p.rot);
+              fxCtx.fillStyle = p.color;
+              fxCtx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+              fxCtx.restore();
+            }
+          }
+          if (alive) fxAnim = requestAnimationFrame(step);
+          else { fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight); fxAnim = null; }
+        }
+        fxAnim = requestAnimationFrame(step);
+      }
+
+      // ============================================================
+      // 7. Persistence
+      // ============================================================
+      function persistAll() {
+        if (game.data) {
+          progress.currentLevel = game.level;
+          progress.active = {
+            level: game.level,
+            moves: game.moves,
+            moveLimit: game.moveLimit,
+            hintsLeft: game.hintsLeft,
+            finished: game.finished,
+            lost: game.lost,
+            blocks: game.blocks.map((b) => ({ r: b.r, c: b.c, exited: !!b.exited })),
+          };
+        }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+      }
+
+      // ============================================================
+      // 8. Theme Application & Canvas Sizing
+      // ============================================================
+      let canvasW = 320, canvasH = 320;
+      let cellPx = 44;
+      let rimPx = 18;
+      let boardOx = 18, boardOy = 18;
+
+      function sizeCanvas() {
+        if (!game.data) return;
+        const rect = boardWrap.getBoundingClientRect();
+        const padFrame = window.innerHeight <= 670 ? 14 : 18;
+        const availW = Math.max(200, rect.width - 16 - padFrame);
+        const availH = Math.max(200, rect.height - 10 - padFrame);
+        const { w, h } = game.data;
+
+        // Rim on all 4 sides = 0.44 cells each side => total span = (w + 0.88) x (h + 0.88)
+        const maxCellW = availW / (w + 0.92);
+        const maxCellH = availH / (h + 0.92);
+        cellPx = Math.max(26, Math.min(64, Math.floor(Math.min(maxCellW, maxCellH))));
+        rimPx = Math.max(14, Math.round(cellPx * 0.44));
+        canvasW = Math.round(w * cellPx + rimPx * 2);
+        canvasH = Math.round(h * cellPx + rimPx * 2);
+        boardOx = rimPx;
+        boardOy = rimPx;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.style.width = canvasW + 'px';
+        canvas.style.height = canvasH + 'px';
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function applyTheme() {
+        const t = THEMES[progress.theme];
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        if (metaThemeColor) metaThemeColor.setAttribute('content', t.bg);
+
+        btnHub.style.backgroundColor = t.pillBg;
+        btnHub.style.color = t.pillText;
+        btnLevels.style.backgroundColor = t.pillBg;
+        btnLevels.style.color = t.pillText;
+        btnRules.style.backgroundColor = t.pillBg;
+        btnRules.style.color = t.pillText;
+        btnPalette.style.color = t.icon;
+        btnSettings.style.color = t.icon;
+
+        movesBadge.style.backgroundColor = t.surface;
+        movesBadge.style.color = t.text;
+        movesBadge.style.border = `1px solid ${t.border}`;
+
+        covPill.style.backgroundColor = t.surface;
+        covPill.style.color = t.text;
+        covPill.style.border = `1px solid ${t.border}`;
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+
+        boardFrame.style.backgroundColor = t.surface;
+        boardFrame.style.border = `2px solid ${t.frameBorder}`;
+
+        [btnUndo, btnRestart, btnHint, btnToolLevels].forEach((b) => {
+          b.style.backgroundColor = t.surface;
+          b.style.color = t.text;
+          b.style.borderColor = t.border;
+        });
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = `1px solid ${t.border}`;
+
+        [levelsCard, settingsCard, paletteCard, resultCard].forEach((c) => {
+          c.style.backgroundColor = t.surface;
+          c.style.color = t.text;
+          c.style.border = `1px solid ${t.border}`;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((r) => { r.style.backgroundColor = t.surfaceAlt; });
+        document.getElementById('rank-bar-wrap').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('rank-track').style.backgroundColor = t.bg;
+        document.getElementById('btn-modal-restart').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-modal-restart').style.color = t.text;
+        document.getElementById('btn-result-secondary').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-result-secondary').style.color = t.text;
+
+        renderThemeGrid();
+        updateHUD();
+      }
+
+      function renderThemeGrid() {
+        const curKey = progress.theme;
+        const tCur = THEMES[curKey];
+        themeGrid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, t]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = tCur.surfaceAlt;
+          btn.style.color = tCur.text;
+          btn.style.border = key === curKey ? '2px solid #5A6AF0' : `1px solid ${tCur.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${t.bg}; color:${t.accent}; border:1px solid ${t.border}">●</span>
+            <span>${t.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            progress.theme = key;
+            persistAll();
+            applyTheme();
+          });
+          themeGrid.appendChild(btn);
+        });
+      }
+
+      function countRemainingBlocks() {
+        let left = 0;
+        for (let i = 0; i < game.blocks.length; i++) if (!game.blocks[i].exited) left++;
+        return left;
+      }
+
+      function updateHUD() {
+        if (!game.data) return;
+        const total = game.blocks.length;
+        const left = countRemainingBlocks();
+        const cleared = total - left;
+        const pct = Math.min(100, Math.round((cleared / Math.max(1, total)) * 100));
+        const remMoves = game.moveLimit - game.moves;
+
+        hudLevelLabel.textContent = `Lv ${game.level} · ${game.chapter.chapter}`;
+        document.getElementById('settings-sub').textContent = `Level ${game.level} · ${game.chapter.chapter}`;
+        hudMoves.textContent = String(game.moves);
+        hudLimit.textContent = String(game.moveLimit);
+        hudPar.textContent = String(game.data.par);
+        movesBadge.classList.toggle('warn', remMoves <= 3 && left > 0);
+        hudStars.textContent = String(getTotalStars());
+
+        hudLeft.textContent = left === 0 ? 'Clear!' : `${left} Left`;
+        const accentCol = BLOCK_COLORS[(game.level - 1) % BLOCK_COLORS.length];
+        covDot.style.background = accentCol.main;
+        covDot.style.boxShadow = `0 0 8px ${accentCol.glow}`;
+        progressFill.style.width = `${Math.max(4, pct)}%`;
+        progressFill.style.background = `linear-gradient(90deg, ${accentCol.dark} 0%, ${accentCol.main} 60%, ${accentCol.bright} 100%)`;
+
+        hintBadge.textContent = String(game.hintsLeft);
+        hintBadge.style.background = game.hintsLeft > 0 ? '#5A6AF0' : '#64748B';
+
+        btnUndo.disabled = game.history.length === 0 || (game.finished && !game.lost);
+        btnHint.disabled = game.finished || (game.hintsLeft <= 0 && !game.activeHint);
+      }
+
+      // ============================================================
+      // 9. Collision, Gate Alignment & Gameplay Rules
+      // ============================================================
+      function canPlaceBlock(bi, r, c) {
+        const { w, h } = game.data;
+        const b = game.blocks[bi];
+        for (let k = 0; k < b.cells.length; k++) {
+          const rr = r + b.cells[k][0];
+          const cc = c + b.cells[k][1];
+          if (rr < 0 || rr >= h || cc < 0 || cc >= w) return false;
+          if (game.wallSet.has(rr * w + cc)) return false;
+        }
+        for (let j = 0; j < game.blocks.length; j++) {
+          if (j === bi || game.blocks[j].exited) continue;
+          const ob = game.blocks[j];
+          for (let k1 = 0; k1 < b.cells.length; k1++) {
+            const rr = r + b.cells[k1][0];
+            const cc = c + b.cells[k1][1];
+            for (let k2 = 0; k2 < ob.cells.length; k2++) {
+              if (ob.r + ob.cells[k2][0] === rr && ob.c + ob.cells[k2][1] === cc) return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function getOccupiedOtherSet(bi) {
+        const w = game.data.w;
+        const occ = new Set(game.wallSet);
+        for (let j = 0; j < game.blocks.length; j++) {
+          if (j === bi || game.blocks[j].exited) continue;
+          const ob = game.blocks[j];
+          for (let k = 0; k < ob.cells.length; k++) {
+            occ.add((ob.r + ob.cells[k][0]) * w + (ob.c + ob.cells[k][1]));
+          }
+        }
+        return occ;
+      }
+
+      // Returns gate index if block bi at (r, c) is flush & aligned with a matching gate (and optionally matches preferredSide)
+      function findMatchingExitGate(bi, r, c, preferredSide = null) {
+        const { w, h, gates } = game.data;
+        const b = game.blocks[bi];
+        const cells = b.cells;
+        let minR = 99, maxR = -1, minC = 99, maxC = -1;
+        for (let k = 0; k < cells.length; k++) {
+          const rr = r + cells[k][0], cc = c + cells[k][1];
+          if (rr < minR) minR = rr;
+          if (rr > maxR) maxR = rr;
+          if (cc < minC) minC = cc;
+          if (cc > maxC) maxC = cc;
+        }
+        let occ = null;
+        for (let gi = 0; gi < gates.length; gi++) {
+          const g = gates[gi];
+          if (g.color !== b.color) continue;
+          if (preferredSide && g.side !== preferredSide) continue;
+          if ((g.side === 'top' || g.side === 'bottom') && b.axis === 'h') continue;
+          if ((g.side === 'left' || g.side === 'right') && b.axis === 'v') continue;
+          if (g.side === 'top') {
+            if (minR !== 0 || minC < g.start || maxC >= g.start + g.len) continue;
+            if (!occ) occ = getOccupiedOtherSet(bi);
+            let ok = true;
+            for (const [dr, dc] of cells) for (let kk = 0; kk < r + dr; kk++) if (occ.has(kk * w + c + dc)) { ok = false; break; }
+            if (ok) return gi;
+          } else if (g.side === 'bottom') {
+            if (maxR !== h - 1 || minC < g.start || maxC >= g.start + g.len) continue;
+            if (!occ) occ = getOccupiedOtherSet(bi);
+            let ok = true;
+            for (const [dr, dc] of cells) for (let kk = r + dr + 1; kk < h; kk++) if (occ.has(kk * w + c + dc)) { ok = false; break; }
+            if (ok) return gi;
+          } else if (g.side === 'left') {
+            if (minC !== 0 || minR < g.start || maxR >= g.start + g.len) continue;
+            if (!occ) occ = getOccupiedOtherSet(bi);
+            let ok = true;
+            for (const [dr, dc] of cells) for (let kk = 0; kk < c + dc; kk++) if (occ.has((r + dr) * w + kk)) { ok = false; break; }
+            if (ok) return gi;
+          } else if (g.side === 'right') {
+            if (maxC !== w - 1 || minR < g.start || maxR >= g.start + g.len) continue;
+            if (!occ) occ = getOccupiedOtherSet(bi);
+            let ok = true;
+            for (const [dr, dc] of cells) for (let kk = c + dc + 1; kk < w; kk++) if (occ.has((r + dr) * w + kk)) { ok = false; break; }
+            if (ok) return gi;
+          }
+        }
+        return -1;
+      }
+
+      function spawnGateParticles(bi, gi) {
+        const b = game.blocks[bi];
+        const g = game.data.gates[gi];
+        const pal = BLOCK_COLORS[b.color];
+        const { w, h } = game.data;
+        let ox = boardOx + (g.start + g.len * 0.5) * cellPx;
+        let oy = boardOy;
+        let baseAng = -Math.PI / 2;
+        if (g.side === 'top') { ox = boardOx + (g.start + g.len * 0.5) * cellPx; oy = boardOy; baseAng = -Math.PI / 2; }
+        else if (g.side === 'bottom') { ox = boardOx + (g.start + g.len * 0.5) * cellPx; oy = boardOy + h * cellPx; baseAng = Math.PI / 2; }
+        else if (g.side === 'left') { ox = boardOx; oy = boardOy + (g.start + g.len * 0.5) * cellPx; baseAng = Math.PI; }
+        else if (g.side === 'right') { ox = boardOx + w * cellPx; oy = boardOy + (g.start + g.len * 0.5) * cellPx; baseAng = 0; }
+
+        for (let i = 0; i < 22; i++) {
+          const ang = baseAng + (Math.random() - 0.5) * 1.45;
+          const spd = (65 + Math.random() * 145) * (cellPx / 48);
+          const spread = (Math.random() - 0.5) * g.len * cellPx * 0.65;
+          const px = (g.side === 'top' || g.side === 'bottom') ? ox + spread : ox;
+          const py = (g.side === 'left' || g.side === 'right') ? oy + spread : oy;
+          game.particles.push({
+            x: px, y: py,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: (2.6 + Math.random() * 3.8) * (cellPx / 48),
+            color: i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? pal.bright : pal.main),
+            life: 1,
+            decay: 2.0 + Math.random() * 1.2,
+          });
+        }
+      }
+
+      function computeStars(moves, par) {
+        if (moves <= par) return 3;
+        if (moves <= Math.ceil(par * 1.32) + 1) return 2;
+        return 1;
+      }
+
+      function triggerBlockExit(bi, gi, fromR, fromC, countMove = true) {
+        const b = game.blocks[bi];
+        const g = game.data.gates[gi];
+        game.activeHint = null;
+        game.lastKeyBlock = null;
+        if (game.selectedBlock === bi) game.selectedBlock = null;
+
+        game.history.push({
+          bi,
+          fromR,
+          fromC,
+          exited: true,
+          prevMoves: game.moves,
+        });
+        if (countMove) game.moves++;
+
+        // Exit streak pitch lift
+        const now = performance.now();
+        if (now - game.lastExitTime < 2400) game.exitStreak++;
+        else game.exitStreak = 0;
+        game.lastExitTime = now;
+
+        // Calculate exit zip vector
+        let maxDr = 0, maxDc = 0;
+        for (const [dr, dc] of b.cells) { if (dr > maxDr) maxDr = dr; if (dc > maxDc) maxDc = dc; }
+        let dx = 0, dy = 0;
+        if (g.side === 'top') dy = -(maxDr + 1.5);
+        else if (g.side === 'bottom') dy = (maxDr + 1.5);
+        else if (g.side === 'left') dx = -(maxDc + 1.5);
+        else if (g.side === 'right') dx = (maxDc + 1.5);
+
+        game.exitingAnims.push({
+          color: b.color,
+          cells: b.cells,
+          axis: b.axis,
+          startR: b.vr,
+          startC: b.vc,
+          dx, dy,
+          side: g.side,
+          t: 0,
+          dur: 0.24,
+        });
+
+        b.exited = true;
+        spawnGateParticles(bi, gi);
+        AudioFX.exitGate(game.exitStreak);
+        updateHUD();
+
+        const left = countRemainingBlocks();
+        if (left === 0) {
+          triggerWin();
+          return;
+        }
+        checkOutOfMoves();
+        persistAll();
+      }
+
+      function checkOutOfMoves() {
+        if (game.finished) return;
+        const left = countRemainingBlocks();
+        if (left > 0 && game.moves >= game.moveLimit) {
+          game.finished = true;
+          game.lost = true;
+          persistAll();
+          updateHUD();
+          setTimeout(() => {
+            AudioFX.lose();
+            showResultModal(0, true);
+          }, 260);
+        }
+      }
+
+      function triggerWin() {
+        game.finished = true;
+        game.lost = false;
+        const stars = computeStars(game.moves, game.data.par);
+        const prevStars = Number(progress.starsByLevel[game.level]) || 0;
+        if (stars > prevStars) progress.starsByLevel[game.level] = stars;
+
+        const prevBest = Number(progress.bestMovesByLevel[game.level]) || 0;
+        if (prevBest === 0 || game.moves < prevBest) progress.bestMovesByLevel[game.level] = game.moves;
+
+        if (game.level >= progress.unlockedLevel) progress.unlockedLevel = game.level + 1;
+        progress.solvedCount++;
+        persistAll();
+        updateHUD();
+
+        setTimeout(() => {
+          AudioFX.win();
+          launchConfetti();
+          showResultModal(stars, false);
+        }, 300);
+      }
+
+      function handleEndlessContinue() {
+        if (!game.lost) return;
+        game.moveLimit += 10;
+        game.finished = false;
+        game.lost = false;
+        closeAllModals();
+        AudioFX.cont();
+        updateHUD();
+        persistAll();
+        showToast('+10 moves added! Keep solving');
+      }
+
+      function handleUndo() {
+        if (!game.data || game.history.length === 0) return;
+        if (game.finished && !game.lost) return;
+        game.finished = false;
+        game.lost = false;
+        game.drag = null;
+        game.activeHint = null;
+        game.lastKeyBlock = null;
+
+        const last = game.history.pop();
+        const b = game.blocks[last.bi];
+        b.exited = false;
+        b.r = last.fromR;
+        b.c = last.fromC;
+        b.vr = last.fromR;
+        b.vc = last.fromC;
+        game.moves = last.prevMoves;
+        game.selectedBlock = last.bi;
+        AudioFX.undo();
+        updateHUD();
+        persistAll();
+      }
+
+      function handleRestart() {
+        if (!game.data) return;
+        loadLevel(game.level, null);
+        AudioFX.undo();
+        showToast('Level restarted');
+      }
+
+      // Shortest 2D cell-step path for rendering a crisp hint arrow around corners!
+      function findVisualPath(bi, toR, toC) {
+        const { w, h } = game.data;
+        const b = game.blocks[bi];
+        const sr = b.r, sc = b.c;
+        if (sr === toR && sc === toC) return [[sr, sc]];
+        const dirs = b.axis === 'h' ? [[0,-1],[0,1]] : b.axis === 'v' ? [[-1,0],[1,0]] : [[-1,0],[1,0],[0,-1],[0,1]];
+        const vis = new Set([sr * w + sc]);
+        const parent = new Map();
+        const q = [[sr, sc]];
+        for (let head = 0; head < q.length; head++) {
+          const [r, c] = q[head];
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= h || nc < 0 || nc >= w) continue;
+            const nid = nr * w + nc;
+            if (vis.has(nid)) continue;
+            if (!canPlaceBlock(bi, nr, nc)) continue;
+            vis.add(nid);
+            parent.set(nid, [r, c]);
+            if (nr === toR && nc === toC) {
+              const path = [[nr, nc]];
+              let cur = [r, c];
+              while (cur) {
+                path.push(cur);
+                cur = parent.get(cur[0] * w + cur[1]);
+              }
+              path.reverse();
+              return path;
+            }
+            q.push([nr, nc]);
+          }
+        }
+        return [[sr, sc], [toR, toC]];
+      }
+
+      function computeSmartHint() {
+        const d = game.data;
+        const curPos = game.blocks.map((b) => (b.exited ? -1 : b.r * d.w + b.c));
+
+        // 1. Check precomputed optimal solution prefix!
+        if (d.sol && d.sol.length > 0) {
+          const sim = d.blocks.map((b) => b.r * d.w + b.c);
+          for (let step = 0; step < d.sol.length; step++) {
+            let match = true;
+            for (let i = 0; i < sim.length; i++) {
+              if (sim[i] !== curPos[i]) { match = false; break; }
+            }
+            if (match) return d.sol[step];
+            const mv = d.sol[step];
+            if (mv[1] === 'M') sim[mv[0]] = mv[2] * d.w + mv[3];
+            else sim[mv[0]] = -1;
+          }
+        }
+
+        // 2. Fast in-browser bounded A* with safe-exit reduction (up to 4000 states, <35ms)
+        const solved = solveInBrowser(d.prep, curPos, 4000, 35, 1.5);
+        if (solved && solved.firstMove) return solved.firstMove;
+
+        // 3. Fallback: pick any movable block that can move furthest toward its matching gate or free space
+        const { w, h, gates } = d;
+        let bestFallback = null;
+        let bestDist = 1e9;
+        for (let i = 0; i < game.blocks.length; i++) {
+          const b = game.blocks[i];
+          if (b.exited) continue;
+          const dirs = b.axis === 'h' ? [[0,-1],[0,1]] : b.axis === 'v' ? [[-1,0],[1,0]] : [[-1,0],[1,0],[0,-1],[0,1]];
+          const vis = new Set([b.r * w + b.c]);
+          const q = [[b.r, b.c]];
+          for (let qh = 0; qh < q.length; qh++) {
+            const [r, c] = q[qh];
+            const gi = findMatchingExitGate(i, r, c);
+            if (gi !== -1) return [i, 'E', gi, r, c];
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr, nc = c + dc;
+              if (nr < 0 || nr >= h || nc < 0 || nc >= w) continue;
+              const nid = nr * w + nc;
+              if (vis.has(nid)) continue;
+              if (canPlaceBlock(i, nr, nc)) {
+                vis.add(nid);
+                q.push([nr, nc]);
+                // Measure distance to closest matching gate
+                for (const g of gates) {
+                  if (g.color !== b.color) continue;
+                  const gr = g.side === 'top' ? 0 : g.side === 'bottom' ? h - 1 : g.start;
+                  const gc = g.side === 'left' ? 0 : g.side === 'right' ? w - 1 : g.start;
+                  const dist = Math.abs(nr - gr) + Math.abs(nc - gc);
+                  if (dist < bestDist) {
+                    bestDist = dist;
+                    bestFallback = [i, 'M', nr, nc];
+                  }
+                }
+              }
+            }
+          }
+        }
+        return bestFallback;
+      }
+
+      function handleHint() {
+        if (!game.data || game.finished) return;
+        if (game.activeHint) {
+          AudioFX.hint();
+          const b = game.blocks[game.activeHint.bi];
+          const cName = BLOCK_COLORS[b.color].name;
+          showToast(game.activeHint.kind === 'E' ? `Hint: Slide ${cName} out its gate!` : `Hint: Slide ${cName} block`);
+          return;
+        }
+        if (game.hintsLeft <= 0) {
+          showToast('No hints left on this level');
+          return;
+        }
+        const mv = computeSmartHint();
+        if (!mv) {
+          showToast('Try Undo or Restart');
+          return;
+        }
+        const bi = mv[0];
+        const kind = mv[1];
+        const gi = kind === 'E' ? mv[2] : -1;
+        const tr = kind === 'E' ? mv[3] : mv[2];
+        const tc = kind === 'E' ? mv[4] : mv[3];
+        const path = findVisualPath(bi, tr, tc);
+
+        game.hintsLeft = Math.max(0, game.hintsLeft - 1);
+        game.activeHint = { bi, kind, gi, tr, tc, path };
+        game.hintPulseT = 0;
+        game.selectedBlock = bi;
+        AudioFX.hint();
+        updateHUD();
+        persistAll();
+
+        const b = game.blocks[bi];
+        const cName = BLOCK_COLORS[b.color].name;
+        showToast(kind === 'E' ? `Hint: Slide ${cName} out the ${game.data.gates[gi].side} gate!` : `Hint: Slide ${cName} block to open space`);
+      }
+
+      function loadLevel(level, restoreActive = null) {
+        const lvl = Math.max(1, Number(level) || 1);
+        const data = getLevelData(lvl);
+        game.level = lvl;
+        game.chapter = getChapterSpec(lvl);
+        game.data = data;
+        game.wallSet = new Set(data.walls.map(([r, c]) => r * data.w + c));
+        game.blocks = data.blocks.map((b, idx) => ({
+          id: idx,
+          color: b.color,
+          cells: b.cells,
+          r: b.r,
+          c: b.c,
+          vr: b.r,
+          vc: b.c,
+          axis: b.axis || null,
+          exited: false,
+        }));
+        game.moves = 0;
+        game.moveLimit = Math.ceil(data.par * 1.65) + 4;
+        game.hintsLeft = 3;
+        game.history = [];
+        game.finished = false;
+        game.lost = false;
+        game.selectedBlock = null;
+        game.lastKeyBlock = null;
+        game.drag = null;
+        game.exitingAnims = [];
+        game.particles = [];
+        game.activeHint = null;
+        game.exitStreak = 0;
+        progress.currentLevel = lvl;
+
+        if (restoreActive && restoreActive.level === lvl && !restoreActive.finished && Array.isArray(restoreActive.blocks) && restoreActive.blocks.length === game.blocks.length) {
+          let valid = true;
+          let remaining = 0;
+          const used = new Set(game.wallSet);
+          for (let i = 0; i < game.blocks.length; i++) {
+            const rb = restoreActive.blocks[i];
+            if (!rb) { valid = false; break; }
+            if (!rb.exited) {
+              remaining++;
+              if (!Number.isInteger(rb.r) || !Number.isInteger(rb.c)) { valid = false; break; }
+              for (const [dr, dc] of game.blocks[i].cells) {
+                const rr = rb.r + dr, cc = rb.c + dc;
+                if (rr < 0 || rr >= data.h || cc < 0 || cc >= data.w || used.has(rr * data.w + cc)) { valid = false; break; }
+                used.add(rr * data.w + cc);
+              }
+              if (!valid) break;
+            }
+          }
+          if (valid && remaining > 0) {
+            for (let i = 0; i < game.blocks.length; i++) {
+              const rb = restoreActive.blocks[i];
+              game.blocks[i].r = rb.r;
+              game.blocks[i].c = rb.c;
+              game.blocks[i].vr = rb.r;
+              game.blocks[i].vc = rb.c;
+              game.blocks[i].exited = !!rb.exited;
+            }
+            game.moves = Math.max(0, Number(restoreActive.moves) || 0);
+            game.moveLimit = Math.max(game.moveLimit, Number(restoreActive.moveLimit) || game.moveLimit);
+            game.hintsLeft = Math.max(0, Math.min(3, Number(restoreActive.hintsLeft ?? 3)));
+          }
+        }
+
+        sizeCanvas();
+        updateHUD();
+        persistAll();
+      }
+
+      // ============================================================
+      // 10. Crisp 2D Canvas Renderer (Unified Polyominoes + Glowing Gates)
+      // ============================================================
+      function drawRoundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawPolyominoShape(cells, ox, oy, inset, rad) {
+        const cellSet = new Set(cells.map(([dr, dc]) => `${dr},${dc}`));
+        const sz = cellPx - inset * 2;
+        // Draw each cell rounded rect
+        for (let k = 0; k < cells.length; k++) {
+          const [dr, dc] = cells[k];
+          drawRoundRect(ox + dc * cellPx + inset, oy + dr * cellPx + inset, sz, sz, rad);
+          ctx.fill();
+        }
+        // Bridge adjacent cells seamlessly so 1x2, 1x3, 2x2, and L3 shapes look like one sleek molded block!
+        for (let k = 0; k < cells.length; k++) {
+          const [dr, dc] = cells[k];
+          const x = ox + dc * cellPx + inset;
+          const y = oy + dr * cellPx + inset;
+          if (cellSet.has(`${dr},${dc + 1}`)) {
+            ctx.fillRect(x + sz - rad, y, inset * 2 + rad * 2, sz);
+          }
+          if (cellSet.has(`${dr + 1},${dc}`)) {
+            ctx.fillRect(x, y + sz - rad, sz, inset * 2 + rad * 2);
+          }
+          // Fill interior corner if 2x2 quad exists
+          if (cellSet.has(`${dr},${dc + 1}`) && cellSet.has(`${dr + 1},${dc}`) && cellSet.has(`${dr + 1},${dc + 1}`)) {
+            ctx.fillRect(x + sz * 0.5, y + sz * 0.5, cellPx, cellPx);
+          }
+        }
+      }
+
+      function drawBlockEntity(b, vr, vc, opts = {}) {
+        const pal = BLOCK_COLORS[b.color];
+        const isGrabbed = !!opts.grabbed;
+        const isSelected = !!opts.selected;
+        const isHinted = !!opts.hinted;
+        const alpha = opts.alpha !== undefined ? opts.alpha : 1;
+        const scale = opts.scale !== undefined ? opts.scale : 1;
+
+        const cells = b.cells;
+        const inset = Math.max(2.5, cellPx * 0.065);
+        const rad = Math.max(6, cellPx * 0.22);
+        const bevel = Math.max(3, cellPx * 0.095);
+
+        let sumDr = 0, sumDc = 0;
+        let maxDr = 0, maxDc = 0;
+        for (let k = 0; k < cells.length; k++) {
+          sumDr += cells[k][0]; sumDc += cells[k][1];
+          if (cells[k][0] > maxDr) maxDr = cells[k][0];
+          if (cells[k][1] > maxDc) maxDc = cells[k][1];
+        }
+        const cx = boardOx + (vc + sumDc / cells.length + 0.5) * cellPx;
+        const cy = boardOy + (vr + sumDr / cells.length + 0.5) * cellPx;
+
+        let shakeX = 0, shakeY = 0;
+        if (game.bumpShake.bi === b.id && game.bumpShake.t > 0) {
+          const s = Math.sin(game.bumpShake.t * 48) * game.bumpShake.t * 5;
+          shakeX = game.bumpShake.x * s;
+          shakeY = game.bumpShake.y * s;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (scale !== 1) {
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+          ctx.translate(-cx, -cy);
+        }
+
+        const ox = boardOx + vc * cellPx + shakeX;
+        const oy = boardOy + vr * cellPx + shakeY - (isGrabbed ? 2.5 : 0);
+
+        // 1. Drop shadow
+        ctx.save();
+        ctx.fillStyle = isGrabbed ? 'rgba(0, 0, 0, 0.44)' : 'rgba(0, 0, 0, 0.28)';
+        drawPolyominoShape(cells, ox + (isGrabbed ? 2 : 0), oy + bevel * (isGrabbed ? 1.35 : 0.9), inset, rad);
+        ctx.restore();
+
+        // 2. Dark 3D bevel base
+        ctx.fillStyle = pal.dark;
+        drawPolyominoShape(cells, ox, oy + bevel * 0.48, inset, rad);
+
+        // 3. Main glossy top body with soft gradient
+        const grad = ctx.createLinearGradient(ox, oy, ox, oy + (maxDr + 1) * cellPx);
+        grad.addColorStop(0, pal.bright);
+        grad.addColorStop(0.24, pal.main);
+        grad.addColorStop(1, pal.main);
+        ctx.fillStyle = grad;
+        drawPolyominoShape(cells, ox, oy - bevel * 0.16, inset, rad);
+
+        // 4. Subtle LEGO-inspired glossy studs & top rim highlight per cell
+        const cellSet = new Set(cells.map(([dr, dc]) => `${dr},${dc}`));
+        for (let k = 0; k < cells.length; k++) {
+          const [dr, dc] = cells[k];
+          const x = ox + dc * cellPx;
+          const y = oy + dr * cellPx - bevel * 0.16;
+
+          // Top specular strip on exposed top edges
+          if (!cellSet.has(`${dr - 1},${dc}`)) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+            drawRoundRect(x + inset + rad * 0.45, y + inset + 2, cellPx - inset * 2 - rad * 0.9, Math.max(2.4, cellPx * 0.085), 99);
+            ctx.fill();
+          }
+
+          // Subtle raised gem stud circle in each cell center (skip if axis-locked center or colorblind center)
+          const studR = cellPx * 0.19;
+          const sx = x + cellPx * 0.5;
+          const sy = y + cellPx * 0.5;
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
+          ctx.beginPath();
+          ctx.arc(sx, sy + 1.4, studR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.17)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, studR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+
+        // 5. Axis-locked sleek groove chevrons (↔ or ↕)
+        if (b.axis === 'h' || b.axis === 'v') {
+          ctx.save();
+          // Pick best anchor cell (closest to centroid)
+          let bestCell = cells[0], bestD = 999;
+          for (const [dr, dc] of cells) {
+            const d2 = Math.hypot(dr - sumDr / cells.length, dc - sumDc / cells.length);
+            if (d2 < bestD) { bestD = d2; bestCell = [dr, dc]; }
+          }
+          const ax = ox + (bestCell[1] + 0.5) * cellPx;
+          const ay = oy + (bestCell[0] + 0.5) * cellPx - bevel * 0.16;
+          const span = cellPx * 0.34;
+          const head = cellPx * 0.13;
+
+          // Subtle dark backing pill for crystal legibility
+          ctx.fillStyle = 'rgba(15, 19, 34, 0.36)';
+          if (b.axis === 'h') drawRoundRect(ax - span - 4, ay - head - 3, (span + 4) * 2, (head + 3) * 2, 99);
+          else drawRoundRect(ax - head - 3, ay - span - 4, (head + 3) * 2, (span + 4) * 2, 99);
+          ctx.fill();
+
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = Math.max(2, cellPx * 0.055);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          if (b.axis === 'h') {
+            ctx.moveTo(ax - span + 2, ay); ctx.lineTo(ax + span - 2, ay);
+            ctx.moveTo(ax - span + head + 1, ay - head * 0.85); ctx.lineTo(ax - span + 1, ay); ctx.lineTo(ax - span + head + 1, ay + head * 0.85);
+            ctx.moveTo(ax + span - head - 1, ay - head * 0.85); ctx.lineTo(ax + span - 1, ay); ctx.lineTo(ax + span - head - 1, ay + head * 0.85);
+          } else {
+            ctx.moveTo(ax, ay - span + 2); ctx.lineTo(ax, ay + span - 2);
+            ctx.moveTo(ax - head * 0.85, ay - span + head + 1); ctx.lineTo(ax, ay - span + 1); ctx.lineTo(ax + head * 0.85, ay - span + head + 1);
+            ctx.moveTo(ax - head * 0.85, ay + span - head - 1); ctx.lineTo(ax, ay + span - 1); ctx.lineTo(ax + head * 0.85, ay + span - head - 1);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6. Optional Colorblind Symbol (A-F)
+        if (progress.colorblind) {
+          let bestCell = cells[0], bestD = 999;
+          for (const [dr, dc] of cells) {
+            const d2 = Math.hypot(dr - sumDr / cells.length, dc - sumDc / cells.length);
+            if (d2 < bestD) { bestD = d2; bestCell = [dr, dc]; }
+          }
+          const lx = ox + (bestCell[1] + 0.5) * cellPx;
+          const ly = oy + (bestCell[0] + 0.5) * cellPx - bevel * 0.16;
+          const offY = b.axis ? -cellPx * 0.27 : 0;
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 19, 34, 0.55)';
+          ctx.beginPath();
+          ctx.arc(lx, ly + offY, cellPx * 0.21, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `800 ${Math.max(11, Math.round(cellPx * 0.28))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pal.sym, lx, ly + offY + 0.5);
+          ctx.restore();
+        }
+
+        // 7. Grabbed / Selected / Hinted luminous outline
+        if (isGrabbed || isSelected || isHinted) {
+          ctx.save();
+          const pulse = 0.5 + 0.5 * Math.sin(game.pulseT * 7);
+          ctx.strokeStyle = isHinted ? '#FFC61A' : '#FFFFFF';
+          ctx.lineWidth = isHinted ? Math.max(2.6, cellPx * 0.07) : Math.max(2, cellPx * 0.055);
+          ctx.globalAlpha = isHinted ? (0.7 + pulse * 0.3) : (isGrabbed ? 0.92 : 0.62);
+          for (let k = 0; k < cells.length; k++) {
+            const [dr, dc] = cells[k];
+            drawRoundRect(ox + dc * cellPx + inset, oy + dr * cellPx + inset - bevel * 0.16, cellPx - inset * 2, cellPx - inset * 2, rad);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function renderFrame(dt) {
+        if (!game.data) return;
+        const t = THEMES[progress.theme];
+        const { w, h, walls, gates } = game.data;
+
+        game.pulseT += dt;
+        game.hintPulseT += dt;
+        if (game.bumpShake.t > 0) game.bumpShake.t = Math.max(0, game.bumpShake.t - dt * 5.5);
+
+        // Smooth visual interpolation for blocks (instant follow while dragged!)
+        const activeBlockIdx = game.drag ? game.drag.bi : game.selectedBlock;
+        const activeBlock = (activeBlockIdx !== null && game.blocks[activeBlockIdx] && !game.blocks[activeBlockIdx].exited)
+          ? game.blocks[activeBlockIdx] : null;
+
+        for (let i = 0; i < game.blocks.length; i++) {
+          const b = game.blocks[i];
+          if (b.exited) continue;
+          let targetR = b.r, targetC = b.c;
+          if (game.drag && game.drag.bi === i) {
+            targetR += game.drag.visDy;
+            targetC += game.drag.visDx;
+            b.vr += (targetR - b.vr) * Math.min(1, dt * 38);
+            b.vc += (targetC - b.vc) * Math.min(1, dt * 38);
+          } else {
+            b.vr += (targetR - b.vr) * Math.min(1, dt * 26);
+            b.vc += (targetC - b.vc) * Math.min(1, dt * 26);
+          }
+        }
+
+        // Advance exiting block animations
+        for (let i = game.exitingAnims.length - 1; i >= 0; i--) {
+          const ea = game.exitingAnims[i];
+          ea.t += dt / ea.dur;
+          if (ea.t >= 1) game.exitingAnims.splice(i, 1);
+        }
+
+        // Advance particles
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const p = game.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) game.particles.splice(i, 1);
+        }
+
+        // Clear canvas
+        ctx.clearRect(0, 0, canvasW, canvasH);
+
+        // 1. Raised Outer Tray Border
+        ctx.fillStyle = t.trayOuter;
+        drawRoundRect(0, 0, canvasW, canvasH, 16);
+        ctx.fill();
+
+        // Subtle outer bevel highlight
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1.5;
+        drawRoundRect(1, 1, canvasW - 2, canvasH - 2, 15);
+        ctx.stroke();
+
+        // 2. Recessed Inner Board Cavity
+        const gridW = w * cellPx, gridH = h * cellPx;
+        ctx.fillStyle = t.trayInner;
+        drawRoundRect(boardOx - 2, boardOy - 2, gridW + 4, gridH + 4, 10);
+        ctx.fill();
+
+        // 3. Subtle Recessed Floor Tiles
+        const tilePad = Math.max(1.5, cellPx * 0.045);
+        const tileRad = Math.max(4, cellPx * 0.14);
+        ctx.fillStyle = t.tileBg;
+        ctx.strokeStyle = t.tileStroke;
+        ctx.lineWidth = 1;
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            const x = boardOx + c * cellPx + tilePad;
+            const y = boardOy + r * cellPx + tilePad;
+            drawRoundRect(x, y, cellPx - tilePad * 2, cellPx - tilePad * 2, tileRad);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // 4. Embedded Glowing Border Gates
+        for (let gi = 0; gi < gates.length; gi++) {
+          const g = gates[gi];
+          const pal = BLOCK_COLORS[g.color];
+          const isMatch = activeBlock && activeBlock.color === g.color &&
+            !((g.side === 'top' || g.side === 'bottom') && activeBlock.axis === 'h') &&
+            !((g.side === 'left' || g.side === 'right') && activeBlock.axis === 'v');
+          const isAligned = activeBlock && findMatchingExitGate(activeBlock.id, activeBlock.r, activeBlock.c, g.side) === gi;
+          const pulse = 0.5 + 0.5 * Math.sin(game.pulseT * (isAligned ? 10 : (isMatch ? 6.5 : 3)));
+
+          const gThick = rimPx - 3;
+          let gx = 0, gy = 0, gw = 0, gh = 0;
+          if (g.side === 'top') {
+            gx = boardOx + g.start * cellPx + 3;
+            gy = 2;
+            gw = g.len * cellPx - 6;
+            gh = gThick;
+          } else if (g.side === 'bottom') {
+            gx = boardOx + g.start * cellPx + 3;
+            gy = boardOy + gridH + 1;
+            gw = g.len * cellPx - 6;
+            gh = gThick;
+          } else if (g.side === 'left') {
+            gx = 2;
+            gy = boardOy + g.start * cellPx + 3;
+            gw = gThick;
+            gh = g.len * cellPx - 6;
+          } else if (g.side === 'right') {
+            gx = boardOx + gridW + 1;
+            gy = boardOy + g.start * cellPx + 3;
+            gw = gThick;
+            gh = g.len * cellPx - 6;
+          }
+
+          ctx.save();
+          if (isMatch || isAligned) {
+            ctx.shadowColor = pal.main;
+            ctx.shadowBlur = isAligned ? 18 + pulse * 8 : 10 + pulse * 6;
+          }
+          // Gate colored bar
+          ctx.fillStyle = isAligned ? pal.bright : pal.main;
+          drawRoundRect(gx, gy, gw, gh, 7);
+          ctx.fill();
+
+          // Bright inner lip facing the board
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          if (g.side === 'top') ctx.fillRect(gx + 6, gy + gh - 3, gw - 12, 2.5);
+          else if (g.side === 'bottom') ctx.fillRect(gx + 6, gy + 1, gw - 12, 2.5);
+          else if (g.side === 'left') ctx.fillRect(gx + gw - 3, gy + 6, 2.5, gh - 12);
+          else if (g.side === 'right') ctx.fillRect(gx + 1, gy + 6, 2.5, gh - 12);
+
+          // Outward animated arrow chevrons inside gate channel
+          const chevCount = g.len;
+          const shift = (isMatch ? pulse * 2.6 : pulse * 1.1);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.lineWidth = Math.max(1.8, rimPx * 0.11);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const cSz = Math.max(3.2, rimPx * 0.21);
+
+          for (let k = 0; k < chevCount; k++) {
+            ctx.beginPath();
+            if (g.side === 'top') {
+              const cx = boardOx + (g.start + k + 0.5) * cellPx;
+              const cy = gy + gh * 0.52 - shift * 0.6;
+              ctx.moveTo(cx - cSz, cy + cSz * 0.55); ctx.lineTo(cx, cy - cSz * 0.55); ctx.lineTo(cx + cSz, cy + cSz * 0.55);
+            } else if (g.side === 'bottom') {
+              const cx = boardOx + (g.start + k + 0.5) * cellPx;
+              const cy = gy + gh * 0.48 + shift * 0.6;
+              ctx.moveTo(cx - cSz, cy - cSz * 0.55); ctx.lineTo(cx, cy + cSz * 0.55); ctx.lineTo(cx + cSz, cy - cSz * 0.55);
+            } else if (g.side === 'left') {
+              const cx = gx + gw * 0.52 - shift * 0.6;
+              const cy = boardOy + (g.start + k + 0.5) * cellPx;
+              ctx.moveTo(cx + cSz * 0.55, cy - cSz); ctx.lineTo(cx - cSz * 0.55, cy); ctx.lineTo(cx + cSz * 0.55, cy + cSz);
+            } else if (g.side === 'right') {
+              const cx = gx + gw * 0.48 + shift * 0.6;
+              const cy = boardOy + (g.start + k + 0.5) * cellPx;
+              ctx.moveTo(cx - cSz * 0.55, cy - cSz); ctx.lineTo(cx + cSz * 0.55, cy); ctx.lineTo(cx - cSz * 0.55, cy + cSz);
+            }
+            ctx.stroke();
+          }
+
+          // Colorblind symbol badge on gate center
+          if (progress.colorblind) {
+            const bx = gx + gw * 0.5, by = gy + gh * 0.5;
+            ctx.fillStyle = 'rgba(15, 19, 34, 0.72)';
+            ctx.beginPath();
+            ctx.arc(bx, by, Math.max(6.5, rimPx * 0.36), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `800 ${Math.max(9, Math.round(rimPx * 0.52))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pal.sym, bx, by + 0.5);
+          }
+
+          // Bright halo pulse outline on matching gates!
+          if (isMatch || isAligned) {
+            ctx.strokeStyle = isAligned ? '#FFFFFF' : pal.bright;
+            ctx.lineWidth = isAligned ? 2.4 : 1.6;
+            ctx.globalAlpha = 0.55 + pulse * 0.45;
+            drawRoundRect(gx - 1.5, gy - 1.5, gw + 3, gh + 3, 8.5);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 5. Static Dark Stone Pillars (Walls)
+        const wInset = Math.max(2, cellPx * 0.055);
+        const wBevel = Math.max(3, cellPx * 0.10);
+        const wRad = Math.max(5, cellPx * 0.18);
+        for (let i = 0; i < walls.length; i++) {
+          const [wr, wc] = walls[i];
+          const x = boardOx + wc * cellPx + wInset;
+          const y = boardOy + wr * cellPx + wInset;
+          const sz = cellPx - wInset * 2;
+
+          ctx.fillStyle = t.wallSide;
+          drawRoundRect(x, y + wBevel * 0.4, sz, sz, wRad);
+          ctx.fill();
+
+          ctx.fillStyle = t.wallTop;
+          drawRoundRect(x, y - wBevel * 0.15, sz, sz - wBevel * 0.4, wRad);
+          ctx.fill();
+
+          // Subtle stone X-rivet cross
+          ctx.strokeStyle = t.wallHighlight;
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          const cx = x + sz * 0.5, cy = y + sz * 0.45, cr = sz * 0.18;
+          ctx.beginPath();
+          ctx.moveTo(cx - cr, cy - cr); ctx.lineTo(cx + cr, cy + cr);
+          ctx.moveTo(cx + cr, cy - cr); ctx.lineTo(cx - cr, cy + cr);
+          ctx.stroke();
+        }
+
+        // 6. Clip region for exiting blocks so they slide cleanly out through the gate rim
+        for (let i = 0; i < game.exitingAnims.length; i++) {
+          const ea = game.exitingAnims[i];
+          const p = Math.min(1, ea.t);
+          const ease = p * p * (2.2 - 1.2 * p);
+          const curR = ea.startR + ea.dy * ease;
+          const curC = ea.startC + ea.dx * ease;
+          drawBlockEntity(
+            { id: -1, color: ea.color, cells: ea.cells, axis: ea.axis },
+            curR, curC,
+            { alpha: Math.max(0, 1 - p * 0.92), scale: 1 - p * 0.12 }
+          );
+        }
+
+        // 7. Active Blocks (draw grabbed block last so it floats cleanly above neighbors!)
+        const grabbedBi = game.drag ? game.drag.bi : -1;
+        for (let i = 0; i < game.blocks.length; i++) {
+          const b = game.blocks[i];
+          if (b.exited || i === grabbedBi) continue;
+          drawBlockEntity(b, b.vr, b.vc, {
+            selected: game.selectedBlock === i,
+            hinted: game.activeHint && game.activeHint.bi === i,
+          });
+        }
+        if (grabbedBi !== -1 && !game.blocks[grabbedBi].exited) {
+          const b = game.blocks[grabbedBi];
+          drawBlockEntity(b, b.vr, b.vc, {
+            grabbed: true,
+            selected: true,
+            hinted: game.activeHint && game.activeHint.bi === grabbedBi,
+          });
+        }
+
+        // 8. Active Smart Hint Ghost Arrow Overlay
+        if (game.activeHint && !game.finished) {
+          const hInfo = game.activeHint;
+          const b = game.blocks[hInfo.bi];
+          if (b && !b.exited) {
+            let sumDr = 0, sumDc = 0;
+            for (const [dr, dc] of b.cells) { sumDr += dr; sumDc += dc; }
+            const offR = sumDr / b.cells.length + 0.5;
+            const offC = sumDc / b.cells.length + 0.5;
+            const pts = hInfo.path.map(([pr, pc]) => [boardOx + (pc + offC) * cellPx, boardOy + (pr + offR) * cellPx]);
+
+            if (hInfo.kind === 'E' && hInfo.gi >= 0) {
+              const g = gates[hInfo.gi];
+              const lastPt = pts[pts.length - 1];
+              if (g.side === 'top') pts.push([lastPt[0], 6]);
+              else if (g.side === 'bottom') pts.push([lastPt[0], canvasH - 6]);
+              else if (g.side === 'left') pts.push([6, lastPt[1]]);
+              else if (g.side === 'right') pts.push([canvasW - 6, lastPt[1]]);
+            }
+
+            if (pts.length >= 2) {
+              const pulse = 0.5 + 0.5 * Math.sin(game.hintPulseT * 6.5);
+              ctx.save();
+              ctx.strokeStyle = '#FFC61A';
+              ctx.lineWidth = Math.max(3.5, cellPx * 0.095);
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.setLineDash([cellPx * 0.2, cellPx * 0.16]);
+              ctx.lineDashOffset = -game.hintPulseT * cellPx * 1.6;
+              ctx.shadowColor = 'rgba(255, 198, 26, 0.85)';
+              ctx.shadowBlur = 10;
+              ctx.beginPath();
+              ctx.moveTo(pts[0][0], pts[0][1]);
+              for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              // Arrowhead at end of path
+              const pEnd = pts[pts.length - 1];
+              const pPrev = pts[pts.length - 2];
+              const ang = Math.atan2(pEnd[1] - pPrev[1], pEnd[0] - pPrev[0]);
+              const aSz = Math.max(8, cellPx * 0.24);
+              ctx.translate(pEnd[0], pEnd[1]);
+              ctx.rotate(ang);
+              ctx.fillStyle = '#FFC61A';
+              ctx.beginPath();
+              ctx.moveTo(aSz * 0.8, 0);
+              ctx.lineTo(-aSz * 0.65, -aSz * 0.72);
+              ctx.lineTo(-aSz * 0.22, 0);
+              ctx.lineTo(-aSz * 0.65, aSz * 0.72);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        // 9. Gate-Exit Particles
+        for (let i = 0; i < game.particles.length; i++) {
+          const p = game.particles[i];
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(1.2, p.r * p.life), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      let lastFrameTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        renderFrame(dt);
+        requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // 11. Ultra-Smooth 2D Drag-and-Slide Pointer + Keyboard Controls
+      // ============================================================
+      function pointerToGrid(e) {
+        const rect = canvas.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (canvasW / rect.width);
+        const py = (e.clientY - rect.top) * (canvasH / rect.height);
+        return {
+          gr: (py - boardOy) / cellPx,
+          gc: (px - boardOx) / cellPx,
+        };
+      }
+
+      // Hit-test with forgiving 0.35-cell nearest-block pickup assist!
+      function hitTestBlock(gr, gc) {
+        const rCell = Math.floor(gr), cCell = Math.floor(gc);
+        // 1. Direct cell hit
+        for (let i = 0; i < game.blocks.length; i++) {
+          const b = game.blocks[i];
+          if (b.exited) continue;
+          for (let k = 0; k < b.cells.length; k++) {
+            if (b.r + b.cells[k][0] === rCell && b.c + b.cells[k][1] === cCell) return i;
+          }
+        }
+        // 2. Nearest block within 0.35 cells of any cell rect
+        let bestIdx = -1, bestDist = 0.35;
+        for (let i = 0; i < game.blocks.length; i++) {
+          const b = game.blocks[i];
+          if (b.exited) continue;
+          for (let k = 0; k < b.cells.length; k++) {
+            const cr = b.r + b.cells[k][0];
+            const cc = b.c + b.cells[k][1];
+            const dx = Math.max(cc - gc, 0, gc - (cc + 1));
+            const dy = Math.max(cr - gr, 0, gr - (cr + 1));
+            const dist = Math.hypot(dx, dy);
+            if (dist <= bestDist) {
+              bestDist = dist;
+              bestIdx = i;
+            }
+          }
+        }
+        return bestIdx;
+      }
+
+      function getOutwardPull(side, resDr, resDc) {
+        if (side === 'top') return -resDr;
+        if (side === 'bottom') return resDr;
+        if (side === 'left') return -resDc;
+        if (side === 'right') return resDc;
+        return 0;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!game.data || game.finished) return;
+        e.preventDefault();
+        const { gr, gc } = pointerToGrid(e);
+        const bi = hitTestBlock(gr, gc);
+        if (bi === -1) {
+          game.selectedBlock = null;
+          return;
+        }
+        const b = game.blocks[bi];
+        game.selectedBlock = bi;
+        game.lastKeyBlock = null;
+        game.drag = {
+          pointerId: e.pointerId,
+          bi,
+          startR: b.r,
+          startC: b.c,
+          grabGr: gr,
+          grabGc: gc,
+          visDx: 0,
+          visDy: 0,
+          maxPush: 0,
+          pushDirX: 0,
+          pushDirY: 0,
+        };
+        AudioFX.pickup();
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const d = game.drag;
+        if (!d || e.pointerId !== d.pointerId || game.finished) return;
+        e.preventDefault();
+        const b = game.blocks[d.bi];
+        if (!b || b.exited) { game.drag = null; return; }
+
+        const { gr, gc } = pointerToGrid(e);
+        const desiredR = b.axis === 'h' ? d.startR : (d.startR + (gr - d.grabGr));
+        const desiredC = b.axis === 'v' ? d.startC : (d.startC + (gc - d.grabGc));
+
+        // Step 1 cell at a time along the larger delta axis first, falling back to the secondary axis to glide effortlessly around corners!
+        for (let iter = 0; iter < 12; iter++) {
+          const dR = b.axis === 'h' ? 0 : (desiredR - b.r);
+          const dC = b.axis === 'v' ? 0 : (desiredC - b.c);
+          const absR = Math.abs(dR), absC = Math.abs(dC);
+          if (absR < 0.45 && absC < 0.45) break;
+
+          const tries = [];
+          if (absR >= absC) {
+            if (absR >= 0.45) tries.push([dR > 0 ? 1 : -1, 0]);
+            if (absC >= 0.42) tries.push([0, dC > 0 ? 1 : -1]);
+          } else {
+            if (absC >= 0.45) tries.push([0, dC > 0 ? 1 : -1]);
+            if (absR >= 0.42) tries.push([dR > 0 ? 1 : -1, 0]);
+          }
+
+          let stepped = false;
+          for (let k = 0; k < tries.length; k++) {
+            const nr = b.r + tries[k][0], nc = b.c + tries[k][1];
+            if (canPlaceBlock(d.bi, nr, nc)) {
+              b.r = nr; b.c = nc;
+              AudioFX.slideTick();
+              stepped = true;
+              break;
+            }
+          }
+          if (!stepped) break;
+        }
+
+        // Compute residual sub-cell visual tracking & check gate exit pull!
+        const resDr = b.axis === 'h' ? 0 : (desiredR - b.r);
+        const resDc = b.axis === 'v' ? 0 : (desiredC - b.c);
+
+        const pushMag = Math.hypot(resDr, resDc);
+        if (pushMag > d.maxPush) {
+          d.maxPush = pushMag;
+          d.pushDirX = Math.sign(resDc);
+          d.pushDirY = Math.sign(resDr);
+        }
+
+        // Check if block is flush against a matching gate and pulled >= 0.35 cells toward it!
+        const gi = findMatchingExitGate(d.bi, b.r, b.c);
+        if (gi !== -1) {
+          const g = game.data.gates[gi];
+          const pull = getOutwardPull(g.side, resDr, resDc);
+          if (pull >= 0.35) {
+            try { canvas.releasePointerCapture(e.pointerId); } catch {}
+            game.drag = null;
+            triggerBlockExit(d.bi, gi, d.startR, d.startC, true);
+            return;
+          }
+          // Allow generous visual glide right into the gate channel!
+          const maxL = (g.side === 'left' || canPlaceBlock(d.bi, b.r, b.c - 1)) ? 0.55 : 0.14;
+          const maxR = (g.side === 'right' || canPlaceBlock(d.bi, b.r, b.c + 1)) ? 0.55 : 0.14;
+          const maxU = (g.side === 'top' || canPlaceBlock(d.bi, b.r - 1, b.c)) ? 0.55 : 0.14;
+          const maxD = (g.side === 'bottom' || canPlaceBlock(d.bi, b.r + 1, b.c)) ? 0.55 : 0.14;
+          d.visDx = Math.max(-maxL, Math.min(maxR, resDc));
+          d.visDy = Math.max(-maxU, Math.min(maxD, resDr));
+        } else {
+          // Soft elastic tension against obstacles, smooth glide into open neighbor cells
+          const maxL = canPlaceBlock(d.bi, b.r, b.c - 1) ? 0.45 : 0.13;
+          const maxR = canPlaceBlock(d.bi, b.r, b.c + 1) ? 0.45 : 0.13;
+          const maxU = canPlaceBlock(d.bi, b.r - 1, b.c) ? 0.45 : 0.13;
+          const maxD = canPlaceBlock(d.bi, b.r + 1, b.c) ? 0.45 : 0.13;
+          d.visDx = Math.max(-maxL, Math.min(maxR, resDc));
+          d.visDy = Math.max(-maxU, Math.min(maxD, resDr));
+        }
+      });
+
+      function endDrag(e) {
+        const d = game.drag;
+        if (!d || e.pointerId !== d.pointerId) return;
+        try { canvas.releasePointerCapture(e.pointerId); } catch {}
+        game.drag = null;
+
+        const b = game.blocks[d.bi];
+        if (!b || b.exited) return;
+
+        const { gr, gc } = pointerToGrid(e);
+        const resDr = b.axis === 'h' ? 0 : (d.startR + (gr - d.grabGr) - b.r);
+        const resDc = b.axis === 'v' ? 0 : (d.startC + (gc - d.grabGc) - b.c);
+
+        // Check release while flush against a matching gate with a clear swipe/nudge toward it!
+        const gi = findMatchingExitGate(d.bi, b.r, b.c);
+        if (gi !== -1) {
+          const g = game.data.gates[gi];
+          const pull = getOutwardPull(g.side, resDr, resDc);
+          const movedToGate = (b.r !== d.startR || b.c !== d.startC);
+          if (pull >= 0.16 || (movedToGate && pull >= -0.05)) {
+            triggerBlockExit(d.bi, gi, d.startR, d.startC, true);
+            return;
+          }
+        }
+
+        // Did the block relocate to a new grid cell?
+        if (b.r !== d.startR || b.c !== d.startC) {
+          game.activeHint = null;
+          game.history.push({
+            bi: d.bi,
+            fromR: d.startR,
+            fromC: d.startC,
+            exited: false,
+            prevMoves: game.moves,
+          });
+          game.moves++;
+          updateHUD();
+          checkOutOfMoves();
+          persistAll();
+        } else if (d.maxPush >= 0.28) {
+          // Blocked feedback thud + subtle shake
+          game.bumpShake = { bi: d.bi, x: d.pushDirX, y: d.pushDirY, t: 1 };
+          AudioFX.blocked();
+        }
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // Keyboard Controls (Tab to cycle blocks, Arrows/WASD to slide/exit)
+      function handleKeyStep(dr, dc) {
+        if (!game.data || game.finished) return;
+        let bi = game.selectedBlock;
+        if (bi === null || !game.blocks[bi] || game.blocks[bi].exited) {
+          bi = game.blocks.findIndex((b) => !b.exited);
+          if (bi === -1) return;
+          game.selectedBlock = bi;
+        }
+        const b = game.blocks[bi];
+        if ((b.axis === 'h' && dr !== 0) || (b.axis === 'v' && dc !== 0)) {
+          game.bumpShake = { bi, x: dc, y: dr, t: 1 };
+          AudioFX.blocked();
+          return;
+        }
+        const side = dr === -1 ? 'top' : dr === 1 ? 'bottom' : dc === -1 ? 'left' : 'right';
+        const gi = findMatchingExitGate(bi, b.r, b.c, side);
+        if (gi !== -1) {
+          const sameChain = (game.lastKeyBlock === bi);
+          triggerBlockExit(bi, gi, b.r, b.c, !sameChain);
+          return;
+        }
+        const nr = b.r + dr, nc = b.c + dc;
+        if (!canPlaceBlock(bi, nr, nc)) {
+          game.bumpShake = { bi, x: dc, y: dr, t: 1 };
+          AudioFX.blocked();
+          return;
+        }
+        game.activeHint = null;
+        const sameChain = (game.lastKeyBlock === bi);
+        game.history.push({
+          bi,
+          fromR: b.r,
+          fromC: b.c,
+          exited: false,
+          prevMoves: game.moves,
+        });
+        b.r = nr; b.c = nc;
+        if (!sameChain) {
+          game.moves++;
+          game.lastKeyBlock = bi;
+        }
+        AudioFX.slideTick();
+        updateHUD();
+        checkOutOfMoves();
+        persistAll();
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAllModals(); return; }
+        if (
+          modalLevels.classList.contains('open') ||
+          modalSettings.classList.contains('open') ||
+          modalPalette.classList.contains('open') ||
+          modalResult.classList.contains('open')
+        ) return;
+
+        const k = e.key.toLowerCase();
+        if (k === 'tab') {
+          e.preventDefault();
+          const activeIds = game.blocks.filter((b) => !b.exited).map((b) => b.id);
+          if (!activeIds.length) return;
+          const pos = activeIds.indexOf(game.selectedBlock);
+          game.selectedBlock = activeIds[(pos + 1) % activeIds.length];
+          game.lastKeyBlock = null;
+          AudioFX.pickup();
+        } else if (k === 'arrowup' || k === 'w') { e.preventDefault(); handleKeyStep(-1, 0); }
+        else if (k === 'arrowdown' || k === 's') { e.preventDefault(); handleKeyStep(1, 0); }
+        else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); handleKeyStep(0, -1); }
+        else if (k === 'arrowright' || k === 'd') { e.preventDefault(); handleKeyStep(0, 1); }
+        else if (k === 'z') handleUndo();
+        else if (k === 'r') handleRestart();
+        else if (k === 'h') handleHint();
+        else if (k === 'l') openJourneyModal();
+      });
+
+      // ============================================================
+      // 12. Modals (Level Map, Result / Out-of-Moves, Settings, Palette)
+      // ============================================================
+      function openJourneyModal() {
+        const t = THEMES[progress.theme];
+        const ch = getChapterSpec(progress.unlockedLevel);
+        document.getElementById('journey-rank-sub').textContent = `${game.chapter.chapter} · Level ${game.level}`;
+
+        const statsEl = document.getElementById('journey-stats');
+        statsEl.innerHTML = [
+          { val: `${getTotalStars()} ★`, lbl: 'Stars' },
+          { val: String(progress.solvedCount), lbl: 'Cleared' },
+          { val: `Lv ${progress.unlockedLevel}`, lbl: 'Unlocked' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt}">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('rank-current-label').textContent = ch.chapter;
+        document.getElementById('rank-next-label').textContent = ch.nextChapter ? `Next: ${ch.nextChapter}` : 'Endless Master';
+        const span = Math.max(1, (ch.max === 9999 ? ch.min + 20 : ch.max) - ch.min + 1);
+        const pct = Math.min(100, Math.round(((progress.unlockedLevel - ch.min) / span) * 100));
+        const rankFill = document.getElementById('rank-fill');
+        const accentCol = BLOCK_COLORS[(game.level - 1) % BLOCK_COLORS.length];
+        rankFill.style.width = `${Math.max(4, pct)}%`;
+        rankFill.style.background = `linear-gradient(90deg, ${accentCol.dark} 0%, ${accentCol.main} 100%)`;
+
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        const showCount = Math.max(45, progress.unlockedLevel + 8);
+        for (let lv = 1; lv <= showCount; lv++) {
+          const unlocked = lv <= progress.unlockedLevel;
+          const stars = Number(progress.starsByLevel[lv]) || 0;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lvl-tile';
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = lv === game.level ? '#5A6AF0' : t.surfaceAlt;
+          btn.style.color = lv === game.level ? '#FFFFFF' : t.text;
+          btn.style.borderColor = lv === game.level ? '#8FA0FF' : t.border;
+          const starsHtml = [1, 2, 3].map((k) =>
+            `<span style="color:${k <= stars ? '#FFC61A' : (lv === game.level ? 'rgba(255,255,255,0.35)' : t.muted)}; opacity:${k <= stars ? 1 : 0.35}">★</span>`
+          ).join('');
+          btn.innerHTML = `<span>${lv}</span><span class="lvl-stars">${unlocked ? starsHtml : '🔒'}</span>`;
+          btn.addEventListener('click', () => {
+            closeAllModals();
+            loadLevel(lv);
+            showToast(`Level ${lv} · ${getChapterSpec(lv).chapter}`);
+          });
+          grid.appendChild(btn);
+        }
+
+        modalLevels.classList.add('open');
+      }
+
+      function showResultModal(stars, isLoss) {
+        const t = THEMES[progress.theme];
+        const starsEl = document.getElementById('result-stars');
+        const titleEl = document.getElementById('result-title');
+        const subEl = document.getElementById('result-sub');
+        const statsEl = document.getElementById('result-stats');
+        const btnPrimary = document.getElementById('btn-result-primary');
+        const btnSecondary = document.getElementById('btn-result-secondary');
+
+        if (isLoss) {
+          starsEl.innerHTML = `<span style="color:#F44E82;">✕</span>`;
+          titleEl.textContent = 'Out of Moves!';
+          const left = countRemainingBlocks();
+          subEl.textContent = `${left} block${left === 1 ? '' : 's'} remaining. Add +10 moves to keep going!`;
+          btnEndlessContinue.classList.remove('hidden');
+          btnSecondary.textContent = 'Restart';
+          btnPrimary.textContent = 'Level Map';
+          statsEl.innerHTML = [
+            { val: `${game.moves}/${game.moveLimit}`, lbl: 'Moves' },
+            { val: `${left}`, lbl: 'Blocks Left' },
+            { val: `${game.data.par}`, lbl: 'Par' },
+          ].map((s) => `
+            <div class="stat-box" style="background:${t.surfaceAlt}">
+              <div class="stat-val">${s.val}</div>
+              <div class="stat-lbl">${s.lbl}</div>
+            </div>
+          `).join('');
+        } else {
+          btnEndlessContinue.classList.add('hidden');
+          starsEl.innerHTML = [1, 2, 3]
+            .map((k) => `<span style="color:${k <= stars ? '#FFC61A' : t.muted}; opacity:${k <= stars ? 1 : 0.28}">★</span>`)
+            .join('');
+
+          const nextSpec = getChapterSpec(game.level + 1);
+          const chapterUp = nextSpec.chapter !== game.chapter.chapter;
+          titleEl.textContent = chapterUp ? `${nextSpec.chapter} Unlocked!` : `Level ${game.level} Escaped!`;
+          subEl.textContent = game.moves <= game.data.par
+            ? `Flawless escape in ${game.moves} moves!`
+            : `All blocks escaped in ${game.moves} moves (Par ${game.data.par}).`;
+
+          const bestMv = progress.bestMovesByLevel[game.level] || game.moves;
+          btnSecondary.textContent = 'Replay';
+          btnPrimary.textContent = `Level ${game.level + 1} →`;
+          statsEl.innerHTML = [
+            { val: `${game.moves}/${game.data.par}`, lbl: 'Moves/Par' },
+            { val: `${bestMv}`, lbl: 'Best' },
+            { val: `${getTotalStars()} ★`, lbl: 'Total Stars' },
+          ].map((s) => `
+            <div class="stat-box" style="background:${t.surfaceAlt}">
+              <div class="stat-val">${s.val}</div>
+              <div class="stat-lbl">${s.lbl}</div>
+            </div>
+          `).join('');
+        }
+
+        modalResult.classList.add('open');
+      }
+
+      function closeAllModals() {
+        modalLevels.classList.remove('open');
+        modalSettings.classList.remove('open');
+        modalPalette.classList.remove('open');
+        modalResult.classList.remove('open');
+      }
+
+      [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+      });
+
+      btnLevels.addEventListener('click', openJourneyModal);
+      btnToolLevels.addEventListener('click', openJourneyModal);
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      btnSettings.addEventListener('click', () => modalSettings.classList.add('open'));
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      btnPalette.addEventListener('click', () => modalPalette.classList.add('open'));
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      btnUndo.addEventListener('click', handleUndo);
+      btnRestart.addEventListener('click', handleRestart);
+      btnHint.addEventListener('click', handleHint);
+      btnEndlessContinue.addEventListener('click', handleEndlessContinue);
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => { closeAllModals(); handleRestart(); });
+      document.getElementById('btn-modal-journey').addEventListener('click', () => { closeAllModals(); openJourneyModal(); });
+      document.getElementById('btn-result-primary').addEventListener('click', () => {
+        closeAllModals();
+        if (game.lost) openJourneyModal();
+        else loadLevel(game.level + 1);
+      });
+      document.getElementById('btn-result-secondary').addEventListener('click', () => {
+        closeAllModals();
+        loadLevel(game.level);
+      });
+
+      const toggleSound = document.getElementById('toggle-sound');
+      toggleSound.checked = progress.sound;
+      toggleSound.addEventListener('change', () => {
+        progress.sound = toggleSound.checked;
+        persistAll();
+      });
+
+      const toggleColorblind = document.getElementById('toggle-colorblind');
+      toggleColorblind.checked = progress.colorblind;
+      toggleColorblind.addEventListener('change', () => {
+        progress.colorblind = toggleColorblind.checked;
+        persistAll();
+      });
+
+      window.addEventListener('resize', sizeCanvas);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(sizeCanvas).observe(boardWrap);
+      }
+
+      // Boot & Lifecycle Flush
+      const initialLevel = (progress.active && progress.active.finished && !progress.active.lost)
+        ? Math.min(progress.unlockedLevel, progress.currentLevel + 1)
+        : progress.currentLevel;
+      loadLevel(initialLevel, progress.active);
+      applyTheme();
+      requestAnimationFrame(loop);
+
+      window.addEventListener('pagehide', () => { persistAll(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') persistAll();
+      });
+    })();
+  </script>
+
+  <!-- === SAVE_LOAD_SLOTS_JS_V1 === -->
+  <script>
+    (function initSaveLoadCheckpoints() {
+      const KEYS = ["color_escape_pwa_state_v1"];
+      const SLOTS_KEY = "color_escape_pwa_state_v1__slots_v1";
+      let activeSlot = 1;
+
+      function readSlots() {
+        try {
+          const raw = localStorage.getItem(SLOTS_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function writeSlots(slots) {
+        try { localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); } catch (_) {}
+      }
+
+      function fmtTime(ts) {
+        if (!ts) return 'Empty';
+        try {
+          const d = new Date(ts);
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+          return 'Saved';
+        }
+      }
+
+      function cpToast(msg) {
+        const el = document.getElementById('toast');
+        if (el) {
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(window.__cpToastTimer);
+          window.__cpToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+      }
+
+      function refreshUI() {
+        const slots = readSlots();
+        for (let s = 1; s <= 3; s++) {
+          const tEl = document.getElementById('cp-t' + s);
+          const bEl = document.querySelector('#cp-slots .cp-slot-btn[data-slot="' + s + '"]');
+          if (tEl) tEl.textContent = slots[s] ? fmtTime(slots[s].savedAt) : 'Empty';
+          if (bEl) bEl.classList.toggle('active', s === activeSlot);
+        }
+        const cur = slots[activeSlot];
+        const loadBtn = document.getElementById('cp-btn-load');
+        const metaEl = document.getElementById('cp-meta');
+        if (loadBtn) {
+          loadBtn.disabled = !cur;
+          loadBtn.textContent = cur ? ('Load Slot ' + activeSlot) : 'Load State';
+        }
+        if (metaEl) {
+          metaEl.textContent = cur ? ('Slot ' + activeSlot + ' · ' + fmtTime(cur.savedAt)) : 'Slot ' + activeSlot + ' empty';
+        }
+      }
+
+      function saveSlot(slotNum) {
+        const s = slotNum || activeSlot;
+        try { window.dispatchEvent(new Event('pagehide')); } catch (_) {}
+        const snap = {};
+        KEYS.forEach((k) => {
+          snap[k] = localStorage.getItem(k);
+        });
+        const slots = readSlots();
+        slots[s] = { savedAt: Date.now(), keys: snap };
+        writeSlots(slots);
+        activeSlot = s;
+        refreshUI();
+        cpToast('Saved to Slot ' + s + ' (' + fmtTime(slots[s].savedAt) + ')');
+        return true;
+      }
+
+      function loadSlot(slotNum) {
+        const s = slotNum || activeSlot;
+        const slots = readSlots();
+        const entry = slots[s];
+        if (!entry || !entry.keys) {
+          cpToast('Slot ' + s + ' is empty');
+          return false;
+        }
+        KEYS.forEach((k) => {
+          const v = entry.keys[k];
+          if (typeof v === 'string') localStorage.setItem(k, v);
+          else localStorage.removeItem(k);
+        });
+        const keySet = new Set(KEYS);
+        const origSet = Storage.prototype.setItem;
+        const origRem = Storage.prototype.removeItem;
+        Storage.prototype.setItem = function(k, v) {
+          if (this === localStorage && keySet.has(k)) return;
+          return origSet.apply(this, arguments);
+        };
+        Storage.prototype.removeItem = function(k) {
+          if (this === localStorage && keySet.has(k)) return;
+          return origRem.apply(this, arguments);
+        };
+        location.reload();
+        return true;
+      }
+
+      document.querySelectorAll('#cp-slots .cp-slot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeSlot = Number(btn.dataset.slot) || 1;
+          refreshUI();
+        });
+      });
+
+      const saveBtn = document.getElementById('cp-btn-save');
+      const loadBtn = document.getElementById('cp-btn-load');
+      if (saveBtn) saveBtn.addEventListener('click', () => saveSlot(activeSlot));
+      if (loadBtn) loadBtn.addEventListener('click', () => loadSlot(activeSlot));
+
+      const settingsModal = document.getElementById('modal-settings');
+      if (settingsModal && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(refreshUI).observe(settingsModal, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+      refreshUI();
+
+      window.__gameCheckpoint = {
+        save: saveSlot,
+        load: loadSlot,
+        refresh: refreshUI,
+        hasAny: () => {
+          const sl = readSlots();
+          return !!(sl[1] || sl[2] || sl[3]);
+        },
+        latestSlot: () => {
+          const sl = readSlots();
+          let best = 0, bestTs = -1;
+          for (let s = 1; s <= 3; s++) {
+            if (sl[s] && sl[s].savedAt > bestTs) { bestTs = sl[s].savedAt; best = s; }
+          }
+          return best;
+        },
+      };
+    })();
+  </script>
+</body>
+</html>
