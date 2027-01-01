@@ -140,6 +140,16 @@
     "tags": ["Logic", "4–5 Pegs", "Offline PWA"]
   },
   {
+    "id": "shikaku",
+    "title": "Shikaku",
+    "subtitle": "Rectangle Area Logic",
+    "category": "Logic",
+    "description": "Stretch numbered tiles into exact-area rectangles to tile rectangular and shaped boards cleanly.",
+    "path": "./shikaku/",
+    "icon": "./shikaku/icons/icon-192.png",
+    "tags": ["Logic", "Unique Solution", "Offline PWA"]
+  },
+  {
     "id": "wordle",
     "title": "Wordle",
     "subtitle": "Offline Unlimited",

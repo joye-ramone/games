@@ -1,0 +1,3397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Shikaku — Rectangle Area Logic</title>
+  <meta name="description" content="Offline-ready Japanese Shikaku rectangle-area logic puzzle on rectangular and sculpted boards with 40 unique-solution verified levels, endless procedural puzzles, Relaxed Mode, smart hints, and 6 color themes." />
+  <meta name="theme-color" content="#151724" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shikaku" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #151724;
+      color: #E6ECFA;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top HUD */
+    .hud-header {
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 12px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hub-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: inherit;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hub-link:active { transform: scale(0.95); }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .level-pill:active { transform: scale(0.96); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      color: inherit;
+      text-decoration: none;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    .icon-btn:hover { transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.93); }
+    .top-icon-btn { width: 40px; height: 40px; border-radius: 12px; }
+    .rules-q-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      margin-right: 1px;
+    }
+
+    .hud-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hearts-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .hearts-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hearts-row.dimmed {
+      opacity: 0.28;
+      filter: grayscale(0.8);
+    }
+    .heart-icon {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, filter 0.28s ease;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.32));
+    }
+    .heart-icon.lost {
+      opacity: 0.22;
+      transform: scale(0.84);
+      filter: grayscale(1);
+    }
+    .heart-icon.shake { animation: heartShake 0.4s ease; }
+    @keyframes heartShake {
+      0%, 100% { transform: scale(1) translateX(0); }
+      25% { transform: scale(1.22) translateX(-4px); }
+      55% { transform: scale(0.9) translateX(4px); }
+    }
+    .relaxed-tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #28C97E;
+      white-space: nowrap;
+    }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .star-pill { display: inline-flex; align-items: center; gap: 3px; }
+    .cov-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .cov-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    }
+
+    /* Main Board Area */
+    .board-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board-frame {
+      position: relative;
+      border-radius: 22px;
+      padding: 6px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    #game-canvas {
+      display: block;
+      border-radius: 16px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Controls Footer */
+    .controls-area {
+      width: 100%;
+      max-width: 480px;
+      padding: 4px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 6px;
+      border-radius: 15px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
+    }
+    .tool-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .badge-pill {
+      position: absolute;
+      top: -6px;
+      right: 6px;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+    }
+
+    .install-chip {
+      position: absolute;
+      top: 4px;
+      right: 14px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      background: #5A6AF0;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(90, 106, 240, 0.36);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 15;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 45;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      white-space: nowrap;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 18px; font-weight: 800; margin: 0; }
+    .modal-sub { font-size: 12.5px; opacity: 0.72; margin: 2px 0 0; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; }
+
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .lvl-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 9px 4px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14px;
+      transition: transform 0.12s ease;
+    }
+    .lvl-tile:active:not(:disabled) { transform: scale(0.93); }
+    .lvl-tile:disabled { opacity: 0.34; cursor: not-allowed; }
+    .lvl-stars { font-size: 10px; letter-spacing: 1px; line-height: 1; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+    .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #5A6AF0; }
+
+    .action-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #5A6AF0; color: #FFFFFF; }
+
+    .stat-box { border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 15.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; opacity: 0.68; margin-top: 2px; }
+
+    .theme-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .result-stars { font-size: 34px; letter-spacing: 6px; margin-bottom: 6px; line-height: 1; }
+    .rank-bar-wrap { padding: 12px; border-radius: 14px; }
+
+    /* === LARGE_BUTTONS_30PCT === */
+    .top-icon-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+    }
+    .top-icon-btn svg {
+      transform: scale(1.22);
+    }
+    .rules-q-btn {
+      width: 42px;
+      height: 42px;
+      font-size: 18px;
+    }
+    .hub-link {
+      min-height: 42px;
+      height: auto;
+      padding: 8px 14px;
+      font-size: 15px;
+    }
+    .level-pill {
+      min-height: 42px;
+      height: auto;
+      padding: 7px 14px;
+      font-size: 15px;
+    }
+    .install-chip {
+      min-height: 36px;
+      padding: 7px 14px;
+      font-size: 14.5px;
+    }
+    .tool-btn {
+      min-height: 56px;
+      height: auto;
+      padding: 11px 6px;
+      font-size: 14.5px;
+      border-radius: 15px;
+    }
+    .tool-btn svg {
+      transform: scale(1.2);
+    }
+    .badge-pill {
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      font-size: 13px;
+    }
+    .action-btn {
+      min-height: 56px;
+      padding: 14px 20px;
+      font-size: 17px;
+      border-radius: 15px;
+    }
+    .close-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+    }
+    .close-btn svg {
+      transform: scale(1.22);
+    }
+
+    @media (max-width: 380px) {
+      .top-icon-btn { width: 46px; height: 46px; }
+      .rules-q-btn { width: 40px; height: 40px; font-size: 17px; }
+      .hub-link { min-height: 40px; padding: 7px 10px; font-size: 13.5px; }
+      .level-pill { min-height: 40px; padding: 6px 11px; font-size: 13.5px; }
+      .tool-btn { min-height: 52px; padding: 9px 4px; font-size: 13px; }
+      .hearts-wrap { padding: 3px 8px; }
+    }
+    @media (max-height: 670px) {
+      .hud-header { padding: 5px 10px 2px; gap: 5px; }
+      .top-icon-btn { width: 46px; height: 46px; }
+      .rules-q-btn { width: 38px; height: 38px; }
+      .hub-link, .level-pill { min-height: 38px; padding: 6px 11px; font-size: 13.5px; }
+      .hearts-wrap { padding: 3px 8px; }
+      .heart-icon { width: 20px; height: 19px; }
+      .cov-pill { padding: 3px 9px; font-size: 12px; }
+      .board-wrap { padding: 4px 10px; }
+      .board-frame { padding: 5px; border-radius: 18px; }
+      .controls-area { padding: 3px 10px 8px; }
+      .tool-btn { min-height: 48px; padding: 8px 4px; font-size: 13px; gap: 2px; }
+      .action-btn { min-height: 50px; padding: 12px 16px; font-size: 16px; }
+      .endless-continue-btn { min-height: 50px; padding: 12px 16px; font-size: 16px; }
+    }
+
+    /* === SAVE_LOAD_SLOTS_V1 === */
+    .cp-box {
+      margin: 0 0 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(128, 144, 192, 0.12);
+      border: 1px solid rgba(128, 144, 192, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .cp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .cp-meta {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.72;
+    }
+    .cp-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .cp-slot-btn {
+      min-height: 40px;
+      padding: 6px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 144, 192, 0.28);
+      background: rgba(128, 144, 192, 0.10);
+      color: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .cp-slot-btn:active { transform: scale(0.95); }
+    .cp-slot-btn.active {
+      background: rgba(90, 106, 240, 0.26);
+      border-color: #5A6AF0;
+    }
+    .cp-slot-time {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.75;
+    }
+    .cp-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .cp-btn {
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(128, 144, 192, 0.28);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .cp-btn:active:not(:disabled) { transform: scale(0.96); }
+    .cp-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .cp-btn-save {
+      background: #5A6AF0;
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+    .cp-btn-load {
+      background: rgba(54, 206, 148, 0.18);
+      color: inherit;
+      border-color: rgba(54, 206, 148, 0.48);
+    }
+
+    .endless-continue-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 14px 20px;
+      border-radius: 15px;
+      border: none;
+      background: linear-gradient(135deg, #27C281 0%, #19A26B 100%);
+      color: #FFFFFF;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(25, 162, 107, 0.34);
+      transition: transform 0.13s ease, filter 0.15s ease;
+    }
+    .endless-continue-btn:active { transform: scale(0.96); }
+    .endless-continue-btn.hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas" class="fx-canvas"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <a href="../" id="btn-hub" class="hub-link" aria-label="Back to Game Hub">← Hub</a>
+
+        <button id="btn-levels" class="level-pill" type="button" title="Select Level">
+          <span id="hud-level-label">Lv 1 · Warm-Up</span>
+          <span style="opacity:0.65; font-size:11px;">▾</span>
+        </button>
+
+        <div class="hud-actions">
+          <a href="./rules.html" id="btn-rules" class="icon-btn rules-q-btn" aria-label="How to Play" title="Rules">?</a>
+          <button id="btn-palette" class="icon-btn top-icon-btn" type="button" aria-label="Color Themes" title="Color Themes">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <path d="M14 4C8.48 4 4 8.25 4 13.5c0 4.65 3.65 8.5 8.5 8.5h1.65c1.1 0 1.85-.86 1.85-1.82 0-.48-.18-.92-.48-1.26-.28-.33-.44-.74-.44-1.2 0-1.02.82-1.82 1.84-1.82h2.18c2.7 0 4.9-2.16 4.9-4.82C24 7.05 19.52 4 14 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="9.2" cy="12.2" r="1.4" fill="currentColor"/>
+              <circle cx="12.6" cy="8.8" r="1.4" fill="currentColor"/>
+              <circle cx="17.2" cy="9.2" r="1.4" fill="currentColor"/>
+              <circle cx="19.6" cy="12.6" r="1.4" fill="currentColor"/>
+            </svg>
+          </button>
+          <button id="btn-settings" class="icon-btn top-icon-btn" type="button" aria-label="Settings" title="Settings">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <path d="M10.4 4.2h7.2c.8 0 1.54.42 1.94 1.12l3.6 6.24c.4.7.4 1.56 0 2.26l-3.6 6.24c-.4.7-1.14 1.12-1.94 1.12h-7.2c-.8 0-1.54-.42-1.94-1.12l-3.6-6.24a2.26 2.26 0 0 1 0-2.26l3.6-6.24c.4-.7 1.14-1.12 1.94-1.12Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+              <circle cx="14" cy="12.7" r="3.2" stroke="currentColor" stroke-width="2.1"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-meta-row">
+        <div id="hearts-wrap" class="hearts-wrap" aria-live="polite" title="Hearts remaining">
+          <div id="hearts-row" class="hearts-row" aria-label="Lives remaining">
+            <svg class="heart-icon" data-heart="0" width="22" height="20" viewBox="0 0 28 26" fill="none">
+              <path d="M14 24.4s-10.5-6.7-12.5-13C-.2 6 3.1 1.6 7.9 1.6c2.8 0 5 1.5 6.1 3.7 1.1-2.2 3.3-3.7 6.1-3.7 4.8 0 8.1 4.4 6.4 9.8-2 6.3-12.5 13-12.5 13Z" fill="#FF5A52"/>
+            </svg>
+            <svg class="heart-icon" data-heart="1" width="22" height="20" viewBox="0 0 28 26" fill="none">
+              <path d="M14 24.4s-10.5-6.7-12.5-13C-.2 6 3.1 1.6 7.9 1.6c2.8 0 5 1.5 6.1 3.7 1.1-2.2 3.3-3.7 6.1-3.7 4.8 0 8.1 4.4 6.4 9.8-2 6.3-12.5 13-12.5 13Z" fill="#FF5A52"/>
+            </svg>
+            <svg class="heart-icon" data-heart="2" width="22" height="20" viewBox="0 0 28 26" fill="none">
+              <path d="M14 24.4s-10.5-6.7-12.5-13C-.2 6 3.1 1.6 7.9 1.6c2.8 0 5 1.5 6.1 3.7 1.1-2.2 3.3-3.7 6.1-3.7 4.8 0 8.1 4.4 6.4 9.8-2 6.3-12.5 13-12.5 13Z" fill="#FF5A52"/>
+            </svg>
+          </div>
+          <span id="relaxed-tag" class="relaxed-tag hidden">∞ Relaxed</span>
+        </div>
+
+        <div class="meta-right">
+          <span class="star-pill" title="Total stars earned">
+            <span style="color:#FFC61A;">★</span>
+            <span id="hud-stars">0</span>
+          </span>
+          <span id="cov-pill" class="cov-pill" title="Rectangles completed">
+            <span id="cov-dot" class="cov-dot"></span>
+            <span id="hud-rects">0 / 6 Rects</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progress-track" title="Board completion">
+        <div class="progress-fill" id="progress-fill" style="width:4%"></div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <!-- Main Shikaku Canvas Board -->
+    <main class="board-wrap" id="board-wrap">
+      <button id="btn-install-chip" class="install-chip hidden" type="button" title="Install Shikaku as an app">
+        <svg width="13" height="13" viewBox="0 0 18 18" fill="none">
+          <path d="M9 2.5v9m0 0l-3.5-3.5M9 11.5l3.5-3.5M3.5 14.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Install
+      </button>
+
+      <div id="board-frame" class="board-frame">
+        <canvas id="game-canvas" role="application" aria-label="Shikaku rectangle area logic puzzle board"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-area">
+      <div class="tools-row">
+        <button id="btn-undo" class="tool-btn" type="button" title="Undo (Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="btn-restart" class="tool-btn" type="button" title="Restart (R)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12a8 8 0 1 1 2.3 5.65" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M4 7v5h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Restart</span>
+        </button>
+
+        <button id="btn-hint" class="tool-btn" type="button" title="Reveal Rectangle Hint (H)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3a6.5 6.5 0 0 0-3.5 12v2a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5v-2A6.5 6.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 21h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Hint</span>
+          <span id="hint-badge" class="badge-pill" style="background:#5A6AF0; color:#fff;">3</span>
+        </button>
+
+        <button id="btn-tool-levels" class="tool-btn" type="button" title="Level Map (L)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>Levels</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Level Progression Modal -->
+  <div id="modal-levels" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Map">
+    <div class="modal-card" id="levels-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Level Map</h2>
+          <p class="modal-sub" id="journey-rank-sub">Warm-Up · Level 1</p>
+        </div>
+        <button id="close-levels" class="icon-btn close-btn" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stack-md">
+        <div class="grid-3" id="journey-stats"></div>
+
+        <div class="rank-bar-wrap" id="rank-bar-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
+            <span id="rank-current-label">Warm-Up</span>
+            <span id="rank-next-label" style="opacity:0.72;">Next: Shaped Studio</span>
+          </div>
+          <div class="progress-track" id="rank-track">
+            <div class="progress-fill" id="rank-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; opacity:0.65; margin-bottom:8px;">
+            40 Curated Levels + Endless (41+)
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card" id="settings-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Shikaku</h2>
+          <p class="modal-sub" id="settings-sub">Level 1 · Warm-Up</p>
+        </div>
+        <button id="close-settings" class="icon-btn close-btn" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <!-- === SAVE_LOAD_SLOTS_HTML_V1 === -->
+      <div class="cp-box" id="cp-box">
+        <div class="cp-head">
+          <span>Save / Load State</span>
+          <span class="cp-meta" id="cp-meta">Save or restore anytime</span>
+        </div>
+        <div class="cp-slots" id="cp-slots">
+          <button type="button" class="cp-slot-btn active" data-slot="1"><span>Slot 1</span><span class="cp-slot-time" id="cp-t1">Empty</span></button>
+          <button type="button" class="cp-slot-btn" data-slot="2"><span>Slot 2</span><span class="cp-slot-time" id="cp-t2">Empty</span></button>
+          <button type="button" class="cp-slot-btn" data-slot="3"><span>Slot 3</span><span class="cp-slot-time" id="cp-t3">Empty</span></button>
+        </div>
+        <div class="cp-actions">
+          <button type="button" class="cp-btn cp-btn-save" id="cp-btn-save">Save State</button>
+          <button type="button" class="cp-btn cp-btn-load" id="cp-btn-load" disabled>Load State</button>
+        </div>
+      </div>
+
+      <div class="stack-md">
+        <div class="stack-sm">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="toggle-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Relaxed Mode (No Hearts)</span>
+            <input id="toggle-relaxed" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-modal-restart" class="action-btn" type="button">Restart Level</button>
+          <button id="btn-modal-journey" class="action-btn action-btn-primary" type="button">Level Map</button>
+        </div>
+
+        <button id="btn-modal-install" class="action-btn action-btn-primary hidden" type="button">
+          Install App to Home Screen
+        </button>
+
+        <div class="grid-2">
+          <a href="./rules.html" class="action-btn" style="opacity:0.9; border:1px solid rgba(148,163,214,0.22); color:inherit;">? Rules</a>
+          <a href="../" class="action-btn" style="opacity:0.9; border:1px solid rgba(148,163,214,0.22); color:inherit;">← All Games</a>
+        </div>
+
+        <div style="font-size:12px; opacity:0.65; text-align:center;">
+          Drag across cells to stretch rectangles · Z undo · R restart · H hint
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Palette Theme Modal -->
+  <div id="modal-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Color Themes">
+    <div class="modal-card" id="palette-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Color Theme</h2>
+        <button id="close-palette" class="icon-btn close-btn" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="theme-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Result / Out-of-Hearts Modal -->
+  <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Result">
+    <div class="modal-card" id="result-card" style="text-align:center;">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title" class="modal-title" style="font-size:22px;">Level Cleared!</h2>
+      <p id="result-sub" class="modal-sub" style="font-size:14px; margin:6px 0 16px;"></p>
+      <div id="result-stats" class="grid-3" style="margin-bottom:16px;"></div>
+      <button id="btn-endless-continue" class="endless-continue-btn hidden" type="button" style="margin-bottom:10px;">♾️ Continue (+3 ♥)</button>
+      <div class="grid-2">
+        <button id="btn-result-secondary" class="action-btn" type="button">Replay</button>
+        <button id="btn-result-primary" class="action-btn action-btn-primary" type="button">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 0. Service Worker & Install Prompt
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const btnInstallChip = document.getElementById('btn-install-chip');
+      const btnModalInstall = document.getElementById('btn-modal-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallChip.classList.remove('hidden');
+        btnModalInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallChip.classList.add('hidden');
+        btnModalInstall.classList.add('hidden');
+        showToast('Shikaku installed!');
+      });
+
+      async function triggerInstall() {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallChip.classList.add('hidden');
+          btnModalInstall.classList.add('hidden');
+        }
+      }
+      btnInstallChip.addEventListener('click', triggerInstall);
+      btnModalInstall.addEventListener('click', () => { closeAllModals(); triggerInstall(); });
+
+      // ============================================================
+      // 1. Themes, Stained-Glass Gem Colors & Chapters
+      // ============================================================
+      const STORAGE_KEY = 'shikaku_pwa_state_v1';
+
+      const THEMES = {
+        dark: {
+          name: 'Midnight',
+          isLight: false,
+          bg: '#151724',
+          surface: '#1F2336',
+          surfaceAlt: '#2A304A',
+          canvasBg: '#121524',
+          trayOuter: '#2B3350',
+          trayRimHi: 'rgba(196, 212, 255, 0.28)',
+          trayRimLo: 'rgba(6, 8, 16, 0.60)',
+          tileBg: '#191E32',
+          tileStroke: 'rgba(148, 163, 214, 0.14)',
+          clueTileTop: '#2E3656',
+          clueTileBot: '#232944',
+          clueTileBorder: 'rgba(170, 186, 240, 0.30)',
+          clueText: '#F0F4FF',
+          voidDot: 'rgba(148, 163, 214, 0.08)',
+          frameBorder: 'rgba(148, 163, 214, 0.26)',
+          border: 'rgba(148, 163, 214, 0.17)',
+          text: '#E6ECFA',
+          muted: '#8E99BC',
+          icon: '#8A96BD',
+          pillBg: '#252B42',
+          pillText: '#C5D1F7',
+          accent: '#5A6AF0',
+        },
+        light: {
+          name: 'Daylight',
+          isLight: true,
+          bg: '#F3F5F9',
+          surface: '#FFFFFF',
+          surfaceAlt: '#E6EAF3',
+          canvasBg: '#DCE3F1',
+          trayOuter: '#B8C4DC',
+          trayRimHi: 'rgba(255, 255, 255, 0.72)',
+          trayRimLo: 'rgba(42, 56, 88, 0.22)',
+          tileBg: '#EEF2FA',
+          tileStroke: 'rgba(30, 41, 66, 0.12)',
+          clueTileTop: '#FFFFFF',
+          clueTileBot: '#E4EAF6',
+          clueTileBorder: 'rgba(55, 72, 112, 0.26)',
+          clueText: '#1B2235',
+          voidDot: 'rgba(30, 41, 66, 0.09)',
+          frameBorder: 'rgba(30, 41, 66, 0.18)',
+          border: 'rgba(30, 41, 66, 0.13)',
+          text: '#1B2235',
+          muted: '#5E6A85',
+          icon: '#5E6A85',
+          pillBg: '#E1E7F5',
+          pillText: '#324375',
+          accent: '#4B5EE6',
+        },
+        nordic: {
+          name: 'Nordic',
+          isLight: false,
+          bg: '#101D24',
+          surface: '#172933',
+          surfaceAlt: '#203744',
+          canvasBg: '#0B161C',
+          trayOuter: '#223E4D',
+          trayRimHi: 'rgba(154, 232, 235, 0.28)',
+          trayRimLo: 'rgba(4, 10, 14, 0.62)',
+          tileBg: '#13242E',
+          tileStroke: 'rgba(140, 210, 215, 0.14)',
+          clueTileTop: '#244150',
+          clueTileBot: '#1A313E',
+          clueTileBorder: 'rgba(140, 215, 220, 0.30)',
+          clueText: '#E9FAFA',
+          voidDot: 'rgba(140, 210, 215, 0.08)',
+          frameBorder: 'rgba(140, 210, 215, 0.26)',
+          border: 'rgba(140, 210, 215, 0.17)',
+          text: '#E1F3F2',
+          muted: '#7CA8AE',
+          icon: '#78A6AE',
+          pillBg: '#1B313C',
+          pillText: '#97DFDA',
+          accent: '#2AA6A0',
+        },
+        paper: {
+          name: 'Warm Paper',
+          isLight: true,
+          bg: '#F6F0E4',
+          surface: '#FFFBF3',
+          surfaceAlt: '#EAE0CE',
+          canvasBg: '#E4D8C4',
+          trayOuter: '#C6B498',
+          trayRimHi: 'rgba(255, 250, 240, 0.72)',
+          trayRimLo: 'rgba(72, 54, 34, 0.22)',
+          tileBg: '#F4ECDD',
+          tileStroke: 'rgba(65, 50, 35, 0.13)',
+          clueTileTop: '#FFFDF8',
+          clueTileBot: '#EBE0CC',
+          clueTileBorder: 'rgba(92, 70, 48, 0.26)',
+          clueText: '#2B2219',
+          voidDot: 'rgba(65, 50, 35, 0.09)',
+          frameBorder: 'rgba(65, 50, 35, 0.20)',
+          border: 'rgba(65, 50, 35, 0.14)',
+          text: '#2B2219',
+          muted: '#736352',
+          icon: '#7A6856',
+          pillBg: '#E6DBC7',
+          pillText: '#574432',
+          accent: '#D97736',
+        },
+        emerald: {
+          name: 'Emerald',
+          isLight: false,
+          bg: '#0E1814',
+          surface: '#15251E',
+          surfaceAlt: '#1F352C',
+          canvasBg: '#09120E',
+          trayOuter: '#203B30',
+          trayRimHi: 'rgba(140, 242, 192, 0.26)',
+          trayRimLo: 'rgba(4, 10, 7, 0.62)',
+          tileBg: '#11211B',
+          tileStroke: 'rgba(120, 224, 175, 0.14)',
+          clueTileTop: '#213D31',
+          clueTileBot: '#172E24',
+          clueTileBorder: 'rgba(130, 232, 182, 0.30)',
+          clueText: '#E9FDF2',
+          voidDot: 'rgba(120, 224, 175, 0.08)',
+          frameBorder: 'rgba(120, 224, 175, 0.25)',
+          border: 'rgba(120, 224, 175, 0.17)',
+          text: '#DFF7EA',
+          muted: '#79A892',
+          icon: '#6B9B84',
+          pillBg: '#1A2E25',
+          pillText: '#8CE5B7',
+          accent: '#28A973',
+        },
+        sunset: {
+          name: 'Rose Dusk',
+          isLight: false,
+          bg: '#1B151B',
+          surface: '#281F28',
+          surfaceAlt: '#362A36',
+          canvasBg: '#130E14',
+          trayOuter: '#402F41',
+          trayRimHi: 'rgba(248, 192, 218, 0.26)',
+          trayRimLo: 'rgba(10, 6, 12, 0.62)',
+          tileBg: '#1E161F',
+          tileStroke: 'rgba(235, 175, 195, 0.14)',
+          clueTileTop: '#3E2D40',
+          clueTileBot: '#2D202F',
+          clueTileBorder: 'rgba(240, 180, 204, 0.30)',
+          clueText: '#FDF0F5',
+          voidDot: 'rgba(235, 175, 195, 0.08)',
+          frameBorder: 'rgba(235, 175, 195, 0.25)',
+          border: 'rgba(235, 175, 195, 0.17)',
+          text: '#F7E7EE',
+          muted: '#A88C9A',
+          icon: '#9C808F',
+          pillBg: '#302431',
+          pillText: '#E8B2C8',
+          accent: '#D95D89',
+        },
+      };
+
+      // 8 distinct gem/stained-glass colors (graph-colored so neighbors never clash!)
+      const RECT_COLORS = [
+        { name: 'Emerald',    main: '#24C77E', bright: '#7AF2B8', dark: '#118752', glow: 'rgba(36, 199, 126, 0.50)' },
+        { name: 'Coral Rose', main: '#F44E82', bright: '#FF9AB9', dark: '#B32250', glow: 'rgba(244, 78, 130, 0.50)' },
+        { name: 'Amber Gold', main: '#F2A922', bright: '#FFE082', dark: '#B57206', glow: 'rgba(242, 169, 34, 0.50)' },
+        { name: 'Violet',     main: '#9B62FF', bright: '#D4B8FF', dark: '#612EC7', glow: 'rgba(155, 98, 255, 0.50)' },
+        { name: 'Sky Cyan',   main: '#26B6F5', bright: '#92E1FF', dark: '#0B79AE', glow: 'rgba(38, 182, 245, 0.50)' },
+        { name: 'Tangerine',  main: '#FF783D', bright: '#FFB994', dark: '#BF4510', glow: 'rgba(255, 120, 61, 0.50)' },
+        { name: 'Cobalt',     main: '#5A74FF', bright: '#A8B7FF', dark: '#2F46C4', glow: 'rgba(90, 116, 255, 0.50)' },
+        { name: 'Teal Mint',  main: '#14B8A6', bright: '#76F2E2', dark: '#0A7A6E', glow: 'rgba(20, 184, 166, 0.50)' },
+      ];
+
+      const CHAPTERS = [
+        { name: 'Warm-Up',       min: 1,  max: 8  },
+        { name: 'Shaped Studio', min: 9,  max: 16 },
+        { name: 'Gallery',       min: 17, max: 24 },
+        { name: 'Mosaic',        min: 25, max: 32 },
+        { name: 'Masterpiece',   min: 33, max: 40 },
+        { name: 'Endless',       min: 41, max: 9999 },
+      ];
+
+      function getChapterSpec(level) {
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const ch = CHAPTERS[i];
+          if (level >= ch.min && level <= ch.max) {
+            return {
+              chapter: ch.name,
+              index: i,
+              nextChapter: CHAPTERS[i + 1] ? CHAPTERS[i + 1].name : null,
+              min: ch.min,
+              max: ch.max,
+            };
+          }
+        }
+        return { chapter: 'Endless', index: 5, nextChapter: null, min: 41, max: 9999 };
+      }
+
+      // ============================================================
+      // 2. 40 Mathematically Verified Unique-Solution Curated Levels
+      //    Each level: { w, h, mask: ["111.."], rects: [[r,c,h,w,clueR,clueC,colorIdx], ...] }
+      // ============================================================
+      const CURATED_LEVELS = [
+        {"w":5,"h":5,"mask":["11111","11111","11111","11111","11111"],"rects":[[0,0,2,3,0,2,2],[0,3,2,2,1,3,6],[2,0,3,2,2,0,0],[2,2,1,3,2,4,4],[3,2,2,2,3,2,5],[3,4,2,1,3,4,7]]},
+        {"w":5,"h":5,"mask":["11111","11111","11111","11111","11111"],"rects":[[0,0,1,5,0,0,3],[1,0,3,2,1,1,5],[1,2,3,2,2,3,6],[1,4,2,1,2,4,2],[3,4,2,1,4,4,1],[4,0,1,4,4,2,7]]},
+        {"w":5,"h":5,"mask":["11111","11111","11111","11111","11111"],"rects":[[0,0,1,2,0,0,6],[0,2,3,2,1,2,1],[0,4,3,1,1,4,5],[1,0,3,2,2,0,2],[3,2,2,2,3,3,7],[3,4,2,1,4,4,0],[4,0,1,2,4,1,3]]},
+        {"w":5,"h":5,"mask":["11111","11111","11111","11111","11111"],"rects":[[0,0,2,2,0,1,0],[0,2,2,3,0,2,7],[2,0,2,4,2,0,2],[2,4,3,1,3,4,4],[4,0,1,2,4,0,1],[4,2,1,2,4,3,5]]},
+        {"w":6,"h":5,"mask":["111111","111111","111111","111111","111111"],"rects":[[0,0,2,3,1,0,0],[0,3,4,2,2,4,5],[0,5,5,1,3,5,4],[2,0,2,2,3,0,7],[2,2,3,1,4,2,1],[4,0,1,2,4,1,2],[4,3,1,2,4,3,6]]},
+        {"w":6,"h":5,"mask":["111111","111111","111111","111111","111111"],"rects":[[0,0,3,2,2,0,0],[0,2,3,1,2,2,1],[0,3,4,2,1,3,2],[0,5,2,1,1,5,4],[2,5,3,1,3,5,7],[3,0,2,3,3,2,6],[4,3,1,2,4,4,3]]},
+        {"w":6,"h":5,"mask":["111111","111111","111111","111111","111111"],"rects":[[0,0,4,2,3,1,1],[0,2,2,3,0,2,7],[0,5,2,1,1,5,6],[2,2,3,2,2,3,5],[2,4,2,2,3,4,4],[4,0,1,2,4,0,2],[4,4,1,2,4,4,3]]},
+        {"w":6,"h":5,"mask":["111111","111111","111111","111111","111111"],"rects":[[0,0,1,4,0,2,0],[0,4,4,2,2,4,1],[1,0,2,3,2,0,4],[1,3,3,1,1,3,6],[3,0,2,2,3,1,5],[3,2,2,1,4,2,7],[4,3,1,3,4,5,2]]},
+        {"w":6,"h":6,"mask":["011110","111111","111111","111111","111111","011110"],"rects":[[0,1,4,2,3,2,3],[0,3,3,2,1,3,4],[1,0,4,1,4,0,6],[1,5,2,1,1,5,5],[3,3,3,1,3,3,0],[3,4,3,1,3,4,7],[3,5,2,1,4,5,1],[4,1,2,2,5,2,2]]},
+        {"w":6,"h":6,"mask":["001100","111111","111111","111111","111111","001100"],"rects":[[0,2,4,1,1,2,0],[0,3,3,1,2,3,2],[1,0,4,2,4,1,6],[1,4,3,2,3,5,7],[3,3,3,1,5,3,4],[4,2,2,1,5,2,3],[4,4,1,2,4,4,1]]},
+        {"w":6,"h":6,"mask":["111100","111100","111111","111111","001111","001111"],"rects":[[0,0,2,3,0,2,1],[0,3,2,1,1,3,7],[2,0,2,4,2,3,2],[2,4,1,2,2,5,0],[3,4,2,1,4,4,3],[3,5,3,1,3,5,4],[4,2,1,2,4,2,6],[5,2,1,3,5,4,5]]},
+        {"w":6,"h":6,"mask":["110011","111111","011111","111110","111111","110011"],"rects":[[0,0,2,2,0,0,1],[0,4,3,2,2,4,4],[1,2,4,2,1,2,3],[2,1,3,1,3,1,7],[3,0,2,1,4,0,2],[3,4,3,1,3,4,6],[4,5,2,1,5,5,0],[5,0,1,2,5,1,5]]},
+        {"w":7,"h":6,"mask":["0011100","1111111","1111111","1111111","1111111","1101011"],"rects":[[0,2,3,3,0,3,3],[1,0,3,2,2,0,0],[1,5,2,2,1,5,7],[3,2,1,4,3,3,5],[3,6,2,1,3,6,4],[4,0,1,3,4,0,6],[4,3,2,1,4,3,2],[4,4,1,2,4,5,1],[5,0,1,2,5,1,2],[5,5,1,2,5,6,7]]},
+        {"w":7,"h":6,"mask":["0011100","0111110","1111111","1111111","0111110","0011100"],"rects":[[0,2,3,3,1,2,1],[1,1,2,1,2,1,0],[1,5,2,1,1,5,2],[2,0,2,1,2,0,6],[2,6,2,1,3,6,5],[3,1,2,2,4,2,7],[3,3,2,3,4,4,3],[5,2,1,3,5,3,4]]},
+        {"w":7,"h":6,"mask":["0011110","0111111","1111111","1111111","1111110","0111100"],"rects":[[0,2,2,4,1,5,0],[1,1,3,1,1,1,3],[1,6,3,1,2,6,6],[2,0,2,1,3,0,1],[2,2,2,3,3,2,5],[2,5,2,1,3,5,4],[4,0,1,4,4,3,7],[4,4,1,2,4,4,2],[5,1,1,4,5,1,5]]},
+        {"w":7,"h":6,"mask":["0111110","1111111","1110111","1110111","1111111","0111110"],"rects":[[0,1,4,2,2,2,4],[0,3,2,3,0,4,3],[1,0,2,1,2,0,2],[1,6,3,1,1,6,1],[2,4,2,2,2,5,5],[3,0,2,1,3,0,3],[4,1,2,2,5,1,6],[4,3,1,2,4,4,1],[4,5,1,2,4,5,0],[5,3,1,3,5,4,7]]},
+        {"w":7,"h":7,"mask":["1111111","1111111","1111111","1111111","1111111","1111111","1111111"],"rects":[[0,0,2,3,1,2,4],[0,3,2,2,0,4,5],[0,5,3,2,2,5,4],[2,0,5,2,5,0,2],[2,2,3,2,3,2,1],[2,4,2,1,3,4,6],[3,5,3,2,3,5,3],[4,4,2,1,5,4,2],[5,2,2,1,5,2,3],[5,3,2,1,5,3,0],[6,4,1,3,6,5,7]]},
+        {"w":7,"h":7,"mask":["0111110","1111111","1111111","1110111","1111111","1111111","0111110"],"rects":[[0,1,3,2,2,1,1],[0,3,3,2,0,4,0],[0,5,6,1,2,5,5],[1,0,3,1,1,0,3],[1,6,2,1,2,6,6],[3,1,4,2,6,1,6],[3,4,3,1,3,4,4],[3,6,3,1,5,6,1],[4,0,2,1,5,0,7],[4,3,3,1,4,3,2],[6,4,1,2,6,5,7]]},
+        {"w":7,"h":7,"mask":["0011100","0111110","1111111","1111111","1111111","0111110","0011100"],"rects":[[0,2,3,3,0,3,1],[1,1,4,1,3,1,7],[1,5,2,1,1,5,4],[2,0,3,1,2,0,0],[2,6,3,1,2,6,6],[3,2,2,3,3,3,2],[3,5,3,1,4,5,3],[5,1,1,3,5,1,5],[5,4,2,1,5,4,0],[6,2,1,2,6,3,2]]},
+        {"w":7,"h":7,"mask":["1111111","1111111","1111111","1111111","1111111","1111111","1111111"],"rects":[[0,0,3,3,1,2,5],[0,3,3,2,2,4,6],[0,5,1,2,0,6,2],[1,5,3,2,3,6,0],[3,0,4,2,3,0,7],[3,2,2,3,4,3,3],[4,5,1,2,4,5,2],[5,2,1,4,5,4,4],[5,6,2,1,5,6,1],[6,2,1,2,6,2,5],[6,4,1,2,6,4,0]]},
+        {"w":7,"h":8,"mask":["0111110","1111111","1111111","0111110","0111110","1111111","1111111","0111110"],"rects":[[0,1,4,2,2,2,2],[0,3,3,2,2,4,4],[0,5,5,1,0,5,5],[1,0,2,1,1,0,3],[1,6,2,1,1,6,2],[3,3,2,2,4,4,0],[4,1,3,2,4,2,7],[5,0,2,1,6,0,5],[5,3,2,3,5,3,3],[5,6,2,1,5,6,6],[7,1,1,3,7,2,6],[7,4,1,2,7,5,1]]},
+        {"w":7,"h":8,"mask":["1111111","1111111","1111111","1111111","1111111","1111111","1111111","1111111"],"rects":[[0,0,3,3,2,0,2],[0,3,2,3,1,3,0],[0,6,7,1,5,6,4],[2,3,4,2,3,4,3],[2,5,5,1,6,5,6],[3,0,3,2,5,1,5],[3,2,2,1,4,2,1],[5,2,2,1,6,2,4],[6,0,1,2,6,0,6],[6,3,2,2,6,4,7],[7,0,1,3,7,2,2],[7,5,1,2,7,5,3]]},
+        {"w":7,"h":8,"mask":["0011100","1111111","1111111","1110111","1110111","1111111","1111111","0011100"],"rects":[[0,2,2,3,1,3,2],[1,0,5,2,1,1,5],[1,5,2,2,2,5,6],[2,2,6,1,6,2,3],[2,3,1,2,2,4,1],[3,4,1,3,3,4,0],[4,4,1,3,4,6,3],[5,3,2,3,5,4,7],[5,6,2,1,5,6,6],[6,0,1,2,6,1,4],[7,3,1,2,7,3,5]]},
+        {"w":7,"h":8,"mask":["1111100","1111110","1101111","1111111","1111111","1111011","0111111","0011111"],"rects":[[0,0,5,2,2,0,2],[0,2,2,3,0,2,6],[1,5,6,1,3,5,2],[2,3,2,2,3,3,3],[2,6,3,1,4,6,3],[3,2,2,1,3,2,7],[4,3,1,2,4,3,0],[5,0,1,2,5,1,6],[5,2,1,2,5,2,4],[5,6,2,1,6,6,1],[6,1,1,2,6,2,1],[6,3,1,2,6,3,5],[7,2,1,3,7,4,0],[7,5,1,2,7,6,5]]},
+        {"w":8,"h":8,"mask":["11111111","11111111","11111111","11100111","11100111","11111111","11111111","11111111"],"rects":[[0,0,3,2,0,0,2],[0,2,6,1,4,2,7],[0,3,3,3,1,5,2],[0,6,3,2,1,7,6],[3,0,2,1,3,0,4],[3,1,2,1,3,1,0],[3,5,2,2,3,5,5],[3,7,2,1,4,7,0],[5,0,3,2,5,0,6],[5,3,2,3,5,5,3],[5,6,3,2,7,7,1],[6,2,2,1,7,2,1],[7,3,1,3,7,4,5]]},
+        {"w":8,"h":8,"mask":["00111100","01111110","11111111","11111111","11111111","11111111","01111110","00111100"],"rects":[[0,2,4,2,0,2,7],[0,4,6,1,5,4,1],[0,5,7,1,3,5,6],[1,1,6,1,2,1,5],[1,6,2,1,1,6,3],[2,0,2,1,2,0,0],[2,7,2,1,3,7,1],[3,6,4,1,5,6,2],[4,0,2,1,4,0,7],[4,2,2,1,4,2,3],[4,3,2,1,4,3,4],[4,7,2,1,4,7,5],[6,2,2,1,6,2,2],[6,3,1,2,6,4,0],[7,3,1,3,7,3,4]]},
+        {"w":8,"h":8,"mask":["01111110","11111111","11011011","11111111","11111111","11011011","11111111","01111110"],"rects":[[0,1,7,1,6,1,2],[0,2,2,3,1,3,3],[0,5,2,1,1,5,6],[0,6,3,1,1,6,2],[1,0,3,1,2,0,4],[1,7,6,1,3,7,7],[2,3,2,1,3,3,5],[2,4,3,1,2,4,7],[3,2,2,1,4,2,4],[3,5,2,1,3,5,5],[3,6,5,1,6,6,1],[4,0,3,1,5,0,6],[4,3,2,1,4,3,1],[5,4,2,1,5,4,6],[6,2,1,2,6,2,0],[6,5,2,1,7,5,0],[7,1,1,4,7,3,3]]},
+        {"w":8,"h":8,"mask":["01100110","11111111","11111111","01111110","01111110","11111111","11111111","01100110"],"rects":[[0,1,2,2,0,1,4],[0,5,3,2,1,6,3],[1,0,2,1,2,0,7],[1,3,6,2,5,3,2],[1,7,2,1,2,7,1],[2,1,4,2,3,2,5],[3,5,1,2,3,5,4],[4,5,1,2,4,5,6],[5,0,2,1,5,0,6],[5,5,1,2,5,5,1],[5,7,2,1,5,7,5],[6,1,2,1,6,1,0],[6,2,2,1,6,2,3],[6,5,2,2,7,6,0]]},
+        {"w":8,"h":9,"mask":["00111100","11111111","11111111","11111111","11100111","11111111","11111111","11111111","00111100"],"rects":[[0,2,2,3,0,4,1],[0,5,3,1,2,5,0],[1,0,4,2,2,0,4],[1,6,5,2,1,7,3],[2,2,7,1,4,2,2],[2,3,2,2,2,3,5],[3,5,6,1,7,5,6],[5,0,3,2,7,1,1],[5,3,2,1,5,3,0],[5,4,2,1,5,4,7],[6,6,1,2,6,7,7],[7,3,2,1,7,3,5],[7,4,2,1,7,4,2],[7,6,1,2,7,7,3]]},
+        {"w":8,"h":9,"mask":["01111110","11111111","11111111","11100111","11100111","11100111","11111111","11111111","01111110"],"rects":[[0,1,3,2,1,1,4],[0,3,2,3,0,4,5],[0,6,4,1,0,6,0],[1,0,3,1,2,0,2],[1,7,4,1,3,7,3],[2,3,1,2,2,3,7],[2,5,7,1,4,5,2],[3,1,3,2,3,1,3],[4,0,4,1,5,0,1],[4,6,3,1,4,6,1],[5,7,3,1,5,7,6],[6,1,2,4,6,3,6],[7,6,2,1,7,6,0],[8,1,1,2,8,2,7],[8,3,1,2,8,4,5]]},
+        {"w":8,"h":9,"mask":["11111000","11111100","11111110","11111111","11111111","11111111","01111111","00111111","00011111"],"rects":[[0,0,3,2,2,0,4],[0,2,5,2,3,2,6],[0,4,4,1,3,4,0],[1,5,7,1,5,5,4],[2,6,2,1,2,6,7],[3,0,3,2,4,0,2],[3,7,6,1,4,7,5],[4,4,3,1,5,4,1],[4,6,2,1,5,6,3],[5,2,1,2,5,2,7],[6,1,1,3,6,1,3],[6,6,2,1,7,6,0],[7,2,1,3,7,2,5],[8,3,1,2,8,3,1],[8,5,1,2,8,5,2]]},
+        {"w":8,"h":9,"mask":["01111110","01111110","11101111","11111111","11111111","11111111","11110111","01111110","01111110"],"rects":[[0,1,2,4,0,3,2],[0,5,2,2,0,6,3],[2,0,3,2,3,0,6],[2,2,7,1,6,2,5],[2,4,3,4,2,4,5],[3,3,6,1,8,3,4],[5,0,2,2,6,0,4],[5,4,1,2,5,4,3],[5,6,2,1,5,6,2],[5,7,2,1,5,7,0],[6,5,3,1,7,5,1],[7,1,2,1,7,1,0],[7,4,2,1,7,4,6],[7,6,2,1,7,6,7]]},
+        {"w":9,"h":9,"mask":["111111111","111111111","111111111","111111111","111111111","111111111","111111111","111111111","111111111"],"rects":[[0,0,3,2,1,0,7],[0,2,1,6,0,6,3],[0,8,7,1,4,8,6],[1,2,3,3,3,3,5],[1,5,2,3,1,6,1],[3,0,5,2,5,0,4],[3,5,1,3,3,6,3],[4,2,2,3,5,2,6],[4,5,3,2,6,6,0],[4,7,4,1,5,7,1],[6,2,2,3,7,3,2],[7,5,1,2,7,6,7],[7,8,2,1,7,8,2],[8,0,1,2,8,0,3],[8,2,1,2,8,2,4],[8,4,1,2,8,5,5],[8,6,1,2,8,6,0]]},
+        {"w":9,"h":9,"mask":["011111110","111111111","111111111","111111111","111101111","111111111","111111111","111111111","011111110"],"rects":[[0,1,2,3,0,1,3],[0,4,3,4,2,5,1],[1,0,6,1,6,0,7],[1,8,4,1,4,8,6],[2,1,3,3,3,3,0],[3,4,1,3,3,4,6],[3,7,3,1,3,7,4],[4,5,3,2,6,6,5],[5,1,2,4,6,1,3],[5,8,3,1,5,8,5],[6,7,3,1,8,7,2],[7,0,1,5,7,2,1],[7,5,1,2,7,5,0],[8,1,1,2,8,1,2],[8,3,1,2,8,3,4],[8,5,1,2,8,5,7]]},
+        {"w":9,"h":9,"mask":["001111100","011111110","111111111","111111111","111101111","111111111","111111111","011111110","001111100"],"rects":[[0,2,5,2,2,3,0],[0,4,3,2,1,4,7],[0,6,4,1,1,6,0],[1,1,2,1,1,1,1],[1,7,7,1,6,7,2],[2,0,2,1,3,0,3],[2,8,3,1,3,8,1],[3,1,3,1,3,1,4],[3,4,1,2,3,4,4],[4,0,3,1,5,0,2],[4,5,3,2,4,6,5],[5,2,2,3,6,3,6],[5,8,2,1,5,8,0],[6,1,2,1,7,1,7],[7,2,2,3,8,3,5],[7,5,2,1,7,5,6],[7,6,2,1,7,6,3]]},
+        {"w":9,"h":9,"mask":["111101111","111111111","110111011","111111111","011111110","111111111","110111011","111111111","111101111"],"rects":[[0,0,2,4,0,0,5],[0,5,2,4,1,6,0],[1,4,3,1,2,4,6],[2,0,2,1,3,0,3],[2,1,6,1,4,1,2],[2,3,7,1,5,3,4],[2,5,6,1,5,5,7],[2,7,3,1,4,7,2],[2,8,2,1,2,8,6],[3,2,3,1,3,2,3],[3,6,3,1,3,6,6],[4,4,4,1,7,4,1],[5,0,3,1,5,0,4],[5,7,2,2,6,8,1],[7,2,2,1,8,2,7],[7,6,1,3,7,6,0],[8,0,1,2,8,1,5],[8,5,1,2,8,6,4],[8,7,1,2,8,8,3]]},
+        {"w":9,"h":10,"mask":["111111111","111111111","111111111","111111111","111111111","111111111","111111111","111111111","111111111","111111111"],"rects":[[0,0,3,3,2,0,6],[0,3,2,3,0,4,5],[0,6,6,1,4,6,1],[0,7,6,1,4,7,4],[0,8,6,1,5,8,1],[2,3,2,3,3,3,0],[3,0,2,3,4,1,7],[4,3,3,2,5,3,5],[4,5,6,1,5,5,4],[5,0,2,3,6,2,3],[6,6,3,2,6,6,3],[6,8,4,1,8,8,2],[7,0,2,3,8,2,1],[7,3,2,1,7,3,2],[7,4,2,1,7,4,6],[9,0,1,3,9,1,6],[9,3,1,2,9,3,7],[9,6,1,2,9,7,0]]},
+        {"w":9,"h":10,"mask":["011111110","111111111","110111111","111111111","111101111","111101111","111111111","111111011","111111111","011111110"],"rects":[[0,1,1,6,0,4,3],[0,7,6,1,4,7,4],[1,0,3,2,2,0,0],[1,2,1,5,1,2,1],[1,8,7,1,2,8,1],[2,3,2,3,2,5,3],[2,6,4,1,3,6,5],[3,2,6,1,4,2,4],[4,0,2,2,5,1,5],[4,3,6,1,4,3,7],[4,5,2,1,5,5,0],[6,0,3,2,6,1,6],[6,4,2,1,7,4,4],[6,5,1,2,6,6,7],[6,7,2,1,6,7,2],[7,5,2,1,7,5,2],[8,4,2,1,8,4,0],[8,6,1,3,8,7,6],[9,1,1,2,9,2,2],[9,5,1,3,9,6,1]]},
+        {"w":9,"h":10,"mask":["001111100","011111110","111111111","111111111","111010111","111010111","111111111","111111111","011111110","001111100"],"rects":[[0,2,4,2,2,3,3],[0,4,3,2,0,5,0],[0,6,2,1,1,6,5],[1,1,4,1,3,1,1],[1,7,7,1,1,7,1],[2,0,2,1,2,0,7],[2,6,2,1,2,6,2],[2,8,4,1,5,8,4],[3,4,1,2,3,5,6],[4,0,4,1,5,0,0],[4,2,6,1,6,2,0],[4,4,5,1,5,4,2],[4,6,2,1,4,6,4],[5,1,2,1,5,1,5],[6,3,4,1,7,3,7],[6,5,2,1,7,5,4],[6,6,2,1,7,6,7],[6,8,2,1,7,8,2],[7,1,2,1,7,1,6],[8,5,1,3,8,6,3],[9,4,1,3,9,5,6]]},
+        {"w":9,"h":10,"mask":["011111110","111111111","111111111","111111111","011101110","011101110","111111111","111111111","111111111","011111110"],"rects":[[0,1,3,2,0,1,3],[0,3,2,3,1,4,4],[0,6,5,2,3,6,2],[1,0,3,1,1,0,5],[1,8,3,1,1,8,3],[2,3,6,1,3,3,6],[2,4,2,2,3,5,7],[3,1,3,2,5,1,0],[4,5,4,1,4,5,1],[5,6,4,2,7,7,7],[6,0,3,3,6,1,1],[6,4,2,1,6,4,2],[6,8,3,1,6,8,1],[8,3,1,2,8,4,5],[8,5,2,1,8,5,4],[9,1,1,2,9,2,3],[9,3,1,2,9,4,0],[9,6,1,2,9,6,6]]}
+      ];
+
+      // ============================================================
+      // 3. Deterministic Endless Shikaku Generator + Exact MRV Solver (Lv 41+)
+      // ============================================================
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function() {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function makeMaskFromCuts(w, h, cuts) {
+        const m = Array.from({ length: h }, () => new Uint8Array(w).fill(1));
+        for (let i = 0; i < cuts.length; i++) {
+          const r = cuts[i][0], c = cuts[i][1];
+          if (r >= 0 && r < h && c >= 0 && c < w) m[r][c] = 0;
+        }
+        return m;
+      }
+
+      // Fast 3x32-bit bitmask exact MRV + Cell-Cover Shikaku solver (supports up to 96 cells!)
+      function solveShikakuExact(w, h, mask, clues, limit = 2, maxNodes = 18000) {
+        const nClues = clues.length;
+        const mPs = Array.from({ length: h + 1 }, () => new Int16Array(w + 1));
+        const cPs = Array.from({ length: h + 1 }, () => new Int16Array(w + 1));
+        const clueGrid = new Int16Array(w * h).fill(-1);
+        for (let i = 0; i < nClues; i++) {
+          clueGrid[clues[i][0] * w + clues[i][1]] = i;
+        }
+        let act0 = 0, act1 = 0, act2 = 0;
+        const activeCells = [];
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            const mv = mask[r][c] ? 1 : 0;
+            const cv = clueGrid[r * w + c] >= 0 ? 1 : 0;
+            mPs[r + 1][c + 1] = mPs[r][c + 1] + mPs[r + 1][c] - mPs[r][c] + mv;
+            cPs[r + 1][c + 1] = cPs[r][c + 1] + cPs[r + 1][c] - cPs[r][c] + cv;
+            if (mv) {
+              const b = r * w + c;
+              activeCells.push(b);
+              if (b < 32) act0 |= (1 << b);
+              else if (b < 64) act1 |= (1 << (b - 32));
+              else act2 |= (1 << (b - 64));
+            }
+          }
+        }
+
+        const allCands = new Array(nClues);
+        const cellOpts = new Array(w * h);
+        for (let i = 0; i < activeCells.length; i++) cellOpts[activeCells[i]] = [];
+
+        for (let ci = 0; ci < nClues; ci++) {
+          const cr = clues[ci][0], cc = clues[ci][1], area = clues[ci][2];
+          const cands = [];
+          const maxRh = Math.min(h, area);
+          for (let rh = 1; rh <= maxRh; rh++) {
+            if (area % rh !== 0) continue;
+            const rw = (area / rh) | 0;
+            if (rw > w) continue;
+            const rLo = Math.max(0, cr - rh + 1);
+            const rHi = Math.min(cr, h - rh);
+            const cLo = Math.max(0, cc - rw + 1);
+            const cHi = Math.min(cc, w - rw);
+            for (let r = rLo; r <= rHi; r++) {
+              for (let c = cLo; c <= cHi; c++) {
+                const ms = mPs[r + rh][c + rw] - mPs[r][c + rw] - mPs[r + rh][c] + mPs[r][c];
+                if (ms !== area) continue;
+                const cs = cPs[r + rh][c + rw] - cPs[r][c + rw] - cPs[r + rh][c] + cPs[r][c];
+                if (cs !== 1) continue;
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let rr = r; rr < r + rh; rr++) {
+                  const base = rr * w;
+                  for (let cc2 = c; cc2 < c + rw; cc2++) {
+                    const b = base + cc2;
+                    if (b < 32) b0 |= (1 << b);
+                    else if (b < 64) b1 |= (1 << (b - 32));
+                    else b2 |= (1 << (b - 64));
+                  }
+                }
+                const ki = cands.length;
+                cands.push({ b0, b1, b2, r, c, rh, rw });
+                for (let rr = r; rr < r + rh; rr++) {
+                  const base = rr * w;
+                  for (let cc2 = c; cc2 < c + rw; cc2++) {
+                    cellOpts[base + cc2].push(ci, ki);
+                  }
+                }
+              }
+            }
+          }
+          if (cands.length === 0) return { sols: [], hitCap: false };
+          allCands[ci] = cands;
+        }
+
+        const solutions = [];
+        const chosen = new Array(nClues);
+        const placed = new Uint8Array(nClues);
+        let nodes = 0;
+        let hitCap = false;
+
+        function dfs(c0, c1, c2) {
+          nodes++;
+          if (nodes > maxNodes) { hitCap = true; return; }
+          if (solutions.length >= limit) return;
+          if (c0 === act0 && c1 === act1 && c2 === act2) {
+            solutions.push(chosen.slice());
+            return;
+          }
+
+          let bestLen = 1e9;
+          let bestList = null;
+
+          // 1. Clue MRV
+          for (let ci = 0; ci < nClues; ci++) {
+            if (placed[ci]) continue;
+            const cands = allCands[ci];
+            const valid = [];
+            for (let ki = 0; ki < cands.length; ki++) {
+              const cd = cands[ki];
+              if ((cd.b0 & c0) === 0 && (cd.b1 & c1) === 0 && (cd.b2 & c2) === 0) {
+                valid.push(ci, ki);
+                if (valid.length >= bestLen * 2) break;
+              }
+            }
+            const cnt = valid.length >> 1;
+            if (cnt === 0) return;
+            if (cnt < bestLen) {
+              bestLen = cnt;
+              bestList = valid;
+              if (bestLen === 1) break;
+            }
+          }
+
+          // 2. Cell MRV (if not already forced)
+          if (bestLen > 1) {
+            for (let idx = 0; idx < activeCells.length; idx++) {
+              const b = activeCells[idx];
+              const isCov = b < 32 ? ((c0 >>> b) & 1) : (b < 64 ? ((c1 >>> (b - 32)) & 1) : ((c2 >>> (b - 64)) & 1));
+              if (isCov) continue;
+              const opts = cellOpts[b];
+              const valid = [];
+              for (let j = 0; j < opts.length; j += 2) {
+                const ci = opts[j], ki = opts[j + 1];
+                if (placed[ci]) continue;
+                const cd = allCands[ci][ki];
+                if ((cd.b0 & c0) === 0 && (cd.b1 & c1) === 0 && (cd.b2 & c2) === 0) {
+                  valid.push(ci, ki);
+                  if (valid.length >= bestLen * 2) break;
+                }
+              }
+              const cnt = valid.length >> 1;
+              if (cnt === 0) return;
+              if (cnt < bestLen) {
+                bestLen = cnt;
+                bestList = valid;
+                if (bestLen === 1) break;
+              }
+            }
+          }
+
+          for (let j = 0; j < bestList.length; j += 2) {
+            const ci = bestList[j], ki = bestList[j + 1];
+            const cd = allCands[ci][ki];
+            placed[ci] = 1;
+            chosen[ci] = [cd.r, cd.c, cd.rh, cd.rw];
+            dfs(c0 | cd.b0, c1 | cd.b1, c2 | cd.b2);
+            placed[ci] = 0;
+            if (solutions.length >= limit || hitCap) return;
+          }
+        }
+
+        dfs(0, 0, 0);
+        return { sols: solutions, hitCap };
+      }
+
+      function partitionMaskJS(w, h, mask, minClues, maxClues, maxArea, rng) {
+        let activeCount = 0;
+        const grid = Array.from({ length: h }, (_, r) => {
+          const row = new Int8Array(w);
+          for (let c = 0; c < w; c++) {
+            if (mask[r][c]) { row[c] = -1; activeCount++; }
+            else row[c] = 0;
+          }
+          return row;
+        });
+        const targetClues = minClues + Math.floor(rng() * (maxClues - minClues + 1));
+        const rects = [];
+        let steps = 0;
+        const MAX_STEPS = 700;
+
+        function hasIsolated(r0, c0, rh, rw) {
+          const rMin = Math.max(0, r0 - 1), rMax = Math.min(h - 1, r0 + rh);
+          const cMin = Math.max(0, c0 - 1), cMax = Math.min(w - 1, c0 + rw);
+          for (let rr = rMin; rr <= rMax; rr++) {
+            for (let cc = cMin; cc <= cMax; cc++) {
+              if (grid[rr][cc] === -1) {
+                let deg = 0;
+                if (rr > 0 && grid[rr - 1][cc] === -1) deg++;
+                if (rr + 1 < h && grid[rr + 1][cc] === -1) deg++;
+                if (cc > 0 && grid[rr][cc - 1] === -1) deg++;
+                if (cc + 1 < w && grid[rr][cc + 1] === -1) deg++;
+                if (deg === 0) return true;
+              }
+            }
+          }
+          return false;
+        }
+
+        function bt(remCells) {
+          if (++steps > MAX_STEPS) return false;
+          if (remCells === 0) return rects.length >= minClues && rects.length <= maxClues;
+          if (rects.length >= maxClues) return false;
+          if (remCells > (maxClues - rects.length) * maxArea) return false;
+          if (remCells < (minClues - rects.length) * 2) return false;
+
+          let fr = -1, fc = -1;
+          outer: for (let r = 0; r < h; r++) {
+            for (let c = 0; c < w; c++) {
+              if (grid[r][c] === -1) { fr = r; fc = c; break outer; }
+            }
+          }
+
+          const cands = [];
+          let curMaxW = 0;
+          while (fc + curMaxW < w && grid[fr][fc + curMaxW] === -1) curMaxW++;
+          const remTarget = Math.max(1, targetClues - rects.length);
+          const ideal = remCells / remTarget;
+
+          for (let rh = 1; rh <= h - fr; rh++) {
+            let rowW = 0;
+            while (rowW < curMaxW && grid[fr + rh - 1][fc + rowW] === -1) rowW++;
+            curMaxW = rowW;
+            if (curMaxW === 0) break;
+            for (let rw = 1; rw <= curMaxW; rw++) {
+              const area = rh * rw;
+              if (area < 2 || area > maxArea) continue;
+              if (Math.max(rh, rw) > 7) continue;
+              const diff = Math.abs(area - ideal) * 0.5;
+              const shapeBonus = (rh >= 2 && rw >= 2) ? -0.9 : 0;
+              const bigBonus = (area >= 6 && rects.length < targetClues - 2) ? -1.1 : 0;
+              cands.push({ score: diff + shapeBonus + bigBonus + rng() * 4.2, rh, rw });
+            }
+          }
+          cands.sort((a, b) => a.score - b.score);
+
+          for (let i = 0; i < cands.length; i++) {
+            const { rh, rw } = cands[i];
+            for (let r = fr; r < fr + rh; r++) for (let c = fc; c < fc + rw; c++) grid[r][c] = 1;
+            if (!hasIsolated(fr, fc, rh, rw)) {
+              rects.push([fr, fc, rh, rw]);
+              if (bt(remCells - rh * rw)) return true;
+              rects.pop();
+            }
+            for (let r = fr; r < fr + rh; r++) for (let c = fc; c < fc + rw; c++) grid[r][c] = -1;
+          }
+          return false;
+        }
+
+        return bt(activeCount) ? rects : null;
+      }
+
+      function colorRectsJS(w, h, rects, rng) {
+        const n = rects.length;
+        const owner = Array.from({ length: h }, () => new Int16Array(w).fill(-1));
+        for (let i = 0; i < n; i++) {
+          const [r, c, rh, rw] = rects[i];
+          for (let rr = r; rr < r + rh; rr++) for (let cc = c; cc < c + rw; cc++) owner[rr][cc] = i;
+        }
+        const adj = Array.from({ length: n }, () => new Set());
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            const u = owner[r][c];
+            if (u < 0) continue;
+            if (r + 1 < h && owner[r + 1][c] >= 0 && owner[r + 1][c] !== u) {
+              adj[u].add(owner[r + 1][c]); adj[owner[r + 1][c]].add(u);
+            }
+            if (c + 1 < w && owner[r][c + 1] >= 0 && owner[r][c + 1] !== u) {
+              adj[u].add(owner[r][c + 1]); adj[owner[r][c + 1]].add(u);
+            }
+          }
+        }
+        const colors = new Int8Array(n).fill(-1);
+        const usage = new Int16Array(RECT_COLORS.length);
+        for (let step = 0; step < n; step++) {
+          let best = -1, bestSat = -1, bestDeg = -1;
+          for (let u = 0; u < n; u++) {
+            if (colors[u] >= 0) continue;
+            const seen = new Set();
+            adj[u].forEach((v) => { if (colors[v] >= 0) seen.add(colors[v]); });
+            const sat = seen.size, deg = adj[u].size;
+            if (sat > bestSat || (sat === bestSat && deg > bestDeg)) {
+              bestSat = sat; bestDeg = deg; best = u;
+            }
+          }
+          const used = new Set();
+          adj[best].forEach((v) => { if (colors[v] >= 0) used.add(colors[v]); });
+          let chosen = 0, bestScore = 1e9;
+          for (let col = 0; col < RECT_COLORS.length; col++) {
+            if (used.has(col)) continue;
+            const sc = usage[col] + rng() * 0.4;
+            if (sc < bestScore) { bestScore = sc; chosen = col; }
+          }
+          colors[best] = chosen;
+          usage[chosen]++;
+        }
+        return colors;
+      }
+
+      const ENDLESS_TEMPLATES = [
+        { w: 8, h: 8, cuts: [], minC: 13, maxC: 17, maxA: 12 },
+        { w: 8, h: 8, cuts: [[0,0],[0,7],[7,0],[7,7],[3,3],[3,4],[4,3],[4,4]], minC: 12, maxC: 16, maxA: 12 },
+        { w: 8, h: 9, cuts: [[0,0],[0,1],[0,6],[0,7],[8,0],[8,1],[8,6],[8,7]], minC: 14, maxC: 18, maxA: 12 },
+        { w: 9, h: 9, cuts: [[0,0],[0,8],[8,0],[8,8],[4,4]], minC: 16, maxC: 20, maxA: 14 },
+        { w: 8, h: 9, cuts: [[0,0],[0,7],[8,0],[8,7],[4,0],[4,7],[2,3],[6,4]], minC: 14, maxC: 18, maxA: 12 },
+        { w: 9, h: 9, cuts: [], minC: 16, maxC: 20, maxA: 14 },
+        { w: 9, h: 10, cuts: [[0,0],[0,8],[9,0],[9,8],[4,4],[5,4]], minC: 17, maxC: 22, maxA: 15 },
+        { w: 9, h: 9, cuts: [[0,0],[0,1],[1,0],[0,7],[0,8],[1,8],[7,0],[8,0],[8,1],[7,8],[8,7],[8,8]], minC: 15, maxC: 19, maxA: 12 },
+      ];
+
+      const endlessCache = new Map();
+
+      function generateEndlessLevel(level) {
+        if (endlessCache.has(level)) return endlessCache.get(level);
+        const rng = mulberry32((level * 2654435761 + 0x9E3779B9) >>> 0);
+        const tpl = ENDLESS_TEMPLATES[(level - 41) % ENDLESS_TEMPLATES.length];
+        const { w, h, cuts, minC, maxC, maxA } = tpl;
+        const mask = makeMaskFromCuts(w, h, cuts);
+        const tStart = performance.now();
+
+        for (let attempt = 0; attempt < 45; attempt++) {
+          if (attempt > 3 && performance.now() - tStart > 38) break;
+          const rects = partitionMaskJS(w, h, mask, minC, maxC, maxA, rng);
+          if (!rects) continue;
+          const cluePos = rects.map(([r, c, rh, rw]) => [
+            r + Math.floor(rng() * rh),
+            c + Math.floor(rng() * rw),
+            rh * rw,
+          ]);
+          for (let tweak = 0; tweak < 10; tweak++) {
+            const { sols, hitCap } = solveShikakuExact(w, h, mask, cluePos, 2, 14000);
+            if (!hitCap && sols.length === 1) {
+              const colors = colorRectsJS(w, h, rects, rng);
+              const built = {
+                w, h,
+                mask: mask.map((row) => Array.from(row)),
+                rects: rects.map(([r, c, rh, rw], i) => ({
+                  id: i, r, c, h: rh, w: rw,
+                  clueR: cluePos[i][0], clueC: cluePos[i][1],
+                  area: rh * rw, colorIdx: colors[i],
+                })),
+              };
+              endlessCache.set(level, built);
+              return built;
+            }
+            if (sols.length >= 2) {
+              const diffs = [];
+              for (let i = 0; i < rects.length; i++) {
+                const a = sols[0][i], b = sols[1][i];
+                if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2] || a[3] !== b[3]) diffs.push(i);
+              }
+              if (!diffs.length) break;
+              const di = diffs[Math.floor(rng() * diffs.length)];
+              const [r, c, rh, rw] = rects[di];
+              const s0 = sols[0][di], s1 = sols[1][di];
+              const alt = (s0[0] === r && s0[1] === c && s0[2] === rh && s0[3] === rw) ? s1 : s0;
+              const outside = [];
+              for (let rr = r; rr < r + rh; rr++) {
+                for (let cc = c; cc < c + rw; cc++) {
+                  if (!(rr >= alt[0] && rr < alt[0] + alt[2] && cc >= alt[1] && cc < alt[1] + alt[3])) {
+                    outside.push([rr, cc]);
+                  }
+                }
+              }
+              if (outside.length > 0) {
+                const pick = outside[Math.floor(rng() * outside.length)];
+                cluePos[di][0] = pick[0];
+                cluePos[di][1] = pick[1];
+              } else {
+                cluePos[di][0] = r + Math.floor(rng() * rh);
+                cluePos[di][1] = c + Math.floor(rng() * rw);
+              }
+            } else {
+              break;
+            }
+          }
+        }
+
+        // Guaranteed unique fallback: deterministic transformed curated Masterpiece board
+        const src = CURATED_LEVELS[32 + ((level - 41) % 8)];
+        const flipH = (level & 1) === 1;
+        const flipV = (level & 2) === 2;
+        const fw = src.w, fh = src.h;
+        const fMask = Array.from({ length: fh }, (_, r) =>
+          Array.from({ length: fw }, (_, c) => {
+            const sr = flipV ? (fh - 1 - r) : r;
+            const sc = flipH ? (fw - 1 - c) : c;
+            return src.mask[sr][sc] === '1' ? 1 : 0;
+          })
+        );
+        const fRects = src.rects.map(([r, c, rh, rw, cr, cc, col], i) => {
+          const nr = flipV ? (fh - r - rh) : r;
+          const nc = flipH ? (fw - c - rw) : c;
+          const ncr = flipV ? (fh - 1 - cr) : cr;
+          const ncc = flipH ? (fw - 1 - cc) : cc;
+          return {
+            id: i, r: nr, c: nc, h: rh, w: rw,
+            clueR: ncr, clueC: ncc, area: rh * rw,
+            colorIdx: (col + level) % RECT_COLORS.length,
+          };
+        });
+        const built = { w: fw, h: fh, mask: fMask, rects: fRects };
+        endlessCache.set(level, built);
+        return built;
+      }
+
+      function getLevelData(level) {
+        if (level >= 1 && level <= CURATED_LEVELS.length) {
+          const raw = CURATED_LEVELS[level - 1];
+          return {
+            w: raw.w,
+            h: raw.h,
+            mask: raw.mask.map((rowStr) => Array.from(rowStr, (ch) => (ch === '1' ? 1 : 0))),
+            rects: raw.rects.map(([r, c, rh, rw, cr, cc, col], i) => ({
+              id: i, r, c, h: rh, w: rw,
+              clueR: cr, clueC: cc, area: rh * rw, colorIdx: col,
+            })),
+          };
+        }
+        return generateEndlessLevel(level);
+      }
+
+      // ============================================================
+      // 4. Web Audio SFX Synthesizer
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!progress.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+          }
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          return ctx;
+        }
+        function tone(freq, dur, type = 'sine', gain = 0.08, delay = 0, slideTo = null) {
+          const ac = ensure();
+          if (!ac) return;
+          const t0 = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(g);
+          g.connect(ac.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+        return {
+          stretchTick(area, isMatch) {
+            if (isMatch) {
+              tone(660, 0.075, 'triangle', 0.075, 0, 880);
+            } else {
+              const f = 260 + Math.min(18, area) * 24;
+              tone(f, 0.04, 'sine', 0.04);
+            }
+          },
+          pop(streak) {
+            const base = PENTATONIC[Math.min(streak, PENTATONIC.length - 1)];
+            tone(base * 0.5, 0.09, 'sine', 0.085, 0, base);
+            tone(base, 0.16, 'triangle', 0.09, 0.03);
+            tone(base * 1.5, 0.18, 'sine', 0.05, 0.065);
+          },
+          wrong() {
+            tone(195, 0.16, 'sawtooth', 0.075, 0, 130);
+            tone(155, 0.22, 'triangle', 0.085, 0.09, 105);
+          },
+          cancel() {
+            tone(240, 0.06, 'sine', 0.04, 0, 190);
+          },
+          remove() {
+            tone(390, 0.08, 'triangle', 0.06, 0, 290);
+          },
+          hint() {
+            tone(587.33, 0.11, 'sine', 0.075, 0);
+            tone(783.99, 0.12, 'triangle', 0.08, 0.06);
+            tone(1174.66, 0.22, 'sine', 0.085, 0.12);
+          },
+          cont() {
+            tone(440, 0.12, 'triangle', 0.08, 0);
+            tone(554.37, 0.13, 'triangle', 0.08, 0.07);
+            tone(659.25, 0.20, 'sine', 0.09, 0.14);
+          },
+          lose() {
+            tone(330, 0.16, 'triangle', 0.08, 0, 290);
+            tone(262, 0.18, 'triangle', 0.08, 0.14, 220);
+            tone(196, 0.30, 'sine', 0.085, 0.28, 165);
+          },
+          win() {
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+            notes.forEach((f, i) => tone(f, i === 4 ? 0.42 : 0.17, 'triangle', 0.09, i * 0.075));
+          },
+        };
+      })();
+
+      // ============================================================
+      // 5. Persistent Progress & State
+      // ============================================================
+      function loadProgress() {
+        const defaults = {
+          theme: 'dark',
+          sound: true,
+          relaxed: false,
+          currentLevel: 1,
+          unlockedLevel: 1,
+          starsByLevel: {},
+          solvedCount: 0,
+          bestTimeByLevel: {},
+          active: null,
+        };
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          if (!raw || typeof raw !== 'object') return defaults;
+          const themeKey = THEMES[raw.theme] ? raw.theme : 'dark';
+          return {
+            theme: themeKey,
+            sound: raw.sound !== false,
+            relaxed: !!raw.relaxed,
+            currentLevel: Math.max(1, Number(raw.currentLevel) || 1),
+            unlockedLevel: Math.max(1, Number(raw.unlockedLevel) || 1),
+            starsByLevel: (raw.starsByLevel && typeof raw.starsByLevel === 'object') ? raw.starsByLevel : {},
+            solvedCount: Math.max(0, Number(raw.solvedCount) || 0),
+            bestTimeByLevel: (raw.bestTimeByLevel && typeof raw.bestTimeByLevel === 'object') ? raw.bestTimeByLevel : {},
+            active: (raw.active && typeof raw.active === 'object') ? raw.active : null,
+          };
+        } catch {
+          return defaults;
+        }
+      }
+
+      const progress = loadProgress();
+
+      function getTotalStars() {
+        let sum = 0;
+        for (const k in progress.starsByLevel) sum += Math.min(3, Math.max(0, Number(progress.starsByLevel[k]) || 0));
+        return sum;
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${r < 10 ? '0' : ''}${r}`;
+      }
+
+      // ============================================================
+      // 6. DOM References & Game Runtime State
+      // ============================================================
+      const appEl = document.getElementById('app');
+      const metaThemeColor = document.getElementById('meta-theme-color');
+      const btnHub = document.getElementById('btn-hub');
+      const btnLevels = document.getElementById('btn-levels');
+      const hudLevelLabel = document.getElementById('hud-level-label');
+      const btnRules = document.getElementById('btn-rules');
+      const btnPalette = document.getElementById('btn-palette');
+      const btnSettings = document.getElementById('btn-settings');
+      const heartsWrap = document.getElementById('hearts-wrap');
+      const heartsRow = document.getElementById('hearts-row');
+      const heartEls = Array.from(document.querySelectorAll('.heart-icon'));
+      const relaxedTag = document.getElementById('relaxed-tag');
+      const hudStars = document.getElementById('hud-stars');
+      const covPill = document.getElementById('cov-pill');
+      const covDot = document.getElementById('cov-dot');
+      const hudRects = document.getElementById('hud-rects');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+      const boardWrap = document.getElementById('board-wrap');
+      const boardFrame = document.getElementById('board-frame');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const toastEl = document.getElementById('toast');
+
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnHint = document.getElementById('btn-hint');
+      const hintBadge = document.getElementById('hint-badge');
+      const btnToolLevels = document.getElementById('btn-tool-levels');
+
+      const modalLevels = document.getElementById('modal-levels');
+      const modalSettings = document.getElementById('modal-settings');
+      const modalPalette = document.getElementById('modal-palette');
+      const modalResult = document.getElementById('modal-result');
+      const levelsCard = document.getElementById('levels-card');
+      const settingsCard = document.getElementById('settings-card');
+      const paletteCard = document.getElementById('palette-card');
+      const resultCard = document.getElementById('result-card');
+      const themeGrid = document.getElementById('theme-grid');
+      const btnEndlessContinue = document.getElementById('btn-endless-continue');
+
+      const game = {
+        level: 1,
+        chapter: getChapterSpec(1),
+        data: null,       // { w, h, mask, rects }
+        activeCount: 0,
+        placed: [],       // [{ clueId, r, c, h, w, area, colorIdx, locked, hinted, popT, glowT }]
+        hearts: 3,
+        hintsLeft: 3,
+        hintsUsed: 0,
+        continued: false,
+        elapsedSec: 0,
+        history: [],      // undo stack: { prevPlaced }
+        finished: false,
+        lost: false,
+        drag: null,       // { pointerId, r0, c0, r1, c1, startX, startY, movedPx, lastKey }
+        wrongFlashes: [], // [{ r, c, h, w, t }]
+        cancelFlash: null,// { r, c, h, w, t }
+        particles: [],
+        popStreak: 0,
+        lastPopTime: 0,
+        pulseT: 0,
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
+      }
+
+      // Confetti Overlay Canvas
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let confetti = [];
+      let fxAnim = null;
+
+      function launchConfetti() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = window.innerWidth * dpr;
+        fxCanvas.height = window.innerHeight * dpr;
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const colors = RECT_COLORS.map((c) => c.main).concat(['#FFC61A', '#FFFFFF']);
+        confetti = [];
+        const cx = window.innerWidth * 0.5;
+        const cy = window.innerHeight * 0.44;
+        for (let i = 0; i < 80; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 3 + Math.random() * 8.5;
+          confetti.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 3.8,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            color: colors[i % colors.length],
+            life: 1,
+          });
+        }
+        if (fxAnim) cancelAnimationFrame(fxAnim);
+        function step() {
+          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          let alive = false;
+          for (const p of confetti) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.22;
+            p.vx *= 0.985;
+            p.rot += p.vr;
+            p.life -= 0.015;
+            if (p.life > 0) {
+              alive = true;
+              fxCtx.save();
+              fxCtx.globalAlpha = Math.max(0, p.life);
+              fxCtx.translate(p.x, p.y);
+              fxCtx.rotate(p.rot);
+              fxCtx.fillStyle = p.color;
+              fxCtx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+              fxCtx.restore();
+            }
+          }
+          if (alive) fxAnim = requestAnimationFrame(step);
+          else { fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight); fxAnim = null; }
+        }
+        fxAnim = requestAnimationFrame(step);
+      }
+
+      // ============================================================
+      // 7. Persistence & Timer
+      // ============================================================
+      function persistAll() {
+        if (game.data) {
+          progress.currentLevel = game.level;
+          progress.active = {
+            level: game.level,
+            placed: game.placed.map((p) => ({
+              clueId: p.clueId, r: p.r, c: p.c, h: p.h, w: p.w,
+              locked: !!p.locked, hinted: !!p.hinted,
+            })),
+            hearts: game.hearts,
+            hintsLeft: game.hintsLeft,
+            hintsUsed: game.hintsUsed,
+            continued: !!game.continued,
+            elapsedSec: game.elapsedSec,
+            finished: game.finished,
+            lost: game.lost,
+          };
+        }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+      }
+
+      function anyModalOpen() {
+        return (
+          modalLevels.classList.contains('open') ||
+          modalSettings.classList.contains('open') ||
+          modalPalette.classList.contains('open') ||
+          modalResult.classList.contains('open')
+        );
+      }
+
+      setInterval(() => {
+        if (!game.data || game.finished || anyModalOpen() || document.visibilityState === 'hidden') return;
+        game.elapsedSec++;
+      }, 1000);
+
+      // ============================================================
+      // 8. Theme Application & DPR Canvas Sizing
+      // ============================================================
+      let canvasW = 320, canvasH = 320;
+      let cellPx = 44;
+      let padPx = 14;
+      let boardOx = 14, boardOy = 14;
+
+      function sizeCanvas() {
+        if (!game.data) return;
+        const rect = boardWrap.getBoundingClientRect();
+        const padFrame = window.innerHeight <= 670 ? 12 : 16;
+        const availW = Math.max(200, rect.width - 14 - padFrame);
+        const availH = Math.max(200, rect.height - 10 - padFrame);
+        const { w, h } = game.data;
+
+        padPx = window.innerHeight <= 670 ? 10 : 14;
+        const maxCellW = (availW - padPx * 2) / w;
+        const maxCellH = (availH - padPx * 2) / h;
+        cellPx = Math.max(24, Math.min(68, Math.floor(Math.min(maxCellW, maxCellH))));
+        canvasW = Math.round(w * cellPx + padPx * 2);
+        canvasH = Math.round(h * cellPx + padPx * 2);
+        boardOx = padPx;
+        boardOy = padPx;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.style.width = canvasW + 'px';
+        canvas.style.height = canvasH + 'px';
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function applyTheme() {
+        const t = THEMES[progress.theme];
+        document.documentElement.style.backgroundColor = t.bg;
+        document.body.style.backgroundColor = t.bg;
+        appEl.style.backgroundColor = t.bg;
+        appEl.style.color = t.text;
+        if (metaThemeColor) metaThemeColor.setAttribute('content', t.bg);
+
+        btnHub.style.backgroundColor = t.pillBg;
+        btnHub.style.color = t.pillText;
+        btnLevels.style.backgroundColor = t.pillBg;
+        btnLevels.style.color = t.pillText;
+        btnRules.style.backgroundColor = t.pillBg;
+        btnRules.style.color = t.pillText;
+        btnPalette.style.color = t.icon;
+        btnSettings.style.color = t.icon;
+
+        heartsWrap.style.backgroundColor = t.surface;
+        heartsWrap.style.border = `1px solid ${t.border}`;
+
+        covPill.style.backgroundColor = t.surface;
+        covPill.style.color = t.text;
+        covPill.style.border = `1px solid ${t.border}`;
+        progressTrack.style.backgroundColor = t.surfaceAlt;
+
+        boardFrame.style.backgroundColor = t.surface;
+        boardFrame.style.border = `2px solid ${t.frameBorder}`;
+
+        [btnUndo, btnRestart, btnHint, btnToolLevels].forEach((b) => {
+          b.style.backgroundColor = t.surface;
+          b.style.color = t.text;
+          b.style.borderColor = t.border;
+        });
+
+        toastEl.style.backgroundColor = t.surfaceAlt;
+        toastEl.style.color = t.text;
+        toastEl.style.border = `1px solid ${t.border}`;
+
+        [levelsCard, settingsCard, paletteCard, resultCard].forEach((c) => {
+          c.style.backgroundColor = t.surface;
+          c.style.color = t.text;
+          c.style.border = `1px solid ${t.border}`;
+        });
+
+        document.querySelectorAll('.setting-row').forEach((r) => { r.style.backgroundColor = t.surfaceAlt; });
+        document.getElementById('rank-bar-wrap').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('rank-track').style.backgroundColor = t.bg;
+        document.getElementById('btn-modal-restart').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-modal-restart').style.color = t.text;
+        document.getElementById('btn-result-secondary').style.backgroundColor = t.surfaceAlt;
+        document.getElementById('btn-result-secondary').style.color = t.text;
+
+        renderThemeGrid();
+        updateHUD();
+      }
+
+      function renderThemeGrid() {
+        const curKey = progress.theme;
+        const tCur = THEMES[curKey];
+        themeGrid.innerHTML = '';
+        Object.entries(THEMES).forEach(([key, t]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item';
+          btn.style.backgroundColor = tCur.surfaceAlt;
+          btn.style.color = tCur.text;
+          btn.style.border = key === curKey ? '2px solid #5A6AF0' : `1px solid ${tCur.border}`;
+          btn.innerHTML = `
+            <span class="theme-swatch" style="background:${t.bg}; color:${t.accent}; border:1px solid ${t.border}">●</span>
+            <span>${t.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            progress.theme = key;
+            persistAll();
+            applyTheme();
+          });
+          themeGrid.appendChild(btn);
+        });
+      }
+
+      function updateHUD() {
+        if (!game.data) return;
+        const total = game.data.rects.length;
+        const done = game.placed.length;
+        const pct = Math.min(100, Math.round((done / Math.max(1, total)) * 100));
+
+        hudLevelLabel.textContent = `Lv ${game.level} · ${game.chapter.chapter}`;
+        document.getElementById('settings-sub').textContent = `Level ${game.level} · ${game.chapter.chapter}`;
+
+        // Hearts / Relaxed Mode indicator
+        heartsRow.classList.toggle('dimmed', progress.relaxed);
+        relaxedTag.classList.toggle('hidden', !progress.relaxed);
+        heartEls.forEach((el, idx) => {
+          el.classList.toggle('lost', !progress.relaxed && idx >= game.hearts);
+        });
+
+        hudStars.textContent = String(getTotalStars());
+        hudRects.textContent = done >= total ? `${total} / ${total} ✓` : `${done} / ${total} Rects`;
+
+        const accentCol = RECT_COLORS[(game.level - 1) % RECT_COLORS.length];
+        covDot.style.background = done >= total ? '#24C77E' : accentCol.main;
+        covDot.style.boxShadow = `0 0 8px ${done >= total ? 'rgba(36,199,126,0.55)' : accentCol.glow}`;
+        progressFill.style.width = `${Math.max(4, pct)}%`;
+        progressFill.style.background = `linear-gradient(90deg, ${accentCol.dark} 0%, ${accentCol.main} 60%, ${accentCol.bright} 100%)`;
+
+        hintBadge.textContent = String(game.hintsLeft);
+        hintBadge.style.background = game.hintsLeft > 0 ? '#5A6AF0' : '#64748B';
+
+        btnUndo.disabled = game.history.length === 0 || (game.finished && !game.lost);
+        btnHint.disabled = game.finished || game.hintsLeft <= 0 || done >= total;
+      }
+
+      // ============================================================
+      // 9. Shikaku Core Geometry, Validation & Gameplay Actions
+      // ============================================================
+      function rectsOverlap(a, b) {
+        return !(a.r + a.h <= b.r || b.r + b.h <= a.r || a.c + a.w <= b.c || b.c + b.w <= a.c);
+      }
+
+      function findPlacedAtCell(r, c) {
+        for (let i = game.placed.length - 1; i >= 0; i--) {
+          const p = game.placed[i];
+          if (r >= p.r && r < p.r + p.h && c >= p.c && c < p.c + p.w) return i;
+        }
+        return -1;
+      }
+
+      function evaluateCandidateRect(r, c, rh, rw) {
+        const { w, h, mask, rects } = game.data;
+        let hasVoid = false;
+        for (let rr = r; rr < r + rh; rr++) {
+          for (let cc = c; cc < c + rw; cc++) {
+            if (rr < 0 || rr >= h || cc < 0 || cc >= w || !mask[rr][cc]) {
+              hasVoid = true;
+              break;
+            }
+          }
+          if (hasVoid) break;
+        }
+
+        const cand = { r, c, h: rh, w: rw };
+        let hitsLocked = false;
+        const overlapsPlaced = [];
+        for (let i = 0; i < game.placed.length; i++) {
+          const p = game.placed[i];
+          if (rectsOverlap(cand, p)) {
+            overlapsPlaced.push(i);
+            if (p.locked || !progress.relaxed) hitsLocked = true;
+          }
+        }
+
+        const cluesInside = [];
+        for (let i = 0; i < rects.length; i++) {
+          const cl = rects[i];
+          if (cl.clueR >= r && cl.clueR < r + rh && cl.clueC >= c && cl.clueC < c + rw) {
+            cluesInside.push(cl);
+          }
+        }
+
+        const area = rh * rw;
+        let status = 'stretch'; // 'match' | 'stretch' | 'invalid'
+        let pillText = `${rw}×${rh} = ${area}`;
+
+        if (hasVoid) {
+          status = 'invalid';
+          pillText = `${rw}×${rh} = ${area} · Void`;
+        } else if (hitsLocked) {
+          status = 'invalid';
+          pillText = `${rw}×${rh} = ${area} · Locked`;
+        } else if (cluesInside.length >= 2) {
+          status = 'invalid';
+          pillText = `${rw}×${rh} = ${area} · 2+ Clues`;
+        } else if (cluesInside.length === 1) {
+          const cl = cluesInside[0];
+          if (area === cl.area) {
+            status = 'match';
+            pillText = `${rw}×${rh} = ${area} ✓`;
+          } else if (area > cl.area) {
+            status = 'invalid';
+            pillText = `${rw}×${rh} = ${area} / ${cl.area}`;
+          } else {
+            status = 'stretch';
+            pillText = `${rw}×${rh} = ${area} / ${cl.area}`;
+          }
+        }
+
+        return {
+          r, c, h: rh, w: rw, area,
+          hasVoid, hitsLocked, overlapsPlaced, cluesInside,
+          status, pillText,
+        };
+      }
+
+      function spawnRectParticles(r, c, rh, rw, colorIdx, golden = false) {
+        const pal = RECT_COLORS[colorIdx % RECT_COLORS.length];
+        const x0 = boardOx + c * cellPx;
+        const y0 = boardOy + r * cellPx;
+        const bw = rw * cellPx;
+        const bh = rh * cellPx;
+        const cx = x0 + bw * 0.5;
+        const cy = y0 + bh * 0.5;
+        const count = Math.min(28, 12 + rh * rw * 2);
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = (55 + Math.random() * 130) * (cellPx / 46);
+          const px = x0 + Math.random() * bw;
+          const py = y0 + Math.random() * bh;
+          game.particles.push({
+            x: px, y: py,
+            vx: Math.cos(ang) * spd + (px - cx) * 1.4,
+            vy: Math.sin(ang) * spd + (py - cy) * 1.4,
+            r: (2.4 + Math.random() * 3.4) * (cellPx / 46),
+            color: golden
+              ? (i % 2 === 0 ? '#FFE066' : '#FFFFFF')
+              : (i % 4 === 0 ? '#FFFFFF' : (i % 2 === 0 ? pal.bright : pal.main)),
+            life: 1,
+            decay: 2.0 + Math.random() * 1.2,
+          });
+        }
+      }
+
+      function snapshotPlaced() {
+        return game.placed.map((p) => ({ ...p, popT: 1, glowT: 0 }));
+      }
+
+      function checkWinCondition() {
+        if (game.finished) return false;
+        const { w, h, mask, rects } = game.data;
+        if (game.placed.length !== rects.length) return false;
+        // Verify 100% active coverage with zero overlap and every placed rect valid
+        let covered = 0;
+        const seen = new Uint8Array(w * h);
+        for (let i = 0; i < game.placed.length; i++) {
+          const p = game.placed[i];
+          for (let rr = p.r; rr < p.r + p.h; rr++) {
+            for (let cc = p.c; cc < p.c + p.w; cc++) {
+              const idx = rr * w + cc;
+              if (!mask[rr][cc] || seen[idx]) return false;
+              seen[idx] = 1;
+              covered++;
+            }
+          }
+        }
+        if (covered === game.activeCount) {
+          triggerWin();
+          return true;
+        }
+        return false;
+      }
+
+      function computeStars() {
+        if (progress.relaxed) {
+          if (game.hintsUsed === 0) return 3;
+          if (game.hintsUsed === 1) return 2;
+          return 1;
+        }
+        if (!game.continued && game.hearts === 3 && game.hintsUsed === 0) return 3;
+        if (!game.continued && game.hearts >= 2 && game.hintsUsed <= 1) return 2;
+        return 1;
+      }
+
+      function triggerWin() {
+        game.finished = true;
+        game.lost = false;
+        const stars = computeStars();
+        const prevStars = Number(progress.starsByLevel[game.level]) || 0;
+        if (stars > prevStars) progress.starsByLevel[game.level] = stars;
+
+        const prevBest = Number(progress.bestTimeByLevel[game.level]) || 0;
+        const elapsed = Math.max(1, game.elapsedSec);
+        if (prevBest === 0 || elapsed < prevBest) progress.bestTimeByLevel[game.level] = elapsed;
+
+        if (game.level >= progress.unlockedLevel) progress.unlockedLevel = game.level + 1;
+        progress.solvedCount++;
+        persistAll();
+        updateHUD();
+
+        setTimeout(() => {
+          AudioFX.win();
+          launchConfetti();
+          showResultModal(stars, false);
+        }, 320);
+      }
+
+      function loseHeart(r, c, rh, rw) {
+        game.wrongFlashes.push({ r, c, h: rh, w: rw, t: 1 });
+        game.hearts = Math.max(0, game.hearts - 1);
+        const lostIdx = game.hearts;
+        const heartEl = heartEls[lostIdx];
+        if (heartEl) {
+          heartEl.classList.remove('shake');
+          void heartEl.offsetWidth;
+          heartEl.classList.add('shake');
+        }
+        AudioFX.wrong();
+        updateHUD();
+
+        if (game.hearts <= 0) {
+          game.finished = true;
+          game.lost = true;
+          persistAll();
+          setTimeout(() => {
+            AudioFX.lose();
+            showResultModal(0, true);
+          }, 360);
+        } else {
+          showToast('Wrong shape — try another fit!');
+          persistAll();
+        }
+      }
+
+      function handleEndlessContinue() {
+        if (!game.lost) return;
+        game.hearts = 3;
+        game.continued = true;
+        game.finished = false;
+        game.lost = false;
+        heartEls.forEach((el) => el.classList.remove('shake', 'lost'));
+        closeAllModals();
+        AudioFX.cont();
+        updateHUD();
+        persistAll();
+        showToast('+3 ♥ Refilled! Keep solving');
+      }
+
+      function commitDraggedRect(ev) {
+        const cl = ev.cluesInside[0];
+        if (!progress.relaxed) {
+          // 3-Hearts Mode: check exact match against puzzle's unique solution rectangle for this clue!
+          const isExact = (ev.r === cl.r && ev.c === cl.c && ev.h === cl.h && ev.w === cl.w);
+          if (!isExact) {
+            loseHeart(ev.r, ev.c, ev.h, ev.w);
+            return;
+          }
+          // Pop & lock exact solution rectangle!
+          game.history.push(snapshotPlaced());
+          const now = performance.now();
+          if (now - game.lastPopTime < 2600) game.popStreak++;
+          else game.popStreak = 0;
+          game.lastPopTime = now;
+
+          game.placed.push({
+            clueId: cl.id,
+            r: cl.r, c: cl.c, h: cl.h, w: cl.w,
+            area: cl.area,
+            colorIdx: cl.colorIdx,
+            locked: true,
+            hinted: false,
+            popT: 0,
+            glowT: 0.7,
+          });
+          spawnRectParticles(cl.r, cl.c, cl.h, cl.w, cl.colorIdx, false);
+          AudioFX.pop(game.popStreak);
+          updateHUD();
+          if (!checkWinCondition()) persistAll();
+        } else {
+          // Relaxed Mode: remove any overlapping user-placed rects (or existing placement for same clue) and place cleanly!
+          game.history.push(snapshotPlaced());
+          const cand = { r: ev.r, c: ev.c, h: ev.h, w: ev.w };
+          game.placed = game.placed.filter((p) => p.clueId !== cl.id && !rectsOverlap(p, cand));
+          const now = performance.now();
+          if (now - game.lastPopTime < 2600) game.popStreak++;
+          else game.popStreak = 0;
+          game.lastPopTime = now;
+
+          game.placed.push({
+            clueId: cl.id,
+            r: ev.r, c: ev.c, h: ev.h, w: ev.w,
+            area: cl.area,
+            colorIdx: cl.colorIdx,
+            locked: false,
+            hinted: false,
+            popT: 0,
+            glowT: 0.55,
+          });
+          spawnRectParticles(ev.r, ev.c, ev.h, ev.w, cl.colorIdx, false);
+          AudioFX.pop(game.popStreak);
+          updateHUD();
+          if (!checkWinCondition()) persistAll();
+        }
+      }
+
+      function handleUndo() {
+        if (!game.data || game.history.length === 0) return;
+        if (game.finished && !game.lost) return;
+        game.finished = false;
+        game.lost = false;
+        game.drag = null;
+        game.placed = game.history.pop();
+        AudioFX.remove();
+        updateHUD();
+        persistAll();
+      }
+
+      function handleRestart() {
+        if (!game.data) return;
+        loadLevel(game.level, null);
+        AudioFX.remove();
+        showToast('Level restarted');
+      }
+
+      function handleHint() {
+        if (!game.data || game.finished) return;
+        if (game.hintsLeft <= 0) {
+          showToast('No hints left on this level');
+          return;
+        }
+        // Pick an unsolved clue (preferring one not yet correctly placed)
+        const correctlyPlacedIds = new Set();
+        for (const p of game.placed) {
+          const cl = game.data.rects[p.clueId];
+          if (cl && p.r === cl.r && p.c === cl.c && p.h === cl.h && p.w === cl.w) {
+            correctlyPlacedIds.add(p.clueId);
+          }
+        }
+        const remaining = game.data.rects.filter((cl) => !correctlyPlacedIds.has(cl.id));
+        if (!remaining.length) return;
+
+        // Choose a helpful unsolved clue (medium/smaller area first so it opens up deductions!)
+        remaining.sort((a, b) => a.area - b.area || a.id - b.id);
+        const target = remaining[0];
+
+        game.history.push(snapshotPlaced());
+        // Remove any conflicting user-placed rects in Relaxed mode
+        game.placed = game.placed.filter((p) => p.clueId !== target.id && !rectsOverlap(p, target));
+        game.placed.push({
+          clueId: target.id,
+          r: target.r, c: target.c, h: target.h, w: target.w,
+          area: target.area,
+          colorIdx: target.colorIdx,
+          locked: true,
+          hinted: true,
+          popT: 0,
+          glowT: 1.0,
+        });
+
+        game.hintsLeft = Math.max(0, game.hintsLeft - 1);
+        game.hintsUsed++;
+        spawnRectParticles(target.r, target.c, target.h, target.w, target.colorIdx, true);
+        AudioFX.hint();
+        updateHUD();
+        showToast(`Hint: ${target.w}×${target.h} = ${target.area} locked!`);
+        if (!checkWinCondition()) persistAll();
+      }
+
+      function loadLevel(level, restoreActive = null) {
+        const lvl = Math.max(1, Number(level) || 1);
+        const data = getLevelData(lvl);
+        game.level = lvl;
+        game.chapter = getChapterSpec(lvl);
+        game.data = data;
+
+        let act = 0;
+        for (let r = 0; r < data.h; r++) for (let c = 0; c < data.w; c++) if (data.mask[r][c]) act++;
+        game.activeCount = act;
+
+        game.placed = [];
+        game.hearts = 3;
+        game.hintsLeft = 3;
+        game.hintsUsed = 0;
+        game.continued = false;
+        game.elapsedSec = 0;
+        game.history = [];
+        game.finished = false;
+        game.lost = false;
+        game.drag = null;
+        game.wrongFlashes = [];
+        game.cancelFlash = null;
+        game.particles = [];
+        game.popStreak = 0;
+        progress.currentLevel = lvl;
+        heartEls.forEach((el) => el.classList.remove('shake', 'lost'));
+
+        // Restore active session if matching level & not won
+        if (restoreActive && restoreActive.level === lvl && !restoreActive.finished && Array.isArray(restoreActive.placed)) {
+          const validPlaced = [];
+          const used = new Uint8Array(data.w * data.h);
+          for (const rp of restoreActive.placed) {
+            if (!rp || !Number.isInteger(rp.clueId) || rp.clueId < 0 || rp.clueId >= data.rects.length) continue;
+            const cl = data.rects[rp.clueId];
+            if (!Number.isInteger(rp.r) || !Number.isInteger(rp.c) || !Number.isInteger(rp.h) || !Number.isInteger(rp.w)) continue;
+            if (rp.r < 0 || rp.c < 0 || rp.r + rp.h > data.h || rp.c + rp.w > data.w) continue;
+            if (rp.h * rp.w !== cl.area) continue;
+            if (!progress.relaxed && (rp.r !== cl.r || rp.c !== cl.c || rp.h !== cl.h || rp.w !== cl.w)) continue;
+            let ok = true;
+            for (let rr = rp.r; rr < rp.r + rp.h && ok; rr++) {
+              for (let cc = rp.c; cc < rp.c + rp.w; cc++) {
+                if (!data.mask[rr][cc] || used[rr * data.w + cc]) { ok = false; break; }
+              }
+            }
+            if (!ok) continue;
+            for (let rr = rp.r; rr < rp.r + rp.h; rr++) for (let cc = rp.c; cc < rp.c + rp.w; cc++) used[rr * data.w + cc] = 1;
+            validPlaced.push({
+              clueId: cl.id,
+              r: rp.r, c: rp.c, h: rp.h, w: rp.w,
+              area: cl.area,
+              colorIdx: cl.colorIdx,
+              locked: !progress.relaxed || !!rp.locked,
+              hinted: !!rp.hinted,
+              popT: 1,
+              glowT: 0,
+            });
+          }
+          game.placed = validPlaced;
+          game.hearts = Math.max(1, Math.min(3, Number(restoreActive.hearts ?? 3)));
+          game.hintsLeft = Math.max(0, Math.min(3, Number(restoreActive.hintsLeft ?? 3)));
+          game.hintsUsed = Math.max(0, Number(restoreActive.hintsUsed) || 0);
+          game.continued = !!restoreActive.continued;
+          game.elapsedSec = Math.max(0, Number(restoreActive.elapsedSec) || 0);
+        }
+
+        sizeCanvas();
+        updateHUD();
+        persistAll();
+      }
+
+      // ============================================================
+      // 10. Crisp DPR Canvas Renderer (Sculpted Silhouettes + Stained-Glass Gem Rects)
+      // ============================================================
+      function roundRectPath(x, y, w, h, r) {
+        const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function renderBoard(dt) {
+        if (!game.data) return;
+        const t = THEMES[progress.theme];
+        const { w, h, mask, rects } = game.data;
+
+        // 1. Canvas background + subtle dotted grid on void cutouts
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        ctx.fillStyle = t.canvasBg;
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        ctx.fillStyle = t.voidDot;
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            if (!mask[r][c]) {
+              const cx = boardOx + (c + 0.5) * cellPx;
+              const cy = boardOy + (r + 0.5) * cellPx;
+              ctx.beginPath();
+              ctx.arc(cx, cy, Math.max(1.5, cellPx * 0.05), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // 2. Raised Sculpted Outer Tray Contour around ONLY active cells!
+        const trayPad = Math.max(4, Math.round(cellPx * 0.13));
+        const outerRad = Math.max(6, Math.round(cellPx * 0.22));
+        ctx.save();
+        ctx.shadowColor = t.isLight ? 'rgba(30, 41, 66, 0.22)' : 'rgba(0, 0, 0, 0.52)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = t.trayOuter;
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            if (!mask[r][c]) continue;
+            const x = boardOx + c * cellPx - trayPad;
+            const y = boardOy + r * cellPx - trayPad;
+            roundRectPath(x, y, cellPx + trayPad * 2, cellPx + trayPad * 2, outerRad);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Crisp bevel highlights on outer silhouette edges of the tray
+        ctx.fillStyle = t.trayOuter;
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            if (!mask[r][c]) continue;
+            const x = boardOx + c * cellPx - trayPad;
+            const y = boardOy + r * cellPx - trayPad;
+            roundRectPath(x, y, cellPx + trayPad * 2, cellPx + trayPad * 2, outerRad);
+            ctx.fill();
+          }
+        }
+
+        // 3. Recessed Active Cell Floor + Crisp Hairline Grid ONLY inside active cells
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            if (!mask[r][c]) continue;
+            const x = boardOx + c * cellPx;
+            const y = boardOy + r * cellPx;
+            ctx.fillStyle = t.tileBg;
+            ctx.fillRect(x, y, cellPx, cellPx);
+          }
+        }
+
+        // Inner hairline dividers between adjacent active cells
+        ctx.strokeStyle = t.tileStroke;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            if (!mask[r][c]) continue;
+            const x = boardOx + c * cellPx;
+            const y = boardOy + r * cellPx;
+            if (c + 1 < w && mask[r][c + 1]) {
+              ctx.moveTo(x + cellPx + 0.5, y);
+              ctx.lineTo(x + cellPx + 0.5, y + cellPx);
+            }
+            if (r + 1 < h && mask[r + 1][c]) {
+              ctx.moveTo(x, y + cellPx + 0.5);
+              ctx.lineTo(x + cellPx, y + cellPx + 0.5);
+            }
+          }
+        }
+        ctx.stroke();
+
+        // Sculpted active silhouette inner contour border
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        for (let r = 0; r < h; r++) {
+          for (let c = 0; c < w; c++) {
+            if (!mask[r][c]) continue;
+            const x = boardOx + c * cellPx;
+            const y = boardOy + r * cellPx;
+            if (r === 0 || !mask[r - 1][c]) {
+              ctx.strokeStyle = t.trayRimHi;
+              ctx.beginPath(); ctx.moveTo(x, y + 0.5); ctx.lineTo(x + cellPx, y + 0.5); ctx.stroke();
+            }
+            if (c === 0 || !mask[r][c - 1]) {
+              ctx.strokeStyle = t.trayRimHi;
+              ctx.beginPath(); ctx.moveTo(x + 0.5, y); ctx.lineTo(x + 0.5, y + cellPx); ctx.stroke();
+            }
+            if (r === h - 1 || !mask[r + 1][c]) {
+              ctx.strokeStyle = t.trayRimLo;
+              ctx.beginPath(); ctx.moveTo(x, y + cellPx - 0.5); ctx.lineTo(x + cellPx, y + cellPx - 0.5); ctx.stroke();
+            }
+            if (c === w - 1 || !mask[r][c + 1]) {
+              ctx.strokeStyle = t.trayRimLo;
+              ctx.beginPath(); ctx.moveTo(x + cellPx - 0.5, y); ctx.lineTo(x + cellPx - 0.5, y + cellPx); ctx.stroke();
+            }
+          }
+        }
+
+        // Track which clue IDs are currently covered by placed rects
+        const placedClueSet = new Set();
+        for (let i = 0; i < game.placed.length; i++) placedClueSet.add(game.placed[i].clueId);
+
+        // Evaluate active drag (if any) so we can highlight enclosed unsolved clue tiles
+        let dragEval = null;
+        if (game.drag) {
+          const rMin = Math.min(game.drag.r0, game.drag.r1);
+          const rMax = Math.max(game.drag.r0, game.drag.r1);
+          const cMin = Math.min(game.drag.c0, game.drag.c1);
+          const cMax = Math.max(game.drag.c0, game.drag.c1);
+          dragEval = evaluateCandidateRect(rMin, cMin, rMax - rMin + 1, cMax - cMin + 1);
+        }
+
+        // 4. Unsolved Clue Tiles (crisp elevated rounded numbered tiles)
+        const cluePad = Math.max(3, Math.round(cellPx * 0.11));
+        const clueRad = Math.max(5, Math.round(cellPx * 0.22));
+        for (let i = 0; i < rects.length; i++) {
+          const cl = rects[i];
+          if (placedClueSet.has(cl.id)) continue;
+          const x = boardOx + cl.clueC * cellPx + cluePad;
+          const y = boardOy + cl.clueR * cellPx + cluePad;
+          const sz = cellPx - cluePad * 2;
+
+          const enclosedByDrag = dragEval &&
+            cl.clueR >= dragEval.r && cl.clueR < dragEval.r + dragEval.h &&
+            cl.clueC >= dragEval.c && cl.clueC < dragEval.c + dragEval.w;
+
+          ctx.save();
+          const grad = ctx.createLinearGradient(x, y, x, y + sz);
+          grad.addColorStop(0, t.clueTileTop);
+          grad.addColorStop(1, t.clueTileBot);
+          roundRectPath(x, y, sz, sz, clueRad);
+          ctx.fillStyle = grad;
+          ctx.shadowColor = t.isLight ? 'rgba(30, 41, 66, 0.16)' : 'rgba(0, 0, 0, 0.36)';
+          ctx.shadowBlur = 5;
+          ctx.shadowOffsetY = 2;
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+
+          // Subtle top inner sheen
+          ctx.strokeStyle = enclosedByDrag
+            ? (dragEval.status === 'match' ? '#24C77E' : (dragEval.status === 'invalid' ? '#F44E82' : t.accent))
+            : t.clueTileBorder;
+          ctx.lineWidth = enclosedByDrag ? 2.2 : 1.25;
+          ctx.stroke();
+
+          // Clue number
+          const fontPx = Math.max(13, Math.round(cellPx * (cl.area >= 10 ? 0.42 : 0.48)));
+          ctx.font = `800 ${fontPx}px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = t.clueText;
+          ctx.fillText(String(cl.area), x + sz * 0.5, y + sz * 0.5 + 0.5);
+          ctx.restore();
+        }
+
+        // 5. Solved / Placed Stained-Glass Gem Rectangles
+        const gap = Math.max(2, Math.round(cellPx * 0.055));
+        const rectRad = Math.max(6, Math.round(cellPx * 0.22));
+        for (let i = 0; i < game.placed.length; i++) {
+          const p = game.placed[i];
+          if (p.popT < 1) p.popT = Math.min(1, p.popT + dt * 4.2);
+          if (p.glowT > 0) p.glowT = Math.max(0, p.glowT - dt * 1.6);
+
+          // Elastic spring pop scale
+          const pt = p.popT;
+          const sc = pt >= 1 ? 1 : (1 - Math.pow(1 - pt, 3) * 0.16 + Math.sin(pt * Math.PI) * 0.045);
+
+          const bx = boardOx + p.c * cellPx + gap;
+          const by = boardOy + p.r * cellPx + gap;
+          const bw = p.w * cellPx - gap * 2;
+          const bh = p.h * cellPx - gap * 2;
+          const cx = bx + bw * 0.5;
+          const cy = by + bh * 0.5;
+          const pal = RECT_COLORS[p.colorIdx % RECT_COLORS.length];
+
+          ctx.save();
+          if (sc !== 1) {
+            ctx.translate(cx, cy);
+            ctx.scale(sc, sc);
+            ctx.translate(-cx, -cy);
+          }
+
+          // Gem body gradient
+          const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+          grad.addColorStop(0, pal.bright);
+          grad.addColorStop(0.16, pal.main);
+          grad.addColorStop(1, pal.dark);
+
+          roundRectPath(bx, by, bw, bh, rectRad);
+          ctx.fillStyle = grad;
+          ctx.shadowColor = p.glowT > 0 ? (p.hinted ? 'rgba(255, 214, 64, 0.65)' : pal.glow) : 'rgba(0, 0, 0, 0.26)';
+          ctx.shadowBlur = p.glowT > 0 ? 16 : 6;
+          ctx.shadowOffsetY = 2;
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+
+          // Clip inside rectangle for glossy stained-glass sheen & faint internal cell grid
+          ctx.save();
+          roundRectPath(bx, by, bw, bh, rectRad);
+          ctx.clip();
+
+          // Glossy top glass highlight band
+          const sheen = ctx.createLinearGradient(bx, by, bx, by + Math.min(bh * 0.52, cellPx * 0.9));
+          sheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+          sheen.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(bx, by, bw, Math.min(bh * 0.5, cellPx * 0.85));
+
+          // Faint internal cell subdivision lines
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let k = 1; k < p.w; k++) {
+            const lx = boardOx + (p.c + k) * cellPx + 0.5;
+            ctx.moveTo(lx, by + 3);
+            ctx.lineTo(lx, by + bh - 3);
+          }
+          for (let k = 1; k < p.h; k++) {
+            const ly = boardOy + (p.r + k) * cellPx + 0.5;
+            ctx.moveTo(bx + 3, ly);
+            ctx.lineTo(bx + bw - 3, ly);
+          }
+          ctx.stroke();
+
+          // Hint / pop sparkle flash overlay
+          if (p.glowT > 0) {
+            ctx.fillStyle = p.hinted
+              ? `rgba(255, 234, 130, ${p.glowT * 0.42})`
+              : `rgba(255, 255, 255, ${p.glowT * 0.28})`;
+            ctx.fillRect(bx, by, bw, bh);
+          }
+          ctx.restore();
+
+          // Crisp luminous inner border
+          roundRectPath(bx + 0.75, by + 0.75, bw - 1.5, bh - 1.5, Math.max(4, rectRad - 1));
+          ctx.strokeStyle = p.hinted && p.glowT > 0 ? '#FFE27A' : 'rgba(255, 255, 255, 0.38)';
+          ctx.lineWidth = p.hinted && p.glowT > 0 ? 2.4 : 1.3;
+          ctx.stroke();
+
+          // Centered clue number inside solved rectangle
+          const numFont = Math.max(14, Math.round(Math.min(cellPx * 0.56, Math.min(bw, bh) * 0.56)));
+          ctx.font = `800 ${numFont}px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(10, 14, 24, 0.30)';
+          ctx.fillText(String(p.area), cx, cy + 1.5);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(String(p.area), cx, cy + 0.5);
+          ctx.restore();
+        }
+
+        // 6. Gentle Cancel Bounce Flash (zero penalty!)
+        if (game.cancelFlash) {
+          game.cancelFlash.t -= dt * 4.5;
+          if (game.cancelFlash.t <= 0) {
+            game.cancelFlash = null;
+          } else {
+            const cf = game.cancelFlash;
+            const bx = boardOx + cf.c * cellPx + gap;
+            const by = boardOy + cf.r * cellPx + gap;
+            const bw = cf.w * cellPx - gap * 2;
+            const bh = cf.h * cellPx - gap * 2;
+            ctx.save();
+            ctx.globalAlpha = cf.t * 0.45;
+            roundRectPath(bx, by, bw, bh, rectRad);
+            ctx.fillStyle = t.accent;
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // 7. Wrong-Shape Shake & Red Flash (3-Hearts Mode)
+        for (let i = game.wrongFlashes.length - 1; i >= 0; i--) {
+          const wf = game.wrongFlashes[i];
+          wf.t -= dt * 2.1;
+          if (wf.t <= 0) {
+            game.wrongFlashes.splice(i, 1);
+            continue;
+          }
+          const shakeX = Math.sin(wf.t * 32) * 5.5 * wf.t;
+          const bx = boardOx + wf.c * cellPx + gap + shakeX;
+          const by = boardOy + wf.r * cellPx + gap;
+          const bw = wf.w * cellPx - gap * 2;
+          const bh = wf.h * cellPx - gap * 2;
+          ctx.save();
+          roundRectPath(bx, by, bw, bh, rectRad);
+          ctx.fillStyle = `rgba(244, 78, 130, ${wf.t * 0.42})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(255, 110, 150, ${wf.t * 0.95})`;
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 8. Live Drag-to-Stretch Preview + Floating Live Area Pill
+        if (dragEval) {
+          const bx = boardOx + dragEval.c * cellPx + gap;
+          const by = boardOy + dragEval.r * cellPx + gap;
+          const bw = dragEval.w * cellPx - gap * 2;
+          const bh = dragEval.h * cellPx - gap * 2;
+
+          let fillCol, strokeCol, pillBg, pillTextCol;
+          if (dragEval.status === 'match') {
+            fillCol = 'rgba(36, 199, 126, 0.34)';
+            strokeCol = '#28E08E';
+            pillBg = '#149B60';
+            pillTextCol = '#FFFFFF';
+          } else if (dragEval.status === 'invalid') {
+            fillCol = 'rgba(244, 78, 130, 0.30)';
+            strokeCol = '#FF5C8D';
+            pillBg = '#C8285A';
+            pillTextCol = '#FFFFFF';
+          } else {
+            fillCol = t.isLight ? 'rgba(75, 94, 230, 0.22)' : 'rgba(90, 106, 240, 0.30)';
+            strokeCol = t.accent;
+            pillBg = t.accent;
+            pillTextCol = '#FFFFFF';
+          }
+
+          ctx.save();
+          roundRectPath(bx, by, bw, bh, rectRad);
+          ctx.fillStyle = fillCol;
+          ctx.fill();
+
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = strokeCol;
+          if (dragEval.status !== 'match') {
+            ctx.setLineDash([7, 4]);
+            ctx.lineDashOffset = -game.pulseT * 28;
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Floating live dimension/area pill
+          const label = dragEval.pillText;
+          ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif';
+          const textW = ctx.measureText(label).width;
+          const pillW = Math.ceil(textW + 20);
+          const pillH = 26;
+          let pillX = bx + bw * 0.5 - pillW * 0.5;
+          pillX = Math.max(6, Math.min(canvasW - pillW - 6, pillX));
+          let pillY = by - pillH - 8;
+          if (pillY < 4) pillY = by + bh + 8;
+          if (pillY + pillH > canvasH - 4) pillY = Math.max(4, by + 6);
+
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 3;
+          roundRectPath(pillX, pillY, pillW, pillH, 999);
+          ctx.fillStyle = pillBg;
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = pillTextCol;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+          ctx.restore();
+        }
+
+        // 9. Gem Burst Particles
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const p = game.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) {
+            game.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * (0.4 + p.life * 0.6), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      let lastFrameTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
+        lastFrameTs = ts;
+        game.pulseT += dt;
+        renderBoard(dt);
+        requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // 11. Ultra-Smooth Drag-to-Stretch Pointer Interaction
+      // ============================================================
+      function pointerToCell(e, clamp = false) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        let c = Math.floor((x - boardOx) / cellPx);
+        let r = Math.floor((y - boardOy) / cellPx);
+        if (clamp && game.data) {
+          c = Math.max(0, Math.min(game.data.w - 1, c));
+          r = Math.max(0, Math.min(game.data.h - 1, r));
+        }
+        return { r, c, x, y };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!game.data || game.finished) return;
+        e.preventDefault();
+        const { r, c, x, y } = pointerToCell(e, false);
+        const { w, h, mask } = game.data;
+        if (r < 0 || r >= h || c < 0 || c >= w || !mask[r][c]) return;
+
+        // In 3-Hearts mode, don't start dragging on an already-locked solved rectangle
+        const existingIdx = findPlacedAtCell(r, c);
+        if (existingIdx !== -1 && (!progress.relaxed || game.placed[existingIdx].locked)) {
+          return;
+        }
+
+        game.drag = {
+          pointerId: e.pointerId,
+          r0: r, c0: c,
+          r1: r, c1: c,
+          startX: x, startY: y,
+          movedPx: 0,
+          tappedPlacedIdx: existingIdx,
+          lastKey: `${r},${c},${r},${c}`,
+        };
+        AudioFX.stretchTick(1, false);
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const d = game.drag;
+        if (!d || e.pointerId !== d.pointerId || game.finished) return;
+        e.preventDefault();
+        const { r, c, x, y } = pointerToCell(e, true);
+        d.movedPx = Math.max(d.movedPx, Math.hypot(x - d.startX, y - d.startY));
+        d.r1 = r;
+        d.c1 = c;
+
+        const rMin = Math.min(d.r0, d.r1), rMax = Math.max(d.r0, d.r1);
+        const cMin = Math.min(d.c0, d.c1), cMax = Math.max(d.c0, d.c1);
+        const key = `${rMin},${cMin},${rMax},${cMax}`;
+        if (key !== d.lastKey) {
+          d.lastKey = key;
+          const ev = evaluateCandidateRect(rMin, cMin, rMax - rMin + 1, cMax - cMin + 1);
+          AudioFX.stretchTick(ev.area, ev.status === 'match');
+        }
+      });
+
+      function endDrag(e) {
+        const d = game.drag;
+        if (!d || e.pointerId !== d.pointerId) return;
+        try { canvas.releasePointerCapture(e.pointerId); } catch {}
+        game.drag = null;
+        if (game.finished) return;
+
+        // Quick tap on an already-placed rectangle in Relaxed Mode -> 1-tap remove!
+        if (progress.relaxed && d.r0 === d.r1 && d.c0 === d.c1 && d.movedPx < 10 && d.tappedPlacedIdx !== -1) {
+          const idx = findPlacedAtCell(d.r0, d.c0);
+          if (idx !== -1 && !game.placed[idx].locked) {
+            game.history.push(snapshotPlaced());
+            game.placed.splice(idx, 1);
+            AudioFX.remove();
+            updateHUD();
+            persistAll();
+          }
+          return;
+        }
+
+        const rMin = Math.min(d.r0, d.r1), rMax = Math.max(d.r0, d.r1);
+        const cMin = Math.min(d.c0, d.c1), cMax = Math.max(d.c0, d.c1);
+        const rh = rMax - rMin + 1;
+        const rw = cMax - cMin + 1;
+        const ev = evaluateCandidateRect(rMin, cMin, rh, rw);
+
+        // Geometrically valid? (area === clue.area, 1 clue, all active, no locked overlap)
+        if (ev.status === 'match') {
+          commitDraggedRect(ev);
+        } else if (rh * rw > 1 || d.movedPx > 12) {
+          // Gently cancel incomplete/invalid drags with ZERO heart penalty!
+          game.cancelFlash = { r: rMin, c: cMin, h: rh, w: rw, t: 1 };
+          AudioFX.cancel();
+        }
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // Keyboard shortcuts (Z undo, R restart, H hint, L levels, Esc close modals)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAllModals(); return; }
+        if (anyModalOpen()) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z') handleUndo();
+        else if (k === 'r') handleRestart();
+        else if (k === 'h') handleHint();
+        else if (k === 'l') openJourneyModal();
+      });
+
+      // ============================================================
+      // 12. Modals (Level Map, Result / Out-of-Hearts, Settings, Palette)
+      // ============================================================
+      function openJourneyModal() {
+        const t = THEMES[progress.theme];
+        const ch = getChapterSpec(progress.unlockedLevel);
+        document.getElementById('journey-rank-sub').textContent = `${game.chapter.chapter} · Level ${game.level}`;
+
+        const statsEl = document.getElementById('journey-stats');
+        statsEl.innerHTML = [
+          { val: `${getTotalStars()} ★`, lbl: 'Stars' },
+          { val: String(progress.solvedCount), lbl: 'Cleared' },
+          { val: `Lv ${progress.unlockedLevel}`, lbl: 'Unlocked' },
+        ].map((s) => `
+          <div class="stat-box" style="background:${t.surfaceAlt}">
+            <div class="stat-val">${s.val}</div>
+            <div class="stat-lbl">${s.lbl}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('rank-current-label').textContent = ch.chapter;
+        document.getElementById('rank-next-label').textContent = ch.nextChapter ? `Next: ${ch.nextChapter}` : 'Endless Master';
+        const span = Math.max(1, (ch.max === 9999 ? ch.min + 20 : ch.max) - ch.min + 1);
+        const pct = Math.min(100, Math.round(((progress.unlockedLevel - ch.min) / span) * 100));
+        const rankFill = document.getElementById('rank-fill');
+        const accentCol = RECT_COLORS[(game.level - 1) % RECT_COLORS.length];
+        rankFill.style.width = `${Math.max(4, pct)}%`;
+        rankFill.style.background = `linear-gradient(90deg, ${accentCol.dark} 0%, ${accentCol.main} 100%)`;
+
+        const grid = document.getElementById('levels-grid');
+        grid.innerHTML = '';
+        const showCount = Math.max(45, progress.unlockedLevel + 8);
+        for (let lv = 1; lv <= showCount; lv++) {
+          const unlocked = lv <= progress.unlockedLevel;
+          const stars = Number(progress.starsByLevel[lv]) || 0;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lvl-tile';
+          btn.disabled = !unlocked;
+          btn.style.backgroundColor = lv === game.level ? '#5A6AF0' : t.surfaceAlt;
+          btn.style.color = lv === game.level ? '#FFFFFF' : t.text;
+          btn.style.borderColor = lv === game.level ? '#8FA0FF' : t.border;
+          const starsHtml = [1, 2, 3].map((k) =>
+            `<span style="color:${k <= stars ? '#FFC61A' : (lv === game.level ? 'rgba(255,255,255,0.35)' : t.muted)}; opacity:${k <= stars ? 1 : 0.35}">★</span>`
+          ).join('');
+          btn.innerHTML = `<span>${lv}</span><span class="lvl-stars">${unlocked ? starsHtml : '🔒'}</span>`;
+          btn.addEventListener('click', () => {
+            closeAllModals();
+            loadLevel(lv);
+            showToast(`Level ${lv} · ${getChapterSpec(lv).chapter}`);
+          });
+          grid.appendChild(btn);
+        }
+
+        modalLevels.classList.add('open');
+      }
+
+      function showResultModal(stars, isLoss) {
+        const t = THEMES[progress.theme];
+        const starsEl = document.getElementById('result-stars');
+        const titleEl = document.getElementById('result-title');
+        const subEl = document.getElementById('result-sub');
+        const statsEl = document.getElementById('result-stats');
+        const btnPrimary = document.getElementById('btn-result-primary');
+        const btnSecondary = document.getElementById('btn-result-secondary');
+
+        const total = game.data.rects.length;
+        const done = game.placed.length;
+
+        if (isLoss) {
+          starsEl.innerHTML = `<span style="color:#FF5A52;">♥</span>`;
+          titleEl.textContent = 'Out of Hearts!';
+          const left = Math.max(0, total - done);
+          subEl.textContent = `${left} rectangle${left === 1 ? '' : 's'} remaining. Refill +3 hearts to keep solving!`;
+          btnEndlessContinue.classList.remove('hidden');
+          btnSecondary.textContent = 'Restart';
+          btnPrimary.textContent = 'Level Map';
+          statsEl.innerHTML = [
+            { val: `${done}/${total}`, lbl: 'Rects' },
+            { val: formatTime(game.elapsedSec), lbl: 'Time' },
+            { val: `${getTotalStars()} ★`, lbl: 'Stars' },
+          ].map((s) => `
+            <div class="stat-box" style="background:${t.surfaceAlt}">
+              <div class="stat-val">${s.val}</div>
+              <div class="stat-lbl">${s.lbl}</div>
+            </div>
+          `).join('');
+        } else {
+          btnEndlessContinue.classList.add('hidden');
+          starsEl.innerHTML = [1, 2, 3]
+            .map((k) => `<span style="color:${k <= stars ? '#FFC61A' : t.muted}; opacity:${k <= stars ? 1 : 0.28}">★</span>`)
+            .join('');
+
+          const nextSpec = getChapterSpec(game.level + 1);
+          const chapterUp = nextSpec.chapter !== game.chapter.chapter;
+          titleEl.textContent = chapterUp ? `${nextSpec.chapter} Unlocked!` : `Level ${game.level} Cleared!`;
+          subEl.textContent = stars === 3
+            ? `Flawless deduction — all ${total} rectangles fitted in ${formatTime(game.elapsedSec)}!`
+            : `All ${total} rectangles fitted in ${formatTime(game.elapsedSec)}.`;
+
+          const bestT = progress.bestTimeByLevel[game.level] || game.elapsedSec;
+          btnSecondary.textContent = 'Replay';
+          btnPrimary.textContent = `Level ${game.level + 1} →`;
+          statsEl.innerHTML = [
+            { val: formatTime(game.elapsedSec), lbl: 'Time' },
+            { val: formatTime(bestT), lbl: 'Best' },
+            { val: `${getTotalStars()} ★`, lbl: 'Total Stars' },
+          ].map((s) => `
+            <div class="stat-box" style="background:${t.surfaceAlt}">
+              <div class="stat-val">${s.val}</div>
+              <div class="stat-lbl">${s.lbl}</div>
+            </div>
+          `).join('');
+        }
+
+        modalResult.classList.add('open');
+      }
+
+      function closeAllModals() {
+        modalLevels.classList.remove('open');
+        modalSettings.classList.remove('open');
+        modalPalette.classList.remove('open');
+        modalResult.classList.remove('open');
+      }
+
+      [modalLevels, modalSettings, modalPalette, modalResult].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+      });
+
+      btnLevels.addEventListener('click', openJourneyModal);
+      btnToolLevels.addEventListener('click', openJourneyModal);
+      document.getElementById('close-levels').addEventListener('click', closeAllModals);
+      btnSettings.addEventListener('click', () => modalSettings.classList.add('open'));
+      document.getElementById('close-settings').addEventListener('click', closeAllModals);
+      btnPalette.addEventListener('click', () => modalPalette.classList.add('open'));
+      document.getElementById('close-palette').addEventListener('click', closeAllModals);
+
+      btnUndo.addEventListener('click', handleUndo);
+      btnRestart.addEventListener('click', handleRestart);
+      btnHint.addEventListener('click', handleHint);
+      btnEndlessContinue.addEventListener('click', handleEndlessContinue);
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => { closeAllModals(); handleRestart(); });
+      document.getElementById('btn-modal-journey').addEventListener('click', () => { closeAllModals(); openJourneyModal(); });
+      document.getElementById('btn-result-primary').addEventListener('click', () => {
+        closeAllModals();
+        if (game.lost) openJourneyModal();
+        else loadLevel(game.level + 1);
+      });
+      document.getElementById('btn-result-secondary').addEventListener('click', () => {
+        closeAllModals();
+        loadLevel(game.level);
+      });
+
+      const toggleSound = document.getElementById('toggle-sound');
+      toggleSound.checked = progress.sound;
+      toggleSound.addEventListener('change', () => {
+        progress.sound = toggleSound.checked;
+        persistAll();
+      });
+
+      const toggleRelaxed = document.getElementById('toggle-relaxed');
+      toggleRelaxed.checked = progress.relaxed;
+      toggleRelaxed.addEventListener('change', () => {
+        progress.relaxed = toggleRelaxed.checked;
+        if (!progress.relaxed && game.data) {
+          // Returning to 3-Hearts mode: keep only exact solution rects and lock them
+          const before = game.placed.length;
+          game.placed = game.placed.filter((p) => {
+            const cl = game.data.rects[p.clueId];
+            return cl && p.r === cl.r && p.c === cl.c && p.h === cl.h && p.w === cl.w;
+          }).map((p) => ({ ...p, locked: true }));
+          if (game.hearts <= 0) game.hearts = 3;
+          if (game.placed.length < before) showToast('3-Hearts Mode: cleared non-matching shapes');
+          else showToast('3-Hearts Mode enabled');
+        } else {
+          // Turning on Relaxed Mode: unlock non-hinted rects so they can be tapped to adjust!
+          game.placed.forEach((p) => { if (!p.hinted) p.locked = false; });
+          if (game.lost) {
+            game.finished = false;
+            game.lost = false;
+          }
+          showToast('Relaxed Mode: drag freely & tap rects to remove');
+        }
+        updateHUD();
+        persistAll();
+      });
+
+      window.addEventListener('resize', sizeCanvas);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(sizeCanvas).observe(boardWrap);
+      }
+
+      // Boot & Lifecycle Flush
+      const initialLevel = (progress.active && progress.active.finished && !progress.active.lost)
+        ? Math.min(progress.unlockedLevel, progress.currentLevel + 1)
+        : progress.currentLevel;
+      loadLevel(initialLevel, progress.active);
+      applyTheme();
+      requestAnimationFrame(loop);
+
+      window.addEventListener('pagehide', () => { persistAll(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') persistAll();
+      });
+    })();
+  </script>
+
+  <!-- === SAVE_LOAD_SLOTS_JS_V1 === -->
+  <script>
+    (function initSaveLoadCheckpoints() {
+      const KEYS = ["shikaku_pwa_state_v1"];
+      const SLOTS_KEY = "shikaku_pwa_state_v1__slots_v1";
+      let activeSlot = 1;
+
+      function readSlots() {
+        try {
+          const raw = localStorage.getItem(SLOTS_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function writeSlots(slots) {
+        try { localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); } catch (_) {}
+      }
+
+      function fmtTime(ts) {
+        if (!ts) return 'Empty';
+        try {
+          const d = new Date(ts);
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+          return 'Saved';
+        }
+      }
+
+      function cpToast(msg) {
+        const el = document.getElementById('toast');
+        if (el) {
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(window.__cpToastTimer);
+          window.__cpToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+      }
+
+      function refreshUI() {
+        const slots = readSlots();
+        for (let s = 1; s <= 3; s++) {
+          const tEl = document.getElementById('cp-t' + s);
+          const bEl = document.querySelector('#cp-slots .cp-slot-btn[data-slot="' + s + '"]');
+          if (tEl) tEl.textContent = slots[s] ? fmtTime(slots[s].savedAt) : 'Empty';
+          if (bEl) bEl.classList.toggle('active', s === activeSlot);
+        }
+        const cur = slots[activeSlot];
+        const loadBtn = document.getElementById('cp-btn-load');
+        const metaEl = document.getElementById('cp-meta');
+        if (loadBtn) {
+          loadBtn.disabled = !cur;
+          loadBtn.textContent = cur ? ('Load Slot ' + activeSlot) : 'Load State';
+        }
+        if (metaEl) {
+          metaEl.textContent = cur ? ('Slot ' + activeSlot + ' · ' + fmtTime(cur.savedAt)) : 'Slot ' + activeSlot + ' empty';
+        }
+      }
+
+      function saveSlot(slotNum) {
+        const s = slotNum || activeSlot;
+        try { window.dispatchEvent(new Event('pagehide')); } catch (_) {}
+        const snap = {};
+        KEYS.forEach((k) => {
+          snap[k] = localStorage.getItem(k);
+        });
+        const slots = readSlots();
+        slots[s] = { savedAt: Date.now(), keys: snap };
+        writeSlots(slots);
+        activeSlot = s;
+        refreshUI();
+        cpToast('Saved to Slot ' + s + ' (' + fmtTime(slots[s].savedAt) + ')');
+        return true;
+      }
+
+      function loadSlot(slotNum) {
+        const s = slotNum || activeSlot;
+        const slots = readSlots();
+        const entry = slots[s];
+        if (!entry || !entry.keys) {
+          cpToast('Slot ' + s + ' is empty');
+          return false;
+        }
+        KEYS.forEach((k) => {
+          const v = entry.keys[k];
+          if (typeof v === 'string') localStorage.setItem(k, v);
+          else localStorage.removeItem(k);
+        });
+        const keySet = new Set(KEYS);
+        const origSet = Storage.prototype.setItem;
+        const origRem = Storage.prototype.removeItem;
+        Storage.prototype.setItem = function(k, v) {
+          if (this === localStorage && keySet.has(k)) return;
+          return origSet.apply(this, arguments);
+        };
+        Storage.prototype.removeItem = function(k) {
+          if (this === localStorage && keySet.has(k)) return;
+          return origRem.apply(this, arguments);
+        };
+        location.reload();
+        return true;
+      }
+
+      document.querySelectorAll('#cp-slots .cp-slot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeSlot = Number(btn.dataset.slot) || 1;
+          refreshUI();
+        });
+      });
+
+      const saveBtn = document.getElementById('cp-btn-save');
+      const loadBtn = document.getElementById('cp-btn-load');
+      if (saveBtn) saveBtn.addEventListener('click', () => saveSlot(activeSlot));
+      if (loadBtn) loadBtn.addEventListener('click', () => loadSlot(activeSlot));
+
+      const settingsModal = document.getElementById('modal-settings');
+      if (settingsModal && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(refreshUI).observe(settingsModal, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+      refreshUI();
+
+      window.__gameCheckpoint = {
+        save: saveSlot,
+        load: loadSlot,
+        refresh: refreshUI,
+        hasAny: () => {
+          const sl = readSlots();
+          return !!(sl[1] || sl[2] || sl[3]);
+        },
+        latestSlot: () => {
+          const sl = readSlots();
+          let best = 0, bestTs = -1;
+          for (let s = 1; s <= 3; s++) {
+            if (sl[s] && sl[s].savedAt > bestTs) { bestTs = sl[s].savedAt; best = s; }
+          }
+          return best;
+        },
+      };
+    })();
+  </script>
+</body>
+</html>

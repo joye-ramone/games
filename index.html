@@ -348,7 +348,7 @@
         <img src="./icons/icon-192.png" alt="Games icon" />
         <div>
           <h1>Games</h1>
-          <p id="hub-subtitle">26 lightweight offline-ready web games</p>
+          <p id="hub-subtitle">27 lightweight offline-ready web games</p>
         </div>
       </div>
       <button id="btn-install" class="install-btn hidden">
@@ -360,7 +360,7 @@
     </header>
 
     <nav class="filter-strip" id="filter-strip" aria-label="Game categories">
-      <button class="filter-pill active" data-cat="All">All (26)</button>
+      <button class="filter-pill active" data-cat="All">All (27)</button>
       <button class="filter-pill" data-cat="Spatial">Spatial</button>
       <button class="filter-pill" data-cat="Logic">Logic</button>
       <button class="filter-pill" data-cat="Word & Memory">Word &amp; Memory</button>
@@ -372,7 +372,7 @@
 
       <div class="footer-card">
         <div>
-          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 26 games.
+          <strong>Auto-Saved Locally:</strong> Progress, scores, stars, and active boards are saved in browser storage across all 27 games.
         </div>
         <div class="backup-actions">
           <button id="btn-export" class="subtle-btn">Export Backup</button>
@@ -439,6 +439,7 @@
       'minesweeper_pwa_state_v1',
       'tango_pwa_state_v1',
       'mastermind_pwa_state_v1',
+      'shikaku_pwa_state_v1',
       'wordle_pwa_state_v1',
       'memory_flip_pwa_state_v1',
       'pattern_echo_pwa_state_v1',
@@ -476,6 +477,7 @@
       if (Array.isArray(act.guesses) && act.guesses.length > 0) return true;
       if (Array.isArray(act.solvedGroups) && act.solvedGroups.length > 0) return true;
       if (Array.isArray(act.found) && act.found.length > 0) return true;
+      if (Array.isArray(act.placed) && act.placed.length > 0) return true;
       if (Array.isArray(act.history) && act.history.length > 0) return true;
       if (Array.isArray(act.path) && act.path.length > 1) return true;
       if (Array.isArray(act.revealed) && act.revealed.some(Boolean)) return true;
@@ -520,6 +522,7 @@
       if (gameId === 'minesweeper') return levelBadgeFromKey('minesweeper_pwa_state_v1');
       if (gameId === 'tango') return levelBadgeFromKey('tango_pwa_state_v1');
       if (gameId === 'mastermind') return levelBadgeFromKey('mastermind_pwa_state_v1');
+      if (gameId === 'shikaku') return levelBadgeFromKey('shikaku_pwa_state_v1');
       if (gameId === 'memory-flip') return levelBadgeFromKey('memory_flip_pwa_state_v1');
       if (gameId === 'word-groups') return levelBadgeFromKey('word_groups_pwa_state_v1');
       if (gameId === 'spelling-hive') {

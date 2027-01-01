@@ -1,6 +1,6 @@
 # Games — Offline PWA Puzzle & Arcade Hub
 
-A collection of **26 lightweight, offline-ready puzzle and arcade web games** built with zero external dependencies, hosted on GitHub Pages, and installable directly as standalone fullscreen apps on Android and Desktop via Chrome.
+A collection of **27 lightweight, offline-ready puzzle and arcade web games** built with zero external dependencies, hosted on GitHub Pages, and installable directly as standalone fullscreen apps on Android and Desktop via Chrome.
 
 - **Live Games Hub:** https://joye-ramone.github.io/games/
 - **Repository:** https://github.com/joye-ramone/games
@@ -8,14 +8,14 @@ A collection of **26 lightweight, offline-ready puzzle and arcade web games** bu
 ### Highlights
 - **100% Offline-Ready PWAs** — Every game has its own `manifest.json`, custom icons, and offline-first service worker (`sw.js`), so you can install any single game or the entire hub onto your phone's home screen.
 - **Zero External Dependencies** — Pure vanilla HTML, CSS, Canvas, and Web Audio API (no CDNs, no tracking, no ads, instant loads).
-- **Consistent Look & 6 Color Themes** — Midnight (default), Daylight, Nordic, Warm Paper, Emerald, and Rose Dusk across all 26 games, plus a persistent **Colorize** mode on monochrome-board games and forgiving **best-case nearby tap assist** on dense touch boards.
+- **Consistent Look & 6 Color Themes** — Midnight (default), Daylight, Nordic, Warm Paper, Emerald, and Rose Dusk across all 27 games, plus a persistent **Colorize** mode on monochrome-board games and forgiving **best-case nearby tap assist** on dense touch boards.
 - **Browser Storage Saves, 3-Slot Checkpoints & Backup** — All level progress, stars, high scores, streaks, settings, and active mid-game boards auto-save locally in `localStorage`, plus **3 manual Save/Load slots** anytime inside Settings (included in Hub Export/Import JSON backup).
-- **Endless Continues** — All 16 games with loss/game-over states include an unlimited **♾️ Continue** button on Game Over to keep playing without losing your run or score.
+- **Endless Continues** — All 17 games with loss/game-over states include an unlimited **♾️ Continue** button on Game Over to keep playing without losing your run or score.
 - **Quick Rules for Every Game** — Each game includes a short, theme-synced `rules.html` page linked from both the Hub cards and in-game Settings.
 
 ---
 
-## Games Catalog (26 Games)
+## Games Catalog (27 Games)
 
 ### Spatial & Path Puzzles (8)
 | Game | Play | Rules | Details |
@@ -29,7 +29,7 @@ A collection of **26 lightweight, offline-ready puzzle and arcade web games** bu
 | **Paint Maze** | [Play](https://joye-ramone.github.io/games/paint-maze/) | [Rules](https://joye-ramone.github.io/games/paint-maze/rules.html) | Swipe to slide the paint ball wall-to-wall until 100% of the maze is painted — 40 exact-BFS par levels (`6×6` → `10×10`) + endless Lv 41+, hints & Undo |
 | **Color Escape** | [Play](https://joye-ramone.github.io/games/color-escape/) | [Rules](https://joye-ramone.github.io/games/color-escape/rules.html) | 2D color-gate block jam (`5×5` → `7×7`): slide polyominoes freely out through matching border gates, axis-lock twists, 40+ verified levels, hints & Endless Continue |
 
-### Logic & Deduction (6)
+### Logic & Deduction (7)
 | Game | Play | Rules | Details |
 | :--- | :---: | :---: | :--- |
 | **Sudoku** | [Play](https://joye-ramone.github.io/games/sudoku/) | [Rules](https://joye-ramone.github.io/games/sudoku/rules.html) | Classic `9×9` unique-solution Sudoku across 5 progressive chapters (`46` → `24` clues), pencil notes with peer auto-clear, stars, **Colorize Digits** |
@@ -38,6 +38,7 @@ A collection of **26 lightweight, offline-ready puzzle and arcade web games** bu
 | **Minesweeper** | [Play](https://joye-ramone.github.io/games/minesweeper/) | [Rules](https://joye-ramone.github.io/games/minesweeper/rules.html) | Guaranteed no-guess logically solvable boards (`7×7` → `11×11`) with safe opening indicator, Flag/Reveal toggle, and chord-tap |
 | **Tango** | [Play](https://joye-ramone.github.io/games/tango/) | [Rules](https://joye-ramone.github.io/games/tango/rules.html) | Sun & Moon (`☀`/`☾`) unique-solution grid (`6×6` & `8×8`) with equal row/col balance, no triplets, and `=`/`×` edge clues |
 | **Mastermind** | [Play](https://joye-ramone.github.io/games/mastermind/) | [Rules](https://joye-ramone.github.io/games/mastermind/rules.html) | Code Breaker scaling from 4 pegs / 5 unique colors to 5 pegs / 7 colors with duplicates, exact/misplaced peg feedback, colorblind labels |
+| **Shikaku** | [Play](https://joye-ramone.github.io/games/shikaku/) | [Rules](https://joye-ramone.github.io/games/shikaku/rules.html) | Drag-to-stretch exact-area rectangles on classic & sculpted shaped grids (`5×5` → `9×10`), 40+ unique-solution verified levels, 3-Hearts / Relaxed modes & Hints |
 
 ### Word & Memory (6)
 | Game | Play | Rules | Details |
@@ -65,7 +66,7 @@ A collection of **26 lightweight, offline-ready puzzle and arcade web games** bu
 
 Every game — and the main Games Hub — is a standalone **Progressive Web App (PWA)** that installs onto your Android home screen with its own icon and launches fullscreen without Chrome's address bar.
 
-### Option 1: Install the Whole Games Hub (All 26 Games in One Icon)
+### Option 1: Install the Whole Games Hub (All 27 Games in One Icon)
 1. Open **https://joye-ramone.github.io/games/** in **Google Chrome** on your Android phone.
 2. Tap the **Install Hub** button in the top-right header (or tap Chrome's **⋮** menu → **Install app** / **Add to Home screen**).
 3. Tap **Install** and confirm — a **Games** icon will appear on your home screen.
@@ -79,7 +80,7 @@ Every game — and the main Games Hub — is a standalone **Progressive Web App 
 - **Offline Play:** Open a game once while online so its service worker caches its HTML, rules page, and icons. After that, it works completely offline (airplane mode, subway, flights).
 - **Color Themes & Colorize Mode:** Tap the **Palette icon** (top-right inside any game) to pick from 6 dark/light themes. On single-color games (**Arrow Maze**, **Pipes**, **Sudoku**, **Nonogram**, **Peg Solitaire**), toggle **Colorize** right inside the Palette or Settings modal.
 - **Rules & Navigation:** Tap **Rules** on any Hub card or open **Settings (top-left hexagon) → ? Rules** inside any game. Tap **← All Games** in Settings to return to the Hub.
-- **Move Progress to a New Phone:** Open the Games Hub, scroll to the bottom, and tap **Export Backup** to download `games-progress-backup.json`. On your other phone/browser, open the Hub and tap **Import Backup** to restore all 26 games at once.
+- **Move Progress to a New Phone:** Open the Games Hub, scroll to the bottom, and tap **Export Backup** to download `games-progress-backup.json`. On your other phone/browser, open the Hub and tap **Import Backup** to restore all 27 games at once.
 
 ### Desktop Chrome / Edge & iOS Safari
 - **Desktop Chrome / Edge:** Open the Hub or any game → click the **Install** icon in the address bar (or **⋮ → Cast, save, and share → Install page as app…**).
@@ -98,7 +99,7 @@ games/
 ├── sw.js               # Hub network-first service worker (leaves subpaths to each game's SW)
 ├── icons/              # Hub icons (192px, 512px)
 ├── .nojekyll           # Direct static serving on GitHub Pages
-└── <game-slug>/        # 26 self-contained game directories
+└── <game-slug>/        # 27 self-contained game directories
     ├── index.html      # Complete standalone game (HTML + CSS + JS, 0 external URLs)
     ├── rules.html      # Short mobile-friendly rules page synced to saved theme
     ├── manifest.json   # Scoped standalone PWA manifest (start_url: "./", scope: "./")
@@ -117,7 +118,7 @@ games/
   - **Arrow Maze:** Forward-removal carving algorithm (mathematically guaranteed 100% solvable, ~99% grid density) + greedy graph coloring for **Colorize Arrows**.
   - **Paint Maze:** 40 exact-BFS verified ice-sliding mazes (`6×6` → `10×10`) with optimal par moves, plus endless locked-wall procedural generation (Lv 41+) and real-time BFS hints.
   - **Color Escape:** 40 solver-verified 2D free-sliding color-gate puzzles (`5×5` → `7×7`, L-shapes, axis-locked blocks & stone pillars), bounded in-browser A* hints, plus deterministic reverse-inserted endless levels (Lv 41+).
-  - **Sudoku / Queens / Tango:** Bitmask MRV backtracking solvers verifying exact unique solutions (`countSolutions === 1`).
+  - **Sudoku / Queens / Tango / Shikaku:** Bitmask MRV backtracking solvers verifying exact unique solutions (`countSolutions === 1`), including sculpted shaped silhouettes and DSATUR stained-glass coloring in **Shikaku**.
   - **Nonogram:** Pure line-logic deduction solver ensuring 100% no-guess solvability.
   - **Minesweeper:** Single-cell + coupled-pair logical deduction verifier from a guaranteed mine-free `3×3` opening.
   - **Unblock:** Exact BFS shortest-path solver computing optimal par move counts and next-move hints.
@@ -128,7 +129,7 @@ games/
 - **Browser Storage (`localStorage`) & Lifecycle Flush:**
   - Each game writes progression, stars/scores/streaks, theme/settings, and active mid-game board state to its own versioned `localStorage` key.
   - Every game listens to both `pagehide` and `visibilitychange` (`hidden`) to flush the latest state and timer immediately when Android backgrounds or closes the PWA.
-  - Because all 26 games share the `joye-ramone.github.io` origin, the Hub reads each game's `localStorage` entry directly to show live progress/score badges and power one-click JSON backup/restore.
+  - Because all 27 games share the `joye-ramone.github.io` origin, the Hub reads each game's `localStorage` entry directly to show live progress/score badges and power one-click JSON backup/restore.
 
 ---
 
